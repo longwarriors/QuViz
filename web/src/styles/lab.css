@@ -27,3 +27,24 @@
 .qv-lab1d-bar[data-bar="box"] { fill: var(--qv-text-2); }
 .qv-lab1d-bar[data-bar="actual"] { fill: none; stroke: var(--qv-text); stroke-width: 1.5; }
 .qv-lab1d-budget-selected { fill: rgba(138,180,248,.08); }
+
+/* ---- 1D lab: stage frame and stationary views ---- */
+.qv-lab1d-potential { fill: none; stroke: var(--qv-text-2); stroke-width: 1.5; }
+.qv-lab1d-level { stroke: var(--qv-text-2); stroke-width: 1.5; }
+.qv-lab1d-level-faint { stroke-opacity: .3; }
+[data-selected="true"] > .qv-lab1d-level { stroke: var(--qv-accent); stroke-width: 2.5; }
+.qv-lab1d-num[data-selected="false"] { stroke-opacity: .55; }
+.qv-lab1d-level-label { fill: var(--qv-text-2); font-size: 11px; }
+.qv-lab1d-level-value { fill: var(--qv-text); font-size: 11px; }
+.qv-lab1d-hit { fill: transparent; cursor: pointer; }
+.qv-lab1d-turning { stroke: var(--qv-text-3); stroke-width: 1; stroke-dasharray: 1 3; }
+.qv-lab1d-forbidden { fill: rgba(242,139,130,.08); }
+.qv-lab1d-grid-ticks line { stroke: var(--qv-text-3); stroke-width: 1; }
+.qv-lab1d-part-re { fill: none; stroke: var(--qv-ok); stroke-width: 1.25; }
+.qv-lab1d-part-im { fill: none; stroke: var(--qv-danger); stroke-width: 1.25; }
+.qv-chart-axis-zero { stroke: rgba(255,255,255,.25); stroke-width: 1; }
+.qv-lab1d-hatch { stroke: var(--qv-text-3); stroke-width: 1.5; }
+.qv-lab1d-wall-physical { stroke: var(--qv-text-3); stroke-width: 1; }
+.qv-lab1d-wall-computational { fill: var(--qv-text-3); }
+.qv-lab1d-wall-periodic line { stroke: var(--qv-text-2); stroke-width: 1; }
+.qv-lab1d-wall-label { fill: var(--qv-text-3); font-size: 10px; }
