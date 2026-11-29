@@ -17,7 +17,7 @@ from quviz.api import routes as routes_module
 from quviz.api.app import create_app
 from quviz.export import static_site
 from quviz.export.asgi import AsgiResponse
-from quviz.export.catalog_spec import DEFAULT_SPEC, spec_json_text
+from quviz.export.catalog_spec import DEFAULT_SPEC, OneDCatalogSpec, spec_json_text
 from quviz.export.static_site import (
     StaticExportError,
     default_worker_count,
@@ -30,7 +30,9 @@ from quviz.export.static_site import (
 live = TestClient(create_app(mount_frontend=False))
 
 
-def test_plan_writes_both_catalogues_verbatim_and_the_spec(tmp_path: Path) -> None:
+def test_plan_writes_the_three_catalogues_verbatim_and_the_spec_in_order(
+    tmp_path: Path,
+) -> None:
     out = tmp_path / "data"
     messages: list[str] = []
 
@@ -39,15 +41,27 @@ def test_plan_writes_both_catalogues_verbatim_and_the_spec(tmp_path: Path) -> No
     assert [path.name for path in written] == [
         "catalog-orbitals.json",
         "catalog-superpositions.json",
+        "catalog-one-d.json",
         "spec.json",
     ]
     assert (out / "catalog-orbitals.json").read_bytes() == live.get("/api/orbitals/catalog").content
     assert (out / "catalog-superpositions.json").read_bytes() == live.get(
         "/api/superposition/catalog"
     ).content
+    assert (out / "catalog-one-d.json").read_bytes() == live.get("/api/one-d/catalog").content
     assert (out / "spec.json").read_bytes() == spec_json_text(DEFAULT_SPEC).encode("utf-8")
-    assert len(messages) == 3
+    assert len(messages) == 4
+    assert all(str(path) in message for path, message in zip(written, messages, strict=True))
     assert all(message.startswith("wrote ") for message in messages)
+
+
+def test_plan_refuses_a_spec_that_names_an_unpublished_one_d_experiment(tmp_path: Path) -> None:
+    ghost = dataclasses.replace(
+        DEFAULT_SPEC, one_d=OneDCatalogSpec(experiments=("ring", "no-such-experiment"))
+    )
+    with pytest.raises(StaticExportError, match=r"one-dimensional experiments.*no-such-experiment"):
+        plan(tmp_path / "data", spec=ghost)
+    assert not (tmp_path / "data").exists()
 
 
 def test_plan_refuses_a_spec_that_names_an_unpublished_preset(tmp_path: Path) -> None:
@@ -81,6 +95,8 @@ METADATA = "/api/orbitals/metadata?n=2&l=1&m=0&z=1&basis=real"
 METADATA_REORDERED = "/api/orbitals/metadata?n=2&l=1&m=0&basis=real&z=1"
 REFUSED = "/api/orbitals/metadata?n=2&l=1&m=2&z=1&basis=real"
 REQUESTS = ("/api/orbitals/catalog", METADATA, METADATA_REORDERED, REFUSED, POINT_CLOUD)
+ONE_D_STATIONARY = "/api/one-d/stationary?exp=infinite-well&width=2&dx=0.25"
+ONE_D_EVOLUTION = "/api/one-d/evolution?exp=ring-packet&k=2"
 
 
 def _write_requests(path: Path, keys: tuple[str, ...]) -> Path:
@@ -182,7 +198,14 @@ def test_rerender_is_byte_identical_and_drops_only_stale_export_files(data_dir: 
 
 
 def test_a_process_pool_writes_the_same_catalogue_as_one_process(tmp_path: Path) -> None:
-    keys = ("/api/orbitals/catalog", METADATA, REFUSED, POINT_CLOUD)
+    keys = (
+        "/api/orbitals/catalog",
+        METADATA,
+        REFUSED,
+        POINT_CLOUD,
+        ONE_D_STATIONARY,
+        ONE_D_EVOLUTION,
+    )
     outputs = []
     for workers in (1, 2):
         data = tmp_path / f"workers-{workers}"
@@ -196,6 +219,10 @@ def test_a_process_pool_writes_the_same_catalogue_as_one_process(tmp_path: Path)
             )
         )
     assert outputs[0] == outputs[1]
+    entries = json.loads(outputs[0][0])["entries"]
+    for key in (ONE_D_STATIONARY, ONE_D_EVOLUTION):
+        assert entries[key]["status"] == 200
+        assert entries[key]["content_type"] == "application/json"
 
 
 def test_a_server_error_aborts_the_export_and_names_the_request(
@@ -294,7 +321,10 @@ def test_render_needs_the_spec_written_by_plan(tmp_path: Path) -> None:
     with pytest.raises(StaticExportError, match="export-static plan --out"):
         render(tmp_path, requests)
     (tmp_path / "spec.json").write_text('{"format": "something-else"}', encoding="utf-8")
-    with pytest.raises(StaticExportError, match="is not a quviz-static-spec/1 document"):
+    with pytest.raises(StaticExportError, match="is not a quviz-static-spec/2 document"):
+        render(tmp_path, requests)
+    (tmp_path / "spec.json").write_text('{"format": "quviz-static-spec/1"}', encoding="utf-8")
+    with pytest.raises(StaticExportError, match="is not a quviz-static-spec/2 document"):
         render(tmp_path, requests)
 
 
@@ -315,12 +345,16 @@ def test_submission_order_starts_the_slowest_routes_first() -> None:
         "/api/superposition/current-field?t=0",
         "/api/superposition/isosurface?t=0",
         "/api/orbitals/current-field?n=2",
+        "/api/one-d/stationary?exp=ring",
+        "/api/one-d/evolution?exp=barrier",
     ]
     assert static_site._submission_order(keys) == [
         "/api/superposition/current-field?t=0",
         "/api/superposition/isosurface?t=0",
         "/api/orbitals/isosurface?n=1",
         "/api/orbitals/current-field?n=2",
+        "/api/one-d/evolution?exp=barrier",
+        "/api/one-d/stationary?exp=ring",
         "/api/orbitals/catalog",
     ]
 

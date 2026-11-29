@@ -159,6 +159,17 @@ describe('main entry point', () => {
     expect(log.order).toEqual([])
   })
 
+  it('explains why a manifest containing a retired format 1 spec cannot start', async () => {
+    const manifest = { ...MANIFEST, spec: { format: 'quviz-static-spec/1' } }
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => manifest })))
+    const target = container()
+    await boot(target)
+    await committed(() => expect(target.querySelector('[role="alert"]')?.textContent)
+      .toContain('manifest.json.spec.format 必须是 "quviz-static-spec/2"'))
+    expect(urlState.bind).not.toHaveBeenCalled()
+    expect(getTransport()).toBe(liveTransport)
+  })
+
   it('reports a non-Error rejection as its own text', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject('offline')))
     const target = container()

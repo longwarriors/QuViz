@@ -93,7 +93,13 @@ describe('parseStaticSpec', () => {
 
   const mutations: [string, (spec: Mutable) => unknown, string][] = [
     ['not an object', () => null, '静态目录 spec.json 必须是 JSON 对象。'],
-    ['wrong format', (s) => ({ ...s, format: 'quviz-static-spec/2' }), 'spec.json.format'],
+    ['the retired format 1', (s) => ({ ...s, format: 'quviz-static-spec/1' }), 'spec.json.format 必须是 "quviz-static-spec/2"。'],
+    ['one_d missing', (s) => { const { one_d: _dropped, ...rest } = s; return rest }, 'spec.json.one_d 必须是 JSON 对象。'],
+    ['one_d an array', (s) => ({ ...s, one_d: [] }), 'spec.json.one_d 必须是 JSON 对象。'],
+    ['one_d experiments empty', (s) => ((s.one_d.experiments = []), s), 'spec.json.one_d.experiments 必须是非空数组。'],
+    ['one_d experiment uppercase', (s) => ((s.one_d.experiments = ['Ring']), s), 'spec.json.one_d.experiments[0] 必须是由小写字母和连字符组成的一维实验 id。'],
+    ['one_d experiment with a digit', (s) => ((s.one_d.experiments = ['ring-2']), s), 'spec.json.one_d.experiments[0]'],
+    ['one_d experiment repeated', (s) => ((s.one_d.experiments = ['ring', 'ring']), s), 'spec.json.one_d.experiments[1] 重复出现 ring。'],
     ['eigenstates missing', (s) => ({ ...s, eigenstates: 'none' }), 'spec.json.eigenstates 必须是 JSON 对象。'],
     ['superpositions an array', (s) => ({ ...s, superpositions: [] }), 'spec.json.superpositions 必须是 JSON 对象。'],
     ['frames', (s) => ((s.superpositions.frames = 'all'), s), 'spec.json.superpositions.frames'],

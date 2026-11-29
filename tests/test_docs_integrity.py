@@ -368,8 +368,10 @@ def test_status_names_the_checkpoint_the_roadmap_names_and_records_open_follow_u
         assert "重新导出静态数据" in page and "上线" in page
     assert "全部 53 帧的独立子午面拓扑检查" in remaining
     assert "带符号" in remaining
-    # BD-1 and the preview server's case-insensitive paths stay open follow-ups.
-    assert "输入指纹" in remaining
+    # BD-1 is closed: build_pages.py records the input fingerprint in data/inputs.json
+    # and --skip-data refuses stale data. The preview server's case-insensitive paths
+    # stay an open follow-up.
+    assert "输入指纹" not in remaining
     assert "大小写" in remaining
 
 

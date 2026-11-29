@@ -98,7 +98,7 @@ def export_static_plan(
         Path, typer.Option("--out", help="Data directory for the catalogues and spec.json.")
     ],
 ) -> None:
-    """Write both catalogue responses verbatim and spec.json into --out."""
+    """Write the three catalogue responses verbatim and spec.json into --out."""
 
     from quviz.export.static_site import StaticExportError, plan
 
