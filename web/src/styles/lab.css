@@ -81,3 +81,20 @@
 .qv-lab1d-level-option { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px; border-radius: 8px; font-size: 13px; cursor: pointer; }
 .qv-lab1d-level-option[aria-selected="true"] { background: rgba(138,180,248,.16); color: var(--qv-accent); }
 .qv-lab1d-level-energy { margin-left: auto; color: var(--qv-text-2); font-size: 12px; }
+
+/* ---- 1D lab: time pill (finite clock; one row in embeds) ---- */
+.qv-lab1d-scrub { position: relative; display: flex; flex: 1; align-items: center; min-width: 0; min-height: 24px; }
+.qv-lab1d-time input[type="range"],
+[data-lab1d-controls] input[type="range"] {
+  min-width: 24px;
+  height: 24px;
+  background: linear-gradient(var(--qv-border), var(--qv-border)) center / 100% 4px no-repeat;
+}
+.qv-lab1d-edge-tick { position: absolute; top: -12px; color: var(--qv-warn); font-size: 10px; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.qv-lab1d-readout { color: var(--qv-text-2); font-size: 12px; text-align: center; overflow-wrap: anywhere; }
+.qv-lab1d-time .qv-time-step:disabled { opacity: .35; cursor: default; }
+.qv-lab1d-speeds button { min-width: 36px; }
+.qv-time-pill[data-compact="true"] { gap: 0; padding: 8px 12px; }
+.qv-time-pill[data-compact="true"] .qv-lab1d-readout { flex: 0 0 auto; white-space: nowrap; }
+
+[data-lab1d-controls] [data-overlay][aria-disabled="true"] { opacity: .65; cursor: not-allowed; }
