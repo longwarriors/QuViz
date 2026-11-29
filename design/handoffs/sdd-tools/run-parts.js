@@ -6,8 +6,10 @@ export const meta = {
   ],
 }
 
-// Reusable SDD orchestration from the 2026-09-25 Pages/textbook milestone.
-// args: { ws?, wsPosix?, node?, parts: [{ key, wt, wtPosix, plan, base, rulings, integration?, tasks: [{ id, model, reviewModel?, special?, extra? }] }] }
+// Reusable SDD orchestration (first used for the 2026-09-25 Pages/textbook milestone, generalised for M2).
+// args: { ws?, wsPosix?, node?, title?, branch?, partBranches?, contracts?, spec?, physicsPages?, physicsDir?,
+//         parts: [{ key, wt, wtPosix, plan, base, rulings, integration?, tasks: [{ id, model, reviewModel?, special?, extra? }] }] }
+// Every milestone-specific value has an args override; the defaults reproduce the 2026-09-25 run.
 // Briefs are read from <ws>/briefs/task-<ID>-brief.md; reports go to <ws>/reports/. The C15_PAGES /
 // 'physics-review' special case is textbook-specific. The SKILL path and the TRAILER session URL are
 // from the session that wrote this file: update both for a new session.
@@ -17,6 +19,12 @@ const WSP = (args && args.wsPosix) || '/c/Users/SchrodingerFeiFei/Documents/GitH
 const SKILL = 'C:/Users/SchrodingerFeiFei/.claude/plugins/cache/claude-plugins-official/superpowers/6.4.1/skills/subagent-driven-development'
 const NODE = (args && args.node) || '/c/Users/SchrodingerFeiFei/.cache/quviz/node-v22.22.2-win-x64' // portable Node 22.22.2 (engine-strict)
 const TRAILER = 'Claude-Session: https://claude.ai/code/session_01E44DEzsc7Av26fc7nZ5rSo'
+const TITLE = (args && args.title) || 'Pages textbook + Weather-Lab lab'
+const BRANCH = (args && args.branch) || 'feat/pages-textbook-lab'
+const PART_BRANCHES = (args && args.partBranches) || 'feat/pages-part-a, feat/pages-part-b, feat/pages-part-c'
+const CONTRACTS = (args && args.contracts) || (ROOT + '\\design\\plans\\2026-09-25-contracts.md')
+const SPEC = (args && args.spec) || (ROOT + '\\design\\specs\\2026-09-25-pages-textbook-lab-design.md')
+const PHYS_DIR = (args && args.physicsDir) || 'docs/textbook'
 
 const IMPL = {
   type: 'object',
@@ -58,12 +66,12 @@ const REREVIEW = {
 function env(p) {
   if (p.integration) {
     return `## Workspace rules (integration mode, non-negotiable)
-- You work in the MAIN checkout ${p.wt} (POSIX ${p.wtPosix}) on branch feat/pages-textbook-lab. Merging the named part branches (feat/pages-part-a, feat/pages-part-b, feat/pages-part-c) INTO this branch is allowed when your brief says so; never merge into master, never push, never rebase or rewrite published history, never touch other worktrees' files (../QuViz-wt-*), never delete branches or worktrees.
+- You work in the MAIN checkout ${p.wt} (POSIX ${p.wtPosix}) on branch ${BRANCH}. Merging the named part branches (${PART_BRANCHES}) INTO this branch is allowed when your brief says so; never merge into master, never push, never rebase or rewrite published history, never touch other worktrees' files (../QuViz-wt-*), never delete branches or worktrees.
 - Bash: begin every command with \`cd ${p.wtPosix} && \`; node/npm commands also need \`export PATH="${NODE}:$PATH" && \` (portable Node 22.22.2). The main checkout's web/node_modules was installed with the machine's Node 24 earlier; if \`npm --prefix web run test\` fails for an environment reason, run \`npm --prefix web ci --no-audit --no-fund\` with the portable Node first.
 - Python: \`uv run --locked ...\`; if the .venv is stale after a merge, run \`uv sync --locked --all-groups\` first.
 - Gates (CLAUDE.md): Python changes → ruff check, ruff format --check, mypy, \`uv run --locked --group docs pytest --cov=quviz --cov-report=term-missing -q\` (>=85%); web changes → \`npm --prefix web run test\` and \`npm --prefix web run typecheck\`; docs → \`uv run --locked --group docs mkdocs build --strict\` + reference/openapi --check. \`npm --prefix web run test:fullstack\` IS allowed in integration mode (only one integration agent runs at a time); \`test:visual\` is not (Linux-only).
 - Never skip tests or weaken gates; zero-skip and xfail_strict hold. Commits/merge commits end with a blank line + "${TRAILER}".
-- Binding cross-part contracts: ${ROOT}\\design\\plans\\2026-09-25-contracts.md (final "Amendments" section overrides plan text). Spec: ${ROOT}\\design\\specs\\2026-09-25-pages-textbook-lab-design.md. Controller ledger with all rulings: ${WS}\\progress.md.
+- Binding cross-part contracts: ${CONTRACTS} (final "Amendments" section overrides plan text). Spec: ${SPEC}. Controller ledger with all rulings: ${WS}\\progress.md.
 - Controller rulings for this step: ${p.rulings || 'none'}`
   }
   return `## Workspace rules (non-negotiable)
@@ -74,12 +82,12 @@ function env(p) {
 - Do NOT run \`npm run test:fullstack\` or \`npm run test:visual\` in this round (fixed ports collide across parallel worktrees; visual is Linux-only). If your task says to run them, do everything else, and state in your report "fullstack/visual deferred to post-merge integration" with the exact command that must be run later.
 - Never skip tests, never weaken a gate to get green, never use --no-verify. Zero-skip policy and xfail_strict hold.
 - Commit messages: conventional style; end with a blank line then "${TRAILER}" (use a second -m flag). Do not push, merge, rebase, or touch other branches/worktrees.
-- Binding cross-part contracts: ${ROOT}\\design\\plans\\2026-09-25-contracts.md — its final "Amendments after the cross-part review" section overrides plan text. Spec (authority): ${ROOT}\\design\\specs\\2026-09-25-pages-textbook-lab-design.md.
+- Binding cross-part contracts: ${CONTRACTS} — its final "Amendments" section overrides plan text. Spec (authority): ${SPEC}.
 - Controller rulings for Part ${p.key} (override the plan where they conflict): ${p.rulings || 'none'}`
 }
 
 function implPrompt(p, t, extra) {
-  return `You are implementing Task ${t.id} of Part ${p.key} of the QuViz "Pages textbook + Weather-Lab lab" plan.
+  return `You are implementing Task ${t.id} of Part ${p.key} of the QuViz "${TITLE}" plan.
 
 ## Task description
 Read your task brief first — it is your requirements, with the exact values to use verbatim (it also carries the part's Global Constraints and Review Focus, which bind you): ${WS}\\briefs\\task-${t.id}-brief.md
@@ -104,7 +112,7 @@ function reviewPrompt(p, t, base, head, pkg) {
   return `You are reviewing one task's implementation (Task ${t.id}, Part ${p.key}): first whether it matches its requirements, then whether it is well-built. Task-scoped gate, not a merge review.
 
 ## What was requested
-Read the task brief: ${WS}\\briefs\\task-${t.id}-brief.md — the "Global Constraints" and "Review Focus" sections at its top bind this task. The binding cross-part contracts are ${ROOT}\\design\\plans\\2026-09-25-contracts.md (the final "Amendments" section overrides plan text). Controller rulings for this part: ${p.rulings || 'none'}.
+Read the task brief: ${WS}\\briefs\\task-${t.id}-brief.md — the "Global Constraints" and "Review Focus" sections at its top bind this task. The binding cross-part contracts are ${CONTRACTS} (the final "Amendments" section overrides plan text). Controller rulings for this part: ${p.rulings || 'none'}.
 ${t.reviewExtra || ''}
 
 ## What the implementer claims
@@ -155,18 +163,18 @@ function blocking(review) {
   return out
 }
 
-const C15_PAGES = ['00-how-to-use.md', '01-wavefunction.md', '02-hydrogen-levels.md', '03-radial-nodes.md', '04-real-complex.md', '05-electron-cloud.md', '06-isosurface.md', '07-phase-slices.md', '08-probability-current.md', '09-superposition-time.md', '10-experiment.md', '11-symmetry-hybridization.md', 'appendix-a-misconceptions.md', 'appendix-b-notation-units.md']
+const C15_PAGES = (args && args.physicsPages) || ['00-how-to-use.md', '01-wavefunction.md', '02-hydrogen-levels.md', '03-radial-nodes.md', '04-real-complex.md', '05-electron-cloud.md', '06-isosurface.md', '07-phase-slices.md', '08-probability-current.md', '09-superposition-time.md', '10-experiment.md', '11-symmetry-hybridization.md', 'appendix-a-misconceptions.md', 'appendix-b-notation-units.md']
 const PHYS = { type: 'object', properties: { page: { type: 'string' }, no_findings: { type: 'boolean' }, p1: { type: 'number' }, p2: { type: 'number' }, p3: { type: 'number' }, report_file: { type: 'string' } }, required: ['page', 'no_findings', 'p1', 'p2', 'p3', 'report_file'] }
 
 function physicsReviewerPrompt(p, page, t, reverify) {
-  return `You are an independent adversarial physics reviewer (Task ${t.id}). Your instructions are the prompt text block inside "Step 2: Dispatch one reviewer per page" of ${WS}\\briefs\\task-${t.id}-brief.md: follow it verbatim, filling {PAGE}=${page} and {SPEC}/{SOURCES} from that page's row of the table just above it. IMPORTANT substitution: the textbook pages exist ONLY in the worktree ${p.wt} — wherever the prompt says the repository is C:\\Users\\SchrodingerFeiFei\\Documents\\GitHub\\QuViz, use ${p.wt} instead (cd ${p.wtPosix} for commands). The recompute kit K1–K10 is in "Step 1" of the same brief. Read-only: do not edit, create or delete any file except your report file. You did not write this page; find errors, do not approve.
+  return `You are an independent adversarial physics reviewer (Task ${t.id}). Your instructions are the prompt text block inside "Step 2: Dispatch one reviewer per page" of ${WS}\\briefs\\task-${t.id}-brief.md: follow it verbatim, filling {PAGE}=${page} and {SPEC}/{SOURCES} from that page's row of the table just above it. IMPORTANT substitution: the textbook pages exist ONLY in the worktree ${p.wt} — wherever the prompt says the repository is C:\\Users\\SchrodingerFeiFei\\Documents\\GitHub\\QuViz, use ${p.wt} instead (cd ${p.wtPosix} for commands). The recompute kit is in "Step 1" of the same brief. Read-only: do not edit, create or delete any file except your report file. You did not write this page; find errors, do not approve.
 ${reverify ? `RE-VERIFICATION ROUND: ${reverify}` : ''}
 Write your full report (the prompt's Report format: NO FINDINGS + what you checked, or one block per finding) to ${WS}\\c15\\${reverify ? 'reverify' : 'review'}-${page.replace(/\.md$/, '')}.md and return the structured summary.`
 }
 
 async function runPhysicsReview(p, t, base) {
   const phase = `Part ${p.key}`
-  const kit = await agent(`Task ${t.id} Step 1 only. Read ${WS}\\briefs\\task-${t.id}-brief.md. In the worktree ${p.wtPosix} run the recompute kit K1–K10 exactly as written (bash; add python -B), compare every output with the expected text, and create the directory ${WS}\\c15. Edit no repo file. Return ok=true only if all ten outputs match exactly; otherwise list the mismatches.\n${env(p)}`, { label: `c15-kit`, phase, model: 'sonnet', schema: { type: 'object', properties: { ok: { type: 'boolean' }, mismatches: { type: 'array', items: { type: 'string' } } }, required: ['ok', 'mismatches'] } })
+  const kit = await agent(`Task ${t.id} Step 1 only. Read ${WS}\\briefs\\task-${t.id}-brief.md. In the worktree ${p.wtPosix} run the Step 1 recompute kit exactly as written (bash; add python -B), compare every output with the expected text, and create the directory ${WS}\\c15. Edit no repo file. Return ok=true only if every output matches exactly; otherwise list the mismatches.\n${env(p)}`, { label: `c15-kit`, phase, model: 'sonnet', schema: { type: 'object', properties: { ok: { type: 'boolean' }, mismatches: { type: 'array', items: { type: 'string' } } }, required: ['ok', 'mismatches'] } })
   if (!kit || !kit.ok) return { id: t.id, status: 'blocked', base, head: base, detail: kit ? kit.mismatches : ['kit agent died'] }
   const reviews = await parallel(C15_PAGES.map(page => () => agent(physicsReviewerPrompt(p, page, t, null), { label: `phys:${page}`, phase, model: 'opus', schema: PHYS })))
   log(`${t.id}: ${reviews.filter(Boolean).length}/${C15_PAGES.length} physics reviews; P1=${reviews.filter(Boolean).reduce((a, r) => a + r.p1, 0)} P2=${reviews.filter(Boolean).reduce((a, r) => a + r.p2, 0)} P3=${reviews.filter(Boolean).reduce((a, r) => a + r.p3, 0)}`)
@@ -181,7 +189,7 @@ async function runPhysicsReview(p, t, base) {
     head = fixedHead
     if (!changed) break
     // Step 7: re-verify every page whose file changed since base
-    const rever = await parallel(C15_PAGES.map(page => () => agent(physicsReviewerPrompt(p, page, t, `First run \`cd ${p.wtPosix} && git diff --quiet ${base} ${head} -- docs/textbook/${page}\`; if it exits 0 the page did not change: write a one-line report "UNCHANGED" and return no_findings=true with zero counts. Otherwise: your earlier report is ${WS}\\c15\\review-${page.replace(/\.md$/, '')}.md (a different reviewer may have written it — treat it as the earlier findings); the dispositions are in the review record inside ${WS}\\reports\\task-${t.id}-report.md; the applied corrections are \`git diff ${base} ${head} -- docs/textbook/${page}\`. Append the Step 7 re-verification text from the brief to your instructions: confirm each fixed finding is resolved, say whether each refutation convinces you, review every changed line with the same rigour, report new findings in the same format. Set no_findings=true only if all fixes resolve, all refutations convince you and there are no new P1/P2 findings.`), { label: `reverify:${page}`, phase, model: 'opus', schema: PHYS })))
+    const rever = await parallel(C15_PAGES.map(page => () => agent(physicsReviewerPrompt(p, page, t, `First run \`cd ${p.wtPosix} && git diff --quiet ${base} ${head} -- ${PHYS_DIR}/${page}\`; if it exits 0 the page did not change: write a one-line report "UNCHANGED" and return no_findings=true with zero counts. Otherwise: your earlier report is ${WS}\\c15\\review-${page.replace(/\.md$/, '')}.md (a different reviewer may have written it — treat it as the earlier findings); the dispositions are in the review record inside ${WS}\\reports\\task-${t.id}-report.md; the applied corrections are \`git diff ${base} ${head} -- ${PHYS_DIR}/${page}\`. Append the Step 7 re-verification text from the brief to your instructions: confirm each fixed finding is resolved, say whether each refutation convinces you, review every changed line with the same rigour, report new findings in the same format. Set no_findings=true only if all fixes resolve, all refutations convince you and there are no new P1/P2 findings.`), { label: `reverify:${page}`, phase, model: 'opus', schema: PHYS })))
     const bad = rever.filter(r => r && !r.no_findings)
     log(`${t.id}: re-verification pass ${pass}: ${bad.length} page(s) still disputed`)
     if (!bad.length) break
