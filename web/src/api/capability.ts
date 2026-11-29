@@ -938,6 +938,15 @@ export function chargeBound(): ParameterBound {
   return { min: z, max: z, step: Z_CONSTRAINT.uiBound.step }
 }
 
+/**
+ * True when the installed static catalogue lists this literal request key.
+ * Live mode: false. The 1D lab (lab1dCapability.ts) asks this before it
+ * fetches, exactly as `isPrecomputed` does for a scene plan.
+ */
+export function hasStaticEntry(key: string): boolean {
+  return staticOverlay !== null && staticOverlay.keys.has(key)
+}
+
 /** The static answer for a spec, without an installed catalogue: the enumerator's view. */
 export function staticCapabilityFor(inputs: CapabilityInputs, spec: StaticSpec): Capability {
   return staticCapability(liveCapabilityFor(inputs), inputs, spec, undefined)

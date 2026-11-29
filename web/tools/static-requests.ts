@@ -6,30 +6,27 @@
  *
  *   cd web && npm exec --no -- vite-node tools/static-requests.ts -- <abs data dir>
  *
- * Reads <data>/spec.json, <data>/catalog-orbitals.json and
- * <data>/catalog-superpositions.json (written by `quviz export-static plan`)
- * and writes <data>/requests.json. All logic lives in
- * src/api/staticEnumeration.ts, which is unit-tested and coverage-gated; this
- * file only touches argv and the file system.
+ * Accepts the exporter's data directory or the four input paths in order:
+ * spec.json, catalog-orbitals.json, catalog-superpositions.json, catalog-one-d.json.
+ * Writes requests.json next to spec.json.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 
 import { buildStaticRequestsFile } from '../src/api/staticEnumeration'
 
-const dataArgument = process.argv[2]
-if (dataArgument === undefined || dataArgument === '') {
-  console.error('用法：cd web && npm exec --no -- vite-node tools/static-requests.ts -- <绝对 data 目录>')
+const inputs = process.argv.slice(2)
+if ((inputs.length !== 1 && inputs.length !== 4) || inputs.some((input) => input === '')) {
+  console.error('用法：static-requests.ts <data 目录> 或 <spec.json> <轨道目录> <叠加态目录> <一维目录>')
   process.exit(2)
 }
-const dataDir = resolve(dataArgument)
-const readJson = (name: string): unknown => JSON.parse(readFileSync(resolve(dataDir, name), 'utf-8')) as unknown
 
-const file = buildStaticRequestsFile(
-  readJson('spec.json'),
-  readJson('catalog-orbitals.json'),
-  readJson('catalog-superpositions.json'),
+const names = ['spec.json', 'catalog-orbitals.json', 'catalog-superpositions.json', 'catalog-one-d.json']
+const paths = inputs.length === 1 ? names.map((name) => resolve(inputs[0], name)) : inputs
+const [spec, orbitals, superpositions, experiments] = paths.map((path): unknown =>
+  JSON.parse(readFileSync(path, 'utf-8')),
 )
-const target = resolve(dataDir, 'requests.json')
+const file = buildStaticRequestsFile(spec, orbitals, superpositions, experiments)
+const target = resolve(dirname(paths[0]), 'requests.json')
 writeFileSync(target, `${JSON.stringify(file, null, 2)}\n`, 'utf-8')
 console.log(`static-requests: 写出 ${file.requests.length} 个请求 -> ${target}`)

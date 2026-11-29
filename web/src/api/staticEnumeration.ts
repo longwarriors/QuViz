@@ -5,8 +5,12 @@ import {
   type SceneRequestInputs,
 } from './capability'
 import { parseOrbitalCatalog, parseSuperpositionCatalog } from './client'
+import { staticCombinations } from './lab1dCapability'
+import { parseOneDCatalog } from './lab1dContract'
 import {
   metadataRequest,
+  ONE_D_CATALOG_REQUEST,
+  oneDRequest,
   ORBITAL_CATALOG_REQUEST,
   requestsForPlan,
   SUPERPOSITION_CATALOG_REQUEST,
@@ -14,7 +18,7 @@ import {
 } from './requests'
 import { parseStaticSpec, playbackFrames, type StaticSpec } from './staticCatalog'
 import { requestKey } from './transport'
-import type { BasisKind, OrbitalParameters, SuperpositionPreset } from './types'
+import type { BasisKind, OneDExperiment, OrbitalParameters, SuperpositionPreset } from './types'
 
 /**
  * Every request the static site can make, listed by the same code that makes
@@ -61,8 +65,14 @@ function baseInputs(spec: StaticSpec): SceneRequestInputs {
 export function enumerateStaticRequests(
   spec: StaticSpec,
   superpositionCatalog: readonly SuperpositionPreset[],
+  oneDCatalog: readonly OneDExperiment[],
 ): string[] {
-  const keys = new Set<string>([keyOf(ORBITAL_CATALOG_REQUEST), keyOf(SUPERPOSITION_CATALOG_REQUEST)])
+  const keys = new Set<string>([
+    keyOf(ORBITAL_CATALOG_REQUEST),
+    keyOf(SUPERPOSITION_CATALOG_REQUEST),
+    // The 1D workbench asks for its catalogue on first use, on any page.
+    keyOf(ONE_D_CATALOG_REQUEST),
+  ])
 
   /** One cell: skipped when refused, fanned out over planes x observables for a slice. */
   const walk = (inputs: SceneRequestInputs): void => {
@@ -120,14 +130,25 @@ export function enumerateStaticRequests(
       }
     }
   }
+
+  // Every static combination of every exported 1D experiment (spec D12), through
+  // the same request builder the lab fetches with.
+  for (const id of spec.one_d.experiments) {
+    const entry = oneDCatalog.find((experiment) => experiment.id === id)
+    if (entry === undefined) {
+      throw new Error(`静态目录规格引用了服务端目录中不存在的一维实验 ${id}。`)
+    }
+    for (const values of staticCombinations(entry)) keys.add(keyOf(oneDRequest(entry, values)))
+  }
   return [...keys].sort()
 }
 
-/** Parse the three exporter files and enumerate; the tool writes the result as requests.json. */
+/** Parse the four exporter files and enumerate; the tool writes the result as requests.json. */
 export function buildStaticRequestsFile(
   rawSpec: unknown,
   rawOrbitalCatalog: unknown,
   rawSuperpositionCatalog: unknown,
+  rawOneDCatalog: unknown,
 ): StaticRequestsFile {
   const spec = parseStaticSpec(rawSpec)
   // Validated even though the eigenstate walk comes from the spec: the SPA
@@ -135,6 +156,10 @@ export function buildStaticRequestsFile(
   parseOrbitalCatalog(rawOrbitalCatalog)
   return {
     format: STATIC_REQUESTS_FORMAT,
-    requests: enumerateStaticRequests(spec, parseSuperpositionCatalog(rawSuperpositionCatalog)),
+    requests: enumerateStaticRequests(
+      spec,
+      parseSuperpositionCatalog(rawSuperpositionCatalog),
+      parseOneDCatalog(rawOneDCatalog),
+    ),
   }
 }

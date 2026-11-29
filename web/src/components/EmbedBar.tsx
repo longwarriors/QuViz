@@ -1,10 +1,20 @@
 import { ExternalLink } from 'lucide-react'
 import type { SyntheticEvent } from 'react'
 
-import { parseDeepLink, serializeDeepLink, type DeepLinkState } from '../state/urlState'
+import { isLab1dLink, parseDeepLink, serializeDeepLink, type DeepLinkState } from '../state/urlState'
 
-/** The full-lab link for an embed: the same deep link, minus `embed`. */
+/**
+ * The full-lab link for an embed: the same deep link, minus `embed`.
+ * Dispatched on `mode` like the URL writer: a 1D link keeps every key in its
+ * order (bindUrlState keeps it canonical), a 3D link is re-spelled by the 3D
+ * grammar.
+ */
 export function embedLabHref(hash: string): string {
+  if (isLab1dLink(hash)) {
+    const params = new URLSearchParams(hash.replace(/^#/, ''))
+    params.delete('embed')
+    return `./#${params.toString()}`
+  }
   const state: DeepLinkState = { ...parseDeepLink(hash) }
   delete state.embed
   const query = serializeDeepLink(state).replace(/^#/, '')

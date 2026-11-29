@@ -1,5 +1,5 @@
 import { Atom, Layers3, RotateCcw, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { useCatalogs } from '../state/catalogs'
 import { useSceneStore } from '../state/useSceneStore'
@@ -20,13 +20,15 @@ export interface ControlPanelProps {
   /** Expanded panel, or the single round "调节" button. Uncontrolled default: open. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** The workbench switch, on compact screens (spec §4.4): first row of the head. */
+  switcher?: ReactNode
 }
 
 /**
  * The floating "控制" panel. `nav[aria-label=控制上下文]` survives from the old
  * context rail: its three buttons reveal (expand and scroll to) their group.
  */
-export function ControlPanel({ open: controlledOpen, onOpenChange }: ControlPanelProps) {
+export function ControlPanel({ open: controlledOpen, onOpenChange, switcher = null }: ControlPanelProps) {
   const [localOpen, setLocalOpen] = useState(true)
   const open = controlledOpen ?? localOpen
   const setOpen = onOpenChange ?? setLocalOpen
@@ -71,6 +73,7 @@ export function ControlPanel({ open: controlledOpen, onOpenChange }: ControlPane
     <aside className="qv-controls qv-glass" data-chrome="" aria-label="控制面板">
       <div className="qv-controls-head">
         <h2>控制</h2>
+        {switcher === null ? null : <div className="qv-panel-switch">{switcher}</div>}
         <button
           type="button"
           className="qv-icon-button"
