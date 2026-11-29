@@ -61,3 +61,17 @@
 .qv-lab1d-stage[data-stale="true"] > svg { opacity: .45; }
 .qv-lab1d-headline rect { fill: var(--qv-glass-strong); stroke: var(--qv-border); stroke-width: 1; }
 .qv-lab1d-headline text { fill: var(--qv-text); font-size: 12px; }
+
+/* ---- 1D lab: trust card ---- */
+.qv-trust { display: grid; gap: 6px; margin-top: 12px; }
+.qv-trust-title { font-size: 13px; font-weight: 500; }
+.qv-trust-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.qv-trust-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 10px; border-radius: 12px; background: var(--qv-band); font-size: 12px; }
+.qv-trust-label { color: var(--qv-text-2); }
+.qv-trust-value { text-align: right; }
+.qv-trust-threshold { color: var(--qv-text-3); }
+.qv-trust-state { justify-self: end; font-weight: 500; }
+.qv-trust-row[data-state="ok"] .qv-trust-state { color: var(--qv-ok); }
+.qv-trust-row[data-state="warn"] .qv-trust-state { color: var(--qv-warn); }
+.qv-trust-row[data-state="error"] .qv-trust-state { color: var(--qv-danger); }
+.qv-trust-row[data-state="info"] .qv-trust-state { color: var(--qv-text-2); }
