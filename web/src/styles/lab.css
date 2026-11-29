@@ -127,3 +127,15 @@
 .qv-lab1d-swatch-wall-physical rect { fill: var(--qv-text-3); }
 .qv-lab1d-swatch-wall-computational rect { fill: var(--qv-text-3); }
 .qv-lab1d-swatch-wall-periodic rect { fill: none; stroke: var(--qv-text-2); }
+
+/* ---- 1D lab: detail-panel tables ---- */
+.qv-lab1d-metrics,
+.qv-lab1d-summary { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 12px; }
+.qv-lab1d-metrics caption,
+.qv-lab1d-summary caption { padding-bottom: 4px; color: var(--qv-text-2); text-align: left; }
+.qv-lab1d-metrics th,
+.qv-lab1d-metrics td,
+.qv-lab1d-summary th,
+.qv-lab1d-summary td { padding: 4px 6px; border-top: 1px solid rgba(255,255,255,.08); text-align: right; }
+.qv-lab1d-metrics th,
+.qv-lab1d-summary th { color: var(--qv-text-2); font-weight: 400; text-align: left; }
