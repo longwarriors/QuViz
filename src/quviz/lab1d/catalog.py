@@ -180,6 +180,102 @@ def _choice(
     )
 
 
+_INFINITE_WELL_DEMOS: Final = (
+    DeliberateDemo(
+        (("width", 2.0), ("dx", 0.25)),
+        ("resolution",),
+        "故意演示（第 12 章）：Δx = 0.25 的粗网格只有 7 个内点、7 个态，高能级每半波长不足 5 个格点，"
+        "能量明显偏低——这正是离散化误差的来源。",
+    ),
+    DeliberateDemo(
+        (("width", 2.0), ("dx", 0.125)),
+        ("resolution",),
+        "故意演示（第 12 章）：Δx = 0.125 时 n ≥ 4 的能级仍分辨不足；对比更细的网格，看误差怎样按 Δx² 缩小。",
+    ),
+    DeliberateDemo(
+        (("width", 2.0), ("dx", 0.0625)),
+        ("resolution",),
+        "故意演示（第 12 章）：Δx = 0.0625 时只剩最高的两个能级（n = 7、8）分辨不足。",
+    ),
+)
+
+_HARMONIC_DEMOS: Final = (
+    DeliberateDemo(
+        (("omega", 1.0), ("box", 3.0), ("dx", 0.4)),
+        ("resolution", "box"),
+        "故意演示（第 13 章）：盒 3 与 Δx = 0.4 同时出错。网格误差为负、盒子误差为正，"
+        "两者几乎抵消，能量看起来“假精确”。",
+    ),
+    DeliberateDemo(
+        (("omega", 1.0), ("box", 3.0), ("dx", 0.1)),
+        ("resolution", "box"),
+        "故意演示（第 13 章）：盒 3 把全部能级抬高；最高的 n = 11 每半波长也不足 5 个格点。",
+    ),
+    DeliberateDemo(
+        (("omega", 1.0), ("box", 3.0), ("dx", 0.02)),
+        ("box",),
+        "故意演示（第 13 章）：网格已经足够细，剩下的误差几乎全部来自盒 3 的计算盒壁。",
+    ),
+    DeliberateDemo(
+        (("omega", 1.0), ("box", 10.0), ("dx", 0.4)),
+        ("resolution",),
+        "故意演示（第 13 章）：Δx = 0.4 对 n ≥ 1 的能级分辨不足；盒 10 足够大，误差来自网格。",
+    ),
+)
+
+_FINITE_WELL_DEMOS: Final = (
+    DeliberateDemo(
+        (("depth", 0.5), ("halfwidth", 1.0), ("box", 8.0), ("dx", 0.005)),
+        ("box",),
+        "故意演示（第 14 章）：V₀ = 0.5 的唯一束缚态尾巴很长，盒 8 把它抬高；第 14 章的图改用盒 32。",
+    ),
+    DeliberateDemo(
+        (("depth", 20.0), ("halfwidth", 1.0), ("box", 8.0), ("dx", 0.005)),
+        ("box",),
+        "故意演示（第 14 章）：V₀ = 20 的最高束缚态贴近阈值、尾巴很长，盒 8 把它挤高；盒 32 时恢复。",
+    ),
+)
+
+_FREE_PACKET_DEMOS: Final = (
+    DeliberateDemo(
+        (("k", 2.0), ("dx", 0.2)),
+        ("resolution",),
+        "故意演示（第 15 章）：加上动量展宽后 k_max·Δx 超过 0.5，数值色散让波包略慢于解析解。",
+    ),
+    DeliberateDemo(
+        (("k", 4.0), ("dx", 0.2)),
+        ("resolution", "wall"),
+        "故意演示（第 15 章）：k₀Δx = 0.8，范数与能量仍守恒到舍入误差，波包却明显落后——守恒不等于准确；"
+        "波包随后触及计算盒壁。",
+    ),
+    DeliberateDemo(
+        (("k", 4.0), ("dx", 0.1)),
+        ("wall",),
+        "故意演示（第 15 章）：k₀ = 4 的波包在 t = 12 之前到达计算盒壁，之后的画面含盒壁反射。",
+    ),
+    DeliberateDemo(
+        (("k", 4.0), ("dx", 0.05)),
+        ("wall",),
+        "故意演示（第 15 章）：k₀ = 4 的波包在 t = 12 之前到达计算盒壁，之后的画面含盒壁反射。",
+    ),
+)
+
+_COHERENT_DEMOS: Final = (
+    DeliberateDemo(
+        (("x0", 3.0), ("scheme", "crank-nicolson"), ("substeps", 1.0)),
+        ("time_step",),
+        "故意演示（第 15、18 章）：每帧 1 步时 3ΔH·Δt/2 超过 0.15，Crank–Nicolson 的相位误差让 ⟨x⟩ "
+        "明显偏离 x₀cos t，而范数与能量仍然守恒。",
+    ),
+    DeliberateDemo(
+        (("x0", 3.0), ("scheme", "split-operator"), ("substeps", 1.0)),
+        ("split_energy",),
+        "故意演示（第 18 章）：每帧 1 步时分裂算符的 ⟨H⟩ 相对起伏超过 1e-3——这是 O(Δt²) 的格式误差，"
+        "不是漂移；每帧 10 步时缩小约 100 倍。",
+    ),
+)
+
+
 STATIONARY_VIEWS: Final = ("levels", "state", "convergence", "budget")
 EVOLUTION_VIEWS: Final = ("density", "observable", "diagnostics")
 FRAME_COUNT: Final = 121
@@ -217,7 +313,7 @@ INFINITE_WELL = Experiment(
     ),
     level_count=8,
     frame_count=None,
-    deliberate_demos=(),
+    deliberate_demos=_INFINITE_WELL_DEMOS,
 )
 
 HARMONIC_OSCILLATOR = Experiment(
@@ -244,7 +340,7 @@ HARMONIC_OSCILLATOR = Experiment(
     ),
     level_count=12,
     frame_count=None,
-    deliberate_demos=(),
+    deliberate_demos=_HARMONIC_DEMOS,
 )
 
 FINITE_WELL = Experiment(
@@ -270,7 +366,7 @@ FINITE_WELL = Experiment(
     ),
     level_count=None,
     frame_count=None,
-    deliberate_demos=(),
+    deliberate_demos=_FINITE_WELL_DEMOS,
 )
 
 DOUBLE_WELL = Experiment(
@@ -355,7 +451,7 @@ FREE_PACKET = Experiment(
     ),
     level_count=None,
     frame_count=FRAME_COUNT,
-    deliberate_demos=(),
+    deliberate_demos=_FREE_PACKET_DEMOS,
 )
 
 RING_PACKET = Experiment(
@@ -406,7 +502,7 @@ COHERENT_STATE = Experiment(
     ),
     level_count=None,
     frame_count=FRAME_COUNT,
-    deliberate_demos=(),
+    deliberate_demos=_COHERENT_DEMOS,
 )
 
 BARRIER = Experiment(
