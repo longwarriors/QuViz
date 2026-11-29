@@ -40,7 +40,7 @@
 
 - ✅ 网格坐标、`dx` 和边界条件来自同一 Grid 对象 — `tests/test_grid.py`；`DirichletGrid1D` 的 `nodes`、`coordinates`、`dx` 与 `laplacian()` 共用同一间距（`dx` 计入两个被省略的边界节点），`PeriodicGrid1D` 的坐标是半开区间，它的三点循环 `laplacian()` 与 `wavenumbers()` 在 Fourier 模上一致；构造时拒绝非有限或非实数的边界、`x_max <= x_min`、非整数（含布尔值）或过少的点数；
 - ✅ 积分权重和内积由 Grid 提供。两种网格的权重都是 $\Delta x$。Dirichlet 零边界上的正弦模与周期网格上的 Fourier 模验证了求积、内积与范数，复值测试验证对第一个参数取共轭。见 `tests/test_grid.py` 中的 `test_dirichlet_weights_integrate_a_sine_mode_exactly`、`test_periodic_weights_integrate_resolved_fourier_modes_exactly`、`test_inner_product_conjugates_the_first_argument`。
-- 🕒 报告盒长和网格收敛；
+- ✅ 报告盒长和网格收敛。三层网格检验格平均的二阶收敛和单侧取样的一阶收敛，差分换号、为零或低于分辨阈值时省略观测阶。两盒的 Richardson 外推值之差与网格误差可加，盒子误差低于两盒四张网格中最大的 $100\varepsilon\lVert H\rVert_1$ 时记零。见 `tests/test_one_d_eigen.py` 中的 `test_richardson_value_grid_estimate_and_order_follow_their_formulas`、`test_cell_average_converges_at_second_order_and_point_sampling_at_first`、`test_grid_and_box_estimates_add_up_to_the_actual_error`、`test_box_precision_uses_each_grid_in_the_two_richardson_estimates`。
 - 🕒 Coulomb 原点不能用任意深势阱硬截断；
 - 🕒 简并子空间不能只按“第几个本征向量”命名；
 - 🕒 TDSE 检查范数、能量和连续性残差（定态退化情形 $\nabla\cdot\mathbf j=0$ 已门禁，见下）。
