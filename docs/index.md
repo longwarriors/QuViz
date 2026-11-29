@@ -1,20 +1,41 @@
+---
+hide: [navigation]
+---
+
 <div class="hero" markdown>
+<div class="hero__copy" markdown>
 
 <span class="quviz-pill">教学预览</span>
 
 # QuViz
 
-**从薛定谔方程、波函数与概率流，到浏览器中的可信三维科学可视化。**
+从薛定谔方程、波函数与概率流，到浏览器中的三维科学可视化。
+{ .hero__lead }
 
-QuViz 是一本可以动手的氢原子量子力学教材：每章的交互图都是真实计算出的量子态，点开就能在三维实验室里
-旋转、切片、播放时间演化。科学计算与前端渲染分开：Python 负责状态、observable、采样与验证；
-React/Three.js 负责点云、等值面、相位和交互。任何图形都必须保留它所代表的物理量、
-坐标约定、单位、归一化和来源键。
+这是一本可以动手的氢原子量子力学教材。每章的交互图呈现计算得到的量子态，你可以在三维实验室中转动视角、查看切片，或播放时间演化。
 
 [开始学习](textbook/index.md){ .md-button .md-button--primary }
 <a class="md-button" data-quviz-lab="" hidden>打开实验室</a>
 [查看真实状态](project/status.md){ .md-button }
+{ .hero__actions }
 
+</div>
+<div class="hero__plate" aria-hidden="true">
+  <svg viewBox="0 0 260 260" fill="none" stroke="currentColor" focusable="false">
+    <g transform="translate(130 130) rotate(34)">
+      <path d="M0 -122V122 M-99 0H99" stroke-dasharray="2 4" opacity=".55"/>
+      <ellipse rx="74" ry="12" opacity=".45"/>
+      <path vector-effect="non-scaling-stroke" d="M0 -4 C-11 -5 -38 -33 -38 -61 S-22 -102 0 -102 S38 -85 38 -61 S11 -5 0 -4Z M0 4 C11 5 38 33 38 61 S22 102 0 102 S-38 85 -38 61 S-11 5 0 4Z"/>
+      <path vector-effect="non-scaling-stroke" d="M0 -11 C-9 -12 -33 -36 -33 -60 S-19 -95 0 -95 S33 -80 33 -60 S9 -12 0 -11Z M0 11 C9 12 33 36 33 60 S19 95 0 95 S-33 80 -33 60 S-9 12 0 11Z"/>
+      <path vector-effect="non-scaling-stroke" d="M0 -17 C-8 -18 -27 -38 -27 -58 S-16 -88 0 -88 S27 -76 27 -58 S8 -18 0 -17Z M0 17 C8 18 27 38 27 58 S16 88 0 88 S-27 76 -27 58 S-8 18 0 17Z"/>
+      <path vector-effect="non-scaling-stroke" d="M0 -24 C-6 -25 -22 -41 -22 -57 S-13 -81 0 -81 S22 -71 22 -57 S6 -25 0 -24Z M0 24 C6 25 22 41 22 57 S13 81 0 81 S-22 71 -22 57 S-6 25 0 24Z"/>
+      <path vector-effect="non-scaling-stroke" d="M0 -31 C-5 -31 -17 -44 -17 -56 S-10 -74 0 -74 S17 -67 17 -56 S5 -31 0 -31Z M0 31 C5 31 17 44 17 56 S10 74 0 74 S-17 67 -17 56 S-5 31 0 31Z"/>
+      <path vector-effect="non-scaling-stroke" d="M0 -38 C-3 -38 -11 -46 -11 -55 S-7 -67 0 -67 S11 -62 11 -55 S3 -38 0 -38Z M0 38 C3 38 11 46 11 55 S7 67 0 67 S-11 62 -11 55 S-3 38 0 38Z"/>
+      <path vector-effect="non-scaling-stroke" d="M0 -44 C-2 -44 -6 -49 -6 -53 S-4 -60 0 -60 S6 -57 6 -53 S2 -44 0 -44Z M0 44 C2 44 6 49 6 53 S4 60 0 60 S-6 57 -6 53 S-2 44 0 44Z"/>
+      <circle r="2" fill="currentColor"/>
+    </g>
+  </svg>
+</div>
 </div>
 
 ## 项目目标
@@ -39,6 +60,9 @@ $$
 密度、相位和概率流可以直接作为内禀 observable；与探测器图样比较时，measurement model
 必须先把量子态映射为探测器 observable，再进入 representation 和 renderer。渲染后的图片
 不能反过来充当测量模型。
+
+Python 负责量子态、observable、采样与验证。React/Three.js 将计算结果绘制为点云、等值面和相位图，并处理交互。
+每幅图都保留它所代表的物理量、坐标约定、单位、归一化和来源键。
 
 当前 Alpha 基线覆盖解析氢样轨道、实/复球谐、概率密度、相位、定态与解析含时叠加态概率流、单一可分离态的独立采样、$\psi$/相位平面切片，以及受验证范围约束的三维等值面和浏览器场景。1D/2D/3D TISE/TDSE、一般叠加态与多电子采样、完整点群与 SALC、分子轨道和实验前向模型仍属于路线图。
 

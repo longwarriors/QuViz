@@ -10,6 +10,7 @@ from typing import Any
 import yaml
 from markdown import Markdown
 from mkdocs.config import load_config
+from mkdocs.utils.meta import get_data
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
@@ -67,6 +68,8 @@ def test_navigation_separates_the_learner_path_from_developer_pages() -> None:
     nav = _raw_config()["nav"]
     assert [next(iter(entry)) for entry in nav] == TOP_LEVEL_TABS
     assert _section(nav, "首页") == "index.md"
+    _, home_meta = get_data((DOCS / "index.md").read_text(encoding="utf-8"))
+    assert home_meta["hide"] == ["navigation"]
 
     textbook = _section(nav, "教材")
     assert textbook[0] == "textbook/index.md"
@@ -95,7 +98,7 @@ def test_navigation_separates_the_learner_path_from_developer_pages() -> None:
     assert _nav_paths(_section(nav, "信源与审计"))[0] == "references/index.md"
 
 
-def test_theme_injects_the_lab_url_and_defaults_to_the_dark_palette() -> None:
+def test_theme_injects_the_lab_url_and_defaults_to_the_light_paper_palette() -> None:
     config = _raw_config()
     theme = config["theme"]
     assert theme["custom_dir"] == "overrides"
@@ -103,9 +106,9 @@ def test_theme_injects_the_lab_url_and_defaults_to_the_dark_palette() -> None:
     assert config["extra"] == {"quviz": {"lab_url": "http://127.0.0.1:8000/"}}
 
     palette = theme["palette"]
-    assert [entry["scheme"] for entry in palette] == ["slate", "default"]
+    assert [entry["scheme"] for entry in palette] == ["default", "slate"]
+    assert [entry["toggle"]["name"] for entry in palette] == ["切换到深色模式", "切换到浅色模式"]
     for entry in palette:
-        # Dark is the default, not a system-preference branch; light is the toggle.
         assert "media" not in entry
         assert (entry["primary"], entry["accent"]) == ("custom", "custom")
 
@@ -235,27 +238,52 @@ FONT_FILES = {
     ),
     "OFL.txt": "7168a081fbcea8dbe975e3a015c4e340761b3b4ddf8de0c8a818543f773a29e0",
 }
-# spec §4.4: the lab and the textbook share one set of design tokens.
+# Observatory palette and type shared with the lab design.
 SPEC_TOKENS = {
     "--qv-bg": "#0e0f11",
-    "--qv-glass": "rgba(0, 0, 0, 0.6)",
-    "--qv-glass-strong": "rgba(16, 17, 20, 0.86)",
-    "--qv-border": "rgba(255, 255, 255, 0.15)",
-    "--qv-border-strong": "rgba(255, 255, 255, 0.3)",
-    "--qv-glow": "0 0 12px rgba(100, 160, 255, 0.2)",
-    "--qv-blur": "blur(16px)",
-    "--qv-radius-panel": "24px",
+    "--qv-glass": "rgba(16, 18, 22, 0.78)",
+    "--qv-glass-strong": "rgba(20, 22, 27, 0.92)",
+    "--qv-border": "rgba(255, 255, 255, 0.11)",
+    "--qv-border-strong": "rgba(255, 255, 255, 0.24)",
+    "--qv-glow": "0 10px 30px rgba(0, 0, 0, 0.36)",
+    "--qv-blur": "blur(18px)",
+    "--qv-radius-panel": "16px",
     "--qv-radius-pill": "100px",
     "--qv-radius-tag": "4px",
-    "--qv-text": "#fff",
-    "--qv-text-2": "rgba(255, 255, 255, 0.62)",
-    "--qv-text-3": "rgba(255, 255, 255, 0.4)",
+    "--qv-text": "#f5f5f7",
+    "--qv-text-2": "rgba(245, 245, 247, 0.68)",
+    "--qv-text-3": "rgba(245, 245, 247, 0.44)",
     "--qv-band": "rgba(255, 255, 255, 0.045)",
-    "--qv-accent": "#8ab4f8",
-    "--qv-accent-strong": "#1a73e8",
-    "--qv-ok": "#81c995",
-    "--qv-warn": "#fdd663",
-    "--qv-danger": "#f28b82",
+    "--qv-accent": "#7aa7e8",
+    "--qv-accent-strong": "#1e4b82",
+    "--qv-ok": "#7ec495",
+    "--qv-warn": "#e8bc5e",
+    "--qv-danger": "#e57c73",
+    "--qv-font": (
+        '"Google Sans Flex", system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", '
+        "sans-serif"
+    ),
+}
+PAPER_TOKENS = {
+    "--qv-paper-bg": "#faf8f4",
+    "--qv-paper-surface": "rgba(255, 254, 251, 0.92)",
+    "--qv-paper-surface-solid": "#fffefb",
+    "--qv-paper-band": "#f2eee6",
+    "--qv-paper-border": "rgba(26, 28, 34, 0.12)",
+    "--qv-paper-border-strong": "rgba(26, 28, 34, 0.24)",
+    "--qv-paper-shadow": "0 6px 24px rgba(24, 22, 18, 0.07), 0 1px 2px rgba(24, 22, 18, 0.04)",
+    "--qv-paper-ink": "#1a1c22",
+    "--qv-paper-ink-2": "#525763",
+    "--qv-paper-ink-3": "#838996",
+    "--qv-paper-accent": "#1d4e89",
+    "--qv-paper-accent-soft": "rgba(29, 78, 137, 0.10)",
+    "--qv-paper-ok": "#2d6a4f",
+    "--qv-paper-warn": "#9a5b13",
+    "--qv-paper-danger": "#a63a3a",
+    "--qv-font-editorial": (
+        '"Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", "Noto Serif CJK SC", '
+        '"Source Han Serif SC", Georgia, serif'
+    ),
 }
 
 
@@ -272,7 +300,7 @@ def test_google_sans_flex_is_self_hosted_with_its_licence_and_spec_tokens() -> N
         if name.endswith(".woff2"):
             assert f'url("../fonts/{name}") format("woff2")' in css
     assert '--md-text-font: "Google Sans Flex", system-ui, "PingFang SC"' in css
-    for token, value in SPEC_TOKENS.items():
+    for token, value in (SPEC_TOKENS | PAPER_TOKENS).items():
         assert f"  {token}: {value};" in css, token
     # font: false keeps Material from requesting Google Fonts; nothing else may either.
     assert _raw_config()["theme"]["font"] is False
