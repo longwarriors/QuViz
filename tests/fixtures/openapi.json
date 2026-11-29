@@ -231,6 +231,205 @@
         "title": "IsosurfacePayload",
         "type": "object"
       },
+      "LevelResult": {
+        "additionalProperties": false,
+        "description": "One exported stationary state on the display grid.",
+        "properties": {
+          "box_flag": {
+            "title": "Box Flag",
+            "type": "boolean"
+          },
+          "classification": {
+            "enum": [
+              "bound",
+              "box"
+            ],
+            "title": "Classification",
+            "type": "string"
+          },
+          "energy_hartree": {
+            "title": "Energy Hartree",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "nodes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nodes"
+          },
+          "psi_imag": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Psi Imag"
+          },
+          "psi_real": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Psi Real",
+            "type": "array"
+          },
+          "turning_points_bohr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Turning Points Bohr",
+            "type": "array"
+          }
+        },
+        "required": [
+          "level",
+          "label",
+          "energy_hartree",
+          "psi_real",
+          "psi_imag",
+          "nodes",
+          "turning_points_bohr",
+          "classification",
+          "box_flag",
+          "metrics"
+        ],
+        "title": "LevelResult",
+        "type": "object"
+      },
+      "Metric": {
+        "additionalProperties": false,
+        "description": "A number the stage, the trust card or a caption can quote, with its evidence.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "reference_kind": {
+            "enum": [
+              "解析解",
+              "离散精确谱",
+              "超越方程的根",
+              "Richardson 外推",
+              "动量平均透射率",
+              "两能级公式",
+              "周期化解析解",
+              "无"
+            ],
+            "title": "Reference Kind",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "level",
+              "run",
+              "frame"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "warn",
+              "error",
+              "info"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "value",
+          "reference",
+          "reference_kind",
+          "error",
+          "threshold",
+          "state",
+          "scope"
+        ],
+        "title": "Metric",
+        "type": "object"
+      },
       "ObservableKind": {
         "description": "Physical quantity represented by a scene asset.",
         "enum": [
@@ -241,6 +440,1177 @@
         ],
         "title": "ObservableKind",
         "type": "string"
+      },
+      "OneDBoxEstimate": {
+        "additionalProperties": false,
+        "description": "E_R(X) - E_R(2X) per level (spec D22), with the below-precision flags.",
+        "properties": {
+          "below_precision": {
+            "items": {
+              "type": "boolean"
+            },
+            "title": "Below Precision",
+            "type": "array"
+          },
+          "box_error_estimate_hartree": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Box Error Estimate Hartree",
+            "type": "array"
+          },
+          "x_max_doubled_bohr": {
+            "title": "X Max Doubled Bohr",
+            "type": "number"
+          },
+          "x_min_doubled_bohr": {
+            "title": "X Min Doubled Bohr",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x_min_doubled_bohr",
+          "x_max_doubled_bohr",
+          "box_error_estimate_hartree",
+          "below_precision"
+        ],
+        "title": "OneDBoxEstimate",
+        "type": "object"
+      },
+      "OneDConvergence": {
+        "additionalProperties": false,
+        "description": "The dx, dx/2, dx/4 ladder, Richardson values and observed orders.",
+        "properties": {
+          "dx_bohr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Dx Bohr",
+            "type": "array"
+          },
+          "energies_hartree": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Energies Hartree",
+            "type": "array"
+          },
+          "grid_error_estimate_hartree": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Grid Error Estimate Hartree",
+            "type": "array"
+          },
+          "observed_order": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Observed Order",
+            "type": "array"
+          },
+          "point_sampling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OneDPointSampling"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference_hartree": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Reference Hartree",
+            "type": "array"
+          },
+          "richardson_hartree": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Richardson Hartree",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dx_bohr",
+          "energies_hartree",
+          "richardson_hartree",
+          "grid_error_estimate_hartree",
+          "observed_order",
+          "reference_hartree",
+          "point_sampling"
+        ],
+        "title": "OneDConvergence",
+        "type": "object"
+      },
+      "OneDDeliberateDemo": {
+        "additionalProperties": false,
+        "description": "A static combination whose warnings are intended, with the reason.",
+        "properties": {
+          "combination": {
+            "items": {
+              "$ref": "#/components/schemas/OneDParameterValue"
+            },
+            "title": "Combination",
+            "type": "array"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "warning_ids": {
+            "items": {
+              "enum": [
+                "resolution",
+                "box",
+                "wall",
+                "time_step",
+                "split_energy",
+                "order",
+                "near_degenerate"
+              ],
+              "type": "string"
+            },
+            "title": "Warning Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "combination",
+          "warning_ids",
+          "note"
+        ],
+        "title": "OneDDeliberateDemo",
+        "type": "object"
+      },
+      "OneDDeliberateDemoNote": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "warning_ids": {
+            "items": {
+              "enum": [
+                "resolution",
+                "box",
+                "wall",
+                "time_step",
+                "split_energy",
+                "order",
+                "near_degenerate"
+              ],
+              "type": "string"
+            },
+            "title": "Warning Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "warning_ids",
+          "note"
+        ],
+        "title": "OneDDeliberateDemoNote",
+        "type": "object"
+      },
+      "OneDEvolutionMetadata": {
+        "additionalProperties": false,
+        "description": "Stationary metadata plus the time-stepping record (spec D8, D11).",
+        "properties": {
+          "boundary": {
+            "enum": [
+              "dirichlet",
+              "periodic"
+            ],
+            "title": "Boundary",
+            "type": "string"
+          },
+          "deliberate_demo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OneDDeliberateDemoNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "display_stride": {
+            "title": "Display Stride",
+            "type": "integer"
+          },
+          "dt_au": {
+            "title": "Dt Au",
+            "type": "number"
+          },
+          "duration_au": {
+            "title": "Duration Au",
+            "type": "number"
+          },
+          "dx_bohr": {
+            "title": "Dx Bohr",
+            "type": "number"
+          },
+          "e_ref_hartree": {
+            "title": "E Ref Hartree",
+            "type": "number"
+          },
+          "energy0_hartree": {
+            "title": "Energy0 Hartree",
+            "type": "number"
+          },
+          "experiment": {
+            "title": "Experiment",
+            "type": "string"
+          },
+          "jumps_on_nodes": {
+            "title": "Jumps On Nodes",
+            "type": "boolean"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/OneDParameterValue"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "potential_sampling": {
+            "enum": [
+              "point",
+              "cell-average"
+            ],
+            "title": "Potential Sampling",
+            "type": "string"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "scheme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "crank-nicolson",
+                  "split-operator"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheme"
+          },
+          "sign_convention": {
+            "title": "Sign Convention",
+            "type": "string"
+          },
+          "steps": {
+            "title": "Steps",
+            "type": "integer"
+          },
+          "substeps_per_frame": {
+            "title": "Substeps Per Frame",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "units": {
+            "$ref": "#/components/schemas/OneDUnits"
+          },
+          "walls": {
+            "$ref": "#/components/schemas/OneDWalls"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/OneDWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "x_max_bohr": {
+            "title": "X Max Bohr",
+            "type": "number"
+          },
+          "x_min_bohr": {
+            "title": "X Min Bohr",
+            "type": "number"
+          }
+        },
+        "required": [
+          "experiment",
+          "title",
+          "parameters",
+          "units",
+          "boundary",
+          "scheme",
+          "x_min_bohr",
+          "x_max_bohr",
+          "points",
+          "dx_bohr",
+          "display_stride",
+          "potential_sampling",
+          "jumps_on_nodes",
+          "sign_convention",
+          "walls",
+          "references",
+          "warnings",
+          "deliberate_demo",
+          "dt_au",
+          "substeps_per_frame",
+          "steps",
+          "duration_au",
+          "e_ref_hartree",
+          "energy0_hartree"
+        ],
+        "title": "OneDEvolutionMetadata",
+        "type": "object"
+      },
+      "OneDEvolutionPayload": {
+        "additionalProperties": false,
+        "description": "``GET /api/one-d/evolution``: all 121 frames plus per-frame diagnostics.",
+        "properties": {
+          "density_max": {
+            "title": "Density Max",
+            "type": "number"
+          },
+          "first_edge_frame": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Edge Frame"
+          },
+          "headline_metric_ids": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Headline Metric Ids",
+            "type": "object"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/OneDEvolutionMetadata"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "potential_hartree": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Potential Hartree",
+            "type": "array"
+          },
+          "potential_knots": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OneDPotentialKnots"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "psi_imag": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Psi Imag",
+            "type": "array"
+          },
+          "psi_real": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Psi Real",
+            "type": "array"
+          },
+          "reference_density": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Density"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/Series"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "times_au": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Times Au",
+            "type": "array"
+          },
+          "trust": {
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "title": "Trust",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/OneDWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "x_bohr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "X Bohr",
+            "type": "array"
+          }
+        },
+        "required": [
+          "metadata",
+          "x_bohr",
+          "potential_hartree",
+          "potential_knots",
+          "times_au",
+          "psi_real",
+          "psi_imag",
+          "density_max",
+          "series",
+          "first_edge_frame",
+          "metrics",
+          "headline_metric_ids",
+          "trust",
+          "warnings",
+          "reference_density"
+        ],
+        "title": "OneDEvolutionPayload",
+        "type": "object"
+      },
+      "OneDExperiment": {
+        "additionalProperties": false,
+        "description": "One entry of ``GET /api/one-d/catalog``.",
+        "properties": {
+          "chapter": {
+            "title": "Chapter",
+            "type": "integer"
+          },
+          "default_view": {
+            "title": "Default View",
+            "type": "string"
+          },
+          "deliberate_demos": {
+            "items": {
+              "$ref": "#/components/schemas/OneDDeliberateDemo"
+            },
+            "title": "Deliberate Demos",
+            "type": "array"
+          },
+          "frame_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame Count"
+          },
+          "headline_metric_ids": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Headline Metric Ids",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "stationary",
+              "evolution"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Count"
+          },
+          "overlays": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Overlays",
+            "type": "array"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/OneDParameter"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "views": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "chapter",
+          "title",
+          "summary",
+          "parameters",
+          "views",
+          "default_view",
+          "overlays",
+          "headline_metric_ids",
+          "level_count",
+          "frame_count",
+          "deliberate_demos"
+        ],
+        "title": "OneDExperiment",
+        "type": "object"
+      },
+      "OneDMetadata": {
+        "additionalProperties": false,
+        "description": "What was computed, on which grid, with which boundary, sampling and verdicts.",
+        "properties": {
+          "boundary": {
+            "enum": [
+              "dirichlet",
+              "periodic"
+            ],
+            "title": "Boundary",
+            "type": "string"
+          },
+          "deliberate_demo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OneDDeliberateDemoNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "display_stride": {
+            "title": "Display Stride",
+            "type": "integer"
+          },
+          "dx_bohr": {
+            "title": "Dx Bohr",
+            "type": "number"
+          },
+          "experiment": {
+            "title": "Experiment",
+            "type": "string"
+          },
+          "jumps_on_nodes": {
+            "title": "Jumps On Nodes",
+            "type": "boolean"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/OneDParameterValue"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "potential_sampling": {
+            "enum": [
+              "point",
+              "cell-average"
+            ],
+            "title": "Potential Sampling",
+            "type": "string"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "scheme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "crank-nicolson",
+                  "split-operator"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheme"
+          },
+          "sign_convention": {
+            "title": "Sign Convention",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "units": {
+            "$ref": "#/components/schemas/OneDUnits"
+          },
+          "walls": {
+            "$ref": "#/components/schemas/OneDWalls"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/OneDWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "x_max_bohr": {
+            "title": "X Max Bohr",
+            "type": "number"
+          },
+          "x_min_bohr": {
+            "title": "X Min Bohr",
+            "type": "number"
+          }
+        },
+        "required": [
+          "experiment",
+          "title",
+          "parameters",
+          "units",
+          "boundary",
+          "scheme",
+          "x_min_bohr",
+          "x_max_bohr",
+          "points",
+          "dx_bohr",
+          "display_stride",
+          "potential_sampling",
+          "jumps_on_nodes",
+          "sign_convention",
+          "walls",
+          "references",
+          "warnings",
+          "deliberate_demo"
+        ],
+        "title": "OneDMetadata",
+        "type": "object"
+      },
+      "OneDParameter": {
+        "additionalProperties": false,
+        "description": "One catalogue parameter: a number lattice or a list of choices.",
+        "properties": {
+          "default": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Default"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "number",
+              "choice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "live_choices": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Choices"
+          },
+          "live_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Max"
+          },
+          "live_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Min"
+          },
+          "live_step": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Step"
+          },
+          "static_values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Static Values",
+            "type": "array"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "kind",
+          "default",
+          "live_min",
+          "live_max",
+          "live_step",
+          "live_choices",
+          "static_values"
+        ],
+        "title": "OneDParameter",
+        "type": "object"
+      },
+      "OneDParameterValue": {
+        "additionalProperties": false,
+        "description": "One ``{id, value}`` pair of an ordered parameter echo.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "id",
+          "value"
+        ],
+        "title": "OneDParameterValue",
+        "type": "object"
+      },
+      "OneDPointSampling": {
+        "additionalProperties": false,
+        "description": "The one-sided point-sampled ladder (finite well only), for contrast.",
+        "properties": {
+          "energies_hartree": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Energies Hartree",
+            "type": "array"
+          },
+          "observed_order": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Observed Order",
+            "type": "array"
+          }
+        },
+        "required": [
+          "energies_hartree",
+          "observed_order"
+        ],
+        "title": "OneDPointSampling",
+        "type": "object"
+      },
+      "OneDPotentialKnots": {
+        "additionalProperties": false,
+        "description": "Exact steps of a piecewise-constant potential (each edge listed twice).",
+        "properties": {
+          "v_hartree": {
+            "items": {
+              "type": "number"
+            },
+            "title": "V Hartree",
+            "type": "array"
+          },
+          "x_bohr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "X Bohr",
+            "type": "array"
+          }
+        },
+        "required": [
+          "x_bohr",
+          "v_hartree"
+        ],
+        "title": "OneDPotentialKnots",
+        "type": "object"
+      },
+      "OneDStationaryPayload": {
+        "additionalProperties": false,
+        "description": "``GET /api/one-d/stationary``: levels, ladder, box estimate, verdicts.",
+        "properties": {
+          "box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OneDBoxEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "convergence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OneDConvergence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "headline_metric_ids": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Headline Metric Ids",
+            "type": "object"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/LevelResult"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/OneDMetadata"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "potential_hartree": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Potential Hartree",
+            "type": "array"
+          },
+          "potential_knots": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OneDPotentialKnots"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trust": {
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "title": "Trust",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/OneDWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "x_bohr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "X Bohr",
+            "type": "array"
+          }
+        },
+        "required": [
+          "metadata",
+          "x_bohr",
+          "potential_hartree",
+          "potential_knots",
+          "levels",
+          "convergence",
+          "box",
+          "headline_metric_ids",
+          "metrics",
+          "trust",
+          "warnings"
+        ],
+        "title": "OneDStationaryPayload",
+        "type": "object"
+      },
+      "OneDUnits": {
+        "additionalProperties": false,
+        "description": "Electron atomic units (hbar = m_e = 1), stated in every payload.",
+        "properties": {
+          "energy": {
+            "const": "hartree",
+            "default": "hartree",
+            "title": "Energy",
+            "type": "string"
+          },
+          "length": {
+            "const": "bohr",
+            "default": "bohr",
+            "title": "Length",
+            "type": "string"
+          },
+          "particle": {
+            "const": "electron",
+            "default": "electron",
+            "title": "Particle",
+            "type": "string"
+          },
+          "time": {
+            "const": "hbar/hartree",
+            "default": "hbar/hartree",
+            "title": "Time",
+            "type": "string"
+          },
+          "wavefunction": {
+            "const": "bohr^-1/2",
+            "default": "bohr^-1/2",
+            "title": "Wavefunction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "length",
+          "energy",
+          "time",
+          "wavefunction",
+          "particle"
+        ],
+        "title": "OneDUnits",
+        "type": "object"
+      },
+      "OneDWalls": {
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "enum": [
+              "physical",
+              "computational",
+              "periodic"
+            ],
+            "title": "Left",
+            "type": "string"
+          },
+          "right": {
+            "enum": [
+              "physical",
+              "computational",
+              "periodic"
+            ],
+            "title": "Right",
+            "type": "string"
+          }
+        },
+        "required": [
+          "left",
+          "right"
+        ],
+        "title": "OneDWalls",
+        "type": "object"
+      },
+      "OneDWarning": {
+        "additionalProperties": false,
+        "description": "A server verdict shown verbatim (JSON shape ``Warning`` in the contracts).",
+        "properties": {
+          "id": {
+            "enum": [
+              "resolution",
+              "box",
+              "wall",
+              "time_step",
+              "split_energy",
+              "order",
+              "near_degenerate"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "OneDWarning",
+        "type": "object"
       },
       "OrbitalMetadata": {
         "additionalProperties": false,
@@ -460,6 +1830,97 @@
         ],
         "title": "RepresentationKind",
         "type": "string"
+      },
+      "Series": {
+        "additionalProperties": false,
+        "description": "One per-frame curve (121 values), optionally with its reference curve.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reference_kind": {
+            "enum": [
+              "解析解",
+              "离散精确谱",
+              "超越方程的根",
+              "Richardson 外推",
+              "动量平均透射率",
+              "两能级公式",
+              "周期化解析解",
+              "无"
+            ],
+            "title": "Reference Kind",
+            "type": "string"
+          },
+          "reference_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Values"
+          },
+          "scale": {
+            "enum": [
+              "linear",
+              "log"
+            ],
+            "title": "Scale",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "scale",
+          "values",
+          "reference_values",
+          "reference_kind",
+          "threshold"
+        ],
+        "title": "Series",
+        "type": "object"
       },
       "SliceObservable": {
         "description": "Scalar field a slice reports on its plane.\n\nThis is deliberately narrower than :class:`ObservableKind`: a slice carries\nreal and imaginary wavefunction components as separate fields, and it has no\nslice representation of a vector-valued probability current.",
@@ -1404,6 +2865,710 @@
         "summary": "Health",
         "tags": [
           "QuViz"
+        ]
+      }
+    },
+    "/api/one-d/catalog": {
+      "get": {
+        "description": "The eleven experiments: parameters, live lattices, static values, views, demos.",
+        "operationId": "one_d_catalog_api_one_d_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OneDExperiment"
+                  },
+                  "title": "Response One D Catalog Api One D Catalog Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "请求参数或数值计算被拒绝"
+          }
+        },
+        "summary": "One D Catalog",
+        "tags": [
+          "QuViz 1D"
+        ]
+      }
+    },
+    "/api/one-d/evolution": {
+      "get": {
+        "description": "All 121 frames of one setting, with per-frame diagnostics and verdicts.",
+        "operationId": "one_d_evolution_api_one_d_evolution_get",
+        "parameters": [
+          {
+            "description": "实验 id（见 /api/one-d/catalog），查询串的第一个参数",
+            "in": "query",
+            "name": "exp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "实验 id（见 /api/one-d/catalog），查询串的第一个参数",
+              "title": "Exp"
+            }
+          },
+          {
+            "description": "无限深势阱的阱宽或势垒宽度（bohr）",
+            "in": "query",
+            "name": "width",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "无限深势阱的阱宽或势垒宽度（bohr）",
+              "title": "Width"
+            }
+          },
+          {
+            "description": "网格间距 Δx（bohr），取目录中的可选值",
+            "in": "query",
+            "name": "dx",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "网格间距 Δx（bohr），取目录中的可选值",
+              "title": "Dx"
+            }
+          },
+          {
+            "description": "谐振子角频率 ω（hartree）",
+            "in": "query",
+            "name": "omega",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "谐振子角频率 ω（hartree）",
+              "title": "Omega"
+            }
+          },
+          {
+            "description": "计算盒半宽 X（bohr）",
+            "in": "query",
+            "name": "box",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "计算盒半宽 X（bohr）",
+              "title": "Box"
+            }
+          },
+          {
+            "description": "阱深 V₀（hartree）",
+            "in": "query",
+            "name": "depth",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "阱深 V₀（hartree）",
+              "title": "Depth"
+            }
+          },
+          {
+            "description": "有限深势阱半宽 a（bohr）",
+            "in": "query",
+            "name": "halfwidth",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "有限深势阱半宽 a（bohr）",
+              "title": "Halfwidth"
+            }
+          },
+          {
+            "description": "双势阱间隔 b（bohr）",
+            "in": "query",
+            "name": "sep",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "双势阱间隔 b（bohr）",
+              "title": "Sep"
+            }
+          },
+          {
+            "description": "环的基：complex 或 real",
+            "in": "query",
+            "name": "basis",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "环的基：complex 或 real",
+              "title": "Basis"
+            }
+          },
+          {
+            "description": "阱中叠加的能级：1、1-2 或 1-3",
+            "in": "query",
+            "name": "states",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "阱中叠加的能级：1、1-2 或 1-3",
+              "title": "States"
+            }
+          },
+          {
+            "description": "载波波数 k₀（bohr⁻¹）",
+            "in": "query",
+            "name": "k",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "载波波数 k₀（bohr⁻¹）",
+              "title": "K"
+            }
+          },
+          {
+            "description": "相干态初始位移 x₀（bohr）",
+            "in": "query",
+            "name": "x0",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "相干态初始位移 x₀（bohr）",
+              "title": "X0"
+            }
+          },
+          {
+            "description": "时间推进格式：crank-nicolson 或 split-operator",
+            "in": "query",
+            "name": "scheme",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "时间推进格式：crank-nicolson 或 split-operator",
+              "title": "Scheme"
+            }
+          },
+          {
+            "description": "每帧时间步数",
+            "in": "query",
+            "name": "substeps",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "每帧时间步数",
+              "title": "Substeps"
+            }
+          },
+          {
+            "description": "势垒高度 V₀（hartree）",
+            "in": "query",
+            "name": "height",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "势垒高度 V₀（hartree）",
+              "title": "Height"
+            }
+          },
+          {
+            "description": "载波能量 ε₀ = k₀²/2（hartree）",
+            "in": "query",
+            "name": "energy",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "载波能量 ε₀ = k₀²/2（hartree）",
+              "title": "Energy"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneDEvolutionPayload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "请求参数或数值计算被拒绝"
+          }
+        },
+        "summary": "One D Evolution",
+        "tags": [
+          "QuViz 1D"
+        ]
+      }
+    },
+    "/api/one-d/stationary": {
+      "get": {
+        "description": "Levels, the dx/dx/2/dx/4 ladder, the box estimate and every verdict of one setting.",
+        "operationId": "one_d_stationary_api_one_d_stationary_get",
+        "parameters": [
+          {
+            "description": "实验 id（见 /api/one-d/catalog），查询串的第一个参数",
+            "in": "query",
+            "name": "exp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "实验 id（见 /api/one-d/catalog），查询串的第一个参数",
+              "title": "Exp"
+            }
+          },
+          {
+            "description": "无限深势阱的阱宽或势垒宽度（bohr）",
+            "in": "query",
+            "name": "width",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "无限深势阱的阱宽或势垒宽度（bohr）",
+              "title": "Width"
+            }
+          },
+          {
+            "description": "网格间距 Δx（bohr），取目录中的可选值",
+            "in": "query",
+            "name": "dx",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "网格间距 Δx（bohr），取目录中的可选值",
+              "title": "Dx"
+            }
+          },
+          {
+            "description": "谐振子角频率 ω（hartree）",
+            "in": "query",
+            "name": "omega",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "谐振子角频率 ω（hartree）",
+              "title": "Omega"
+            }
+          },
+          {
+            "description": "计算盒半宽 X（bohr）",
+            "in": "query",
+            "name": "box",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "计算盒半宽 X（bohr）",
+              "title": "Box"
+            }
+          },
+          {
+            "description": "阱深 V₀（hartree）",
+            "in": "query",
+            "name": "depth",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "阱深 V₀（hartree）",
+              "title": "Depth"
+            }
+          },
+          {
+            "description": "有限深势阱半宽 a（bohr）",
+            "in": "query",
+            "name": "halfwidth",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "有限深势阱半宽 a（bohr）",
+              "title": "Halfwidth"
+            }
+          },
+          {
+            "description": "双势阱间隔 b（bohr）",
+            "in": "query",
+            "name": "sep",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "双势阱间隔 b（bohr）",
+              "title": "Sep"
+            }
+          },
+          {
+            "description": "环的基：complex 或 real",
+            "in": "query",
+            "name": "basis",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "环的基：complex 或 real",
+              "title": "Basis"
+            }
+          },
+          {
+            "description": "阱中叠加的能级：1、1-2 或 1-3",
+            "in": "query",
+            "name": "states",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "阱中叠加的能级：1、1-2 或 1-3",
+              "title": "States"
+            }
+          },
+          {
+            "description": "载波波数 k₀（bohr⁻¹）",
+            "in": "query",
+            "name": "k",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "载波波数 k₀（bohr⁻¹）",
+              "title": "K"
+            }
+          },
+          {
+            "description": "相干态初始位移 x₀（bohr）",
+            "in": "query",
+            "name": "x0",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "相干态初始位移 x₀（bohr）",
+              "title": "X0"
+            }
+          },
+          {
+            "description": "时间推进格式：crank-nicolson 或 split-operator",
+            "in": "query",
+            "name": "scheme",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "时间推进格式：crank-nicolson 或 split-operator",
+              "title": "Scheme"
+            }
+          },
+          {
+            "description": "每帧时间步数",
+            "in": "query",
+            "name": "substeps",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "每帧时间步数",
+              "title": "Substeps"
+            }
+          },
+          {
+            "description": "势垒高度 V₀（hartree）",
+            "in": "query",
+            "name": "height",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "势垒高度 V₀（hartree）",
+              "title": "Height"
+            }
+          },
+          {
+            "description": "载波能量 ε₀ = k₀²/2（hartree）",
+            "in": "query",
+            "name": "energy",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "载波能量 ε₀ = k₀²/2（hartree）",
+              "title": "Energy"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneDStationaryPayload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "请求参数或数值计算被拒绝"
+          }
+        },
+        "summary": "One D Stationary",
+        "tags": [
+          "QuViz 1D"
         ]
       }
     },

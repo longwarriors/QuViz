@@ -19,26 +19,41 @@ const labCss = (): string => read('./lab.css').replace(/\/\*[\s\S]*?\*\//g, '')
  */
 const SPEC_TOKENS: Readonly<Record<string, string>> = {
   '--qv-bg': '#0e0f11',
-  '--qv-glass': 'rgba(0,0,0,.6)',
-  '--qv-glass-strong': 'rgba(16,17,20,.86)',
-  '--qv-border': 'rgba(255,255,255,.15)',
-  '--qv-border-strong': 'rgba(255,255,255,.3)',
-  '--qv-glow': '0 0 12px rgba(100,160,255,.2)',
-  '--qv-blur': 'blur(16px)',
-  '--qv-radius-panel': '24px',
+  '--qv-glass': 'rgba(16, 18, 22, 0.78)',
+  '--qv-glass-strong': 'rgba(20, 22, 27, 0.92)',
+  '--qv-border': 'rgba(255, 255, 255, 0.11)',
+  '--qv-border-strong': 'rgba(255, 255, 255, 0.24)',
+  '--qv-glow': '0 10px 30px rgba(0, 0, 0, 0.36)',
+  '--qv-blur': 'blur(18px)',
+  '--qv-radius-panel': '16px',
   '--qv-radius-pill': '100px',
   '--qv-radius-tag': '4px',
-  '--qv-text': '#fff',
-  '--qv-text-2': 'rgba(255,255,255,.62)',
-  '--qv-text-3': 'rgba(255,255,255,.4)',
-  '--qv-band': 'rgba(255,255,255,.045)',
-  '--qv-accent': '#8ab4f8',
-  '--qv-accent-strong': '#1a73e8',
-  '--qv-ok': '#81c995',
-  '--qv-warn': '#fdd663',
-  '--qv-danger': '#f28b82',
-  '--qv-font':
-    '"Google Sans Flex", system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif',
+  '--qv-text': '#f5f5f7',
+  '--qv-text-2': 'rgba(245, 245, 247, 0.68)',
+  '--qv-text-3': 'rgba(245, 245, 247, 0.44)',
+  '--qv-band': 'rgba(255, 255, 255, 0.045)',
+  '--qv-accent': '#7aa7e8',
+  '--qv-accent-strong': '#1e4b82',
+  '--qv-ok': '#7ec495',
+  '--qv-warn': '#e8bc5e',
+  '--qv-danger': '#e57c73',
+  '--qv-font': '"Google Sans Flex", system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif',
+  '--qv-paper-bg': '#faf8f4',
+  '--qv-paper-surface': 'rgba(255, 254, 251, 0.94)',
+  '--qv-paper-surface-solid': '#fffefb',
+  '--qv-paper-band': '#f2eee6',
+  '--qv-paper-border': 'rgba(26, 28, 34, 0.12)',
+  '--qv-paper-border-strong': 'rgba(26, 28, 34, 0.24)',
+  '--qv-paper-shadow': '0 6px 24px rgba(24, 22, 18, 0.07), 0 1px 2px rgba(24, 22, 18, 0.04)',
+  '--qv-paper-ink': '#1a1c22',
+  '--qv-paper-ink-2': '#525763',
+  '--qv-paper-ink-3': '#838996',
+  '--qv-paper-accent': '#1d4e89',
+  '--qv-paper-accent-soft': 'rgba(29, 78, 137, 0.10)',
+  '--qv-paper-ok': '#2d6a4f',
+  '--qv-paper-warn': '#9a5b13',
+  '--qv-paper-danger': '#a63a3a',
+  '--qv-font-editorial': '"Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif',
 }
 
 /** The declarations of the FIRST `:root` block (media-query overrides come later). */
@@ -113,10 +128,11 @@ describe('lab.css design tokens', () => {
     // the standard property (as it already did for the phone status chip).
     const css = labCss()
     expect(css).not.toMatch(/-webkit-backdrop-filter/)
-    for (const selector of ['.qv-glass', '.qv-glass-strong', '.qv-header']) {
-      const body = new RegExp(`(?:^|\\})\\s*${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(css)
-      expect(body?.[1], selector).toMatch(/backdrop-filter:\s*var\(--qv-blur\)/)
-    }
+    const blurRules = [...css.matchAll(/([^{}]+)\{[^{}]*?backdrop-filter:\s*var\(--qv-blur\)/g)]
+    expect(blurRules).toHaveLength(1)
+    const selectors = blurRules[0][1].split(',').map((selector) => selector.trim())
+    expect(selectors).toEqual(expect.arrayContaining(['.qv-glass', '.qv-glass-strong', '.qv-header', '.qv-status-chip']))
+    expect(mediaBlocks(css, '@media (width > 820px)')).toMatch(/\.qv-status-chip\s*\{\s*backdrop-filter:\s*none;/)
   })
 
   it('paints the page with the scene background, so the canvas has no seam', async () => {
@@ -291,6 +307,41 @@ describe('the detail panel leaves room for the legend pill', () => {
     expect(declaration(css, '.inspector-body', 'overflow-y')).toBe('auto')
     // Still a usable panel at the smaller size.
     expect(panelMax).toBeGreaterThanOrEqual(400)
+  })
+
+  it.each([[1440, 900], [1280, 800]])('keeps a 12px gutter between the paper inspector and its expanded legend at %ix%i', (_width, height) => {
+    const css = labCss()
+    const desktop = mediaBlocks(css, '@media (min-width: 821px)')
+    const tokens = declaredTokens(css)
+    const inspector = '[data-lab1d-inspector]'
+    const top = lengthAt(declaration(desktop, inspector, 'top'), height, tokens)
+    const maxHeight = lengthAt(declaration(desktop, inspector, 'max-height'), height, tokens)
+    const legendTop = height - lengthAt(declaration(css, '.legend', 'bottom'), height, tokens)
+      - pixels(css, '.qv-lab1d-legend', 'max-height')
+
+    expect(declaration(css, '.qv-lab1d-legend', 'overflow-y')).toBe('auto')
+    expect(top + maxHeight + GAP).toBeLessThanOrEqual(legendTop)
+  })
+})
+
+describe('workbench switch geometry', () => {
+  // The measured Chromium right edge of the brand in the 1181px+ header.
+  const brandRight = 191
+
+  it.each([1181, 1280, 1600])('leaves the status chip clear at %ipx', (width) => {
+    const css = labCss()
+    const segment = pixels(css, '.qv-workbench-switch button', 'width')
+    const frame = '.qv-workbench-switch'
+    const switchWidth = 2 * segment + pixels(css, frame, 'gap') + 2 * pixels(css, frame, 'padding') + 2
+    const chipMax = /^min\((\d+)px, calc\(100vw - (\d+)px\)\)$/.exec(declaration(css, '.qv-status-chip', 'max-width'))
+    expect(chipMax).not.toBeNull()
+    const chipLeft = (width - Math.min(Number(chipMax![1]), width - Number(chipMax![2]))) / 2
+    const slot = pixels(css, '.qv-header-switch', 'width')
+    expect(brandRight + pixels(css, '.qv-header-lead', 'gap') + slot + 8).toBeLessThanOrEqual(chipLeft)
+    expect(switchWidth).toBeLessThanOrEqual(slot)
+    expect(slot).toBeLessThanOrEqual(132)
+    expect(segment).toBeGreaterThanOrEqual(24)
+    expect(pixels(css, '.qv-workbench-switch button', 'height')).toBeGreaterThanOrEqual(24)
   })
 })
 

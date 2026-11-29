@@ -22,4 +22,10 @@ describe('LoadingOverlay covers the viewport only when there is nothing in it', 
     expect(markup).toContain('采样 · 网格构建 · GPU 上传')
     expect(markup).toContain('data-chrome=""')
   })
+
+  it('says what the 1D workbench is doing when told, instead of the GPU upload it does not do', () => {
+    const markup = renderToStaticMarkup(createElement(LoadingOverlay, { visible: true, detail: '求解或读取载荷 · 校验 · SVG 绘制' }))
+    expect(markup).toContain('求解或读取载荷 · 校验 · SVG 绘制')
+    expect(markup).not.toContain('GPU')
+  })
 })

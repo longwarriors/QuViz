@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -10,6 +11,13 @@ import {
   currentFieldRequest,
   isosurfaceRequest,
   metadataRequest,
+  ONE_D_CATALOG_REQUEST,
+  ONE_D_CATALOG_ROUTE,
+  ONE_D_EVOLUTION_ROUTE,
+  ONE_D_STATIONARY_ROUTE,
+  oneDEvolutionRequest,
+  oneDRequest,
+  oneDStationaryRequest,
   ORBITAL_CATALOG_REQUEST,
   ORBITAL_CURRENT_FIELD_ROUTE,
   ORBITAL_ISOSURFACE_ROUTE,
@@ -29,7 +37,7 @@ import {
   type ApiRequest,
 } from './requests'
 import { requestKey } from './transport'
-import type { OrbitalParameters } from './types'
+import type { OneDExperiment, OrbitalParameters } from './types'
 
 const key = (request: ApiRequest): string => requestKey(request.route, request.query)
 
@@ -272,5 +280,85 @@ describe('sceneCallFor', () => {
         sceneInputs({ mode: 'superposition' }),
       ),
     ).toThrow('names plane=xw')
+  })
+})
+
+/* ------------------------------------------------------------ one-dimensional lab */
+
+describe('one-dimensional request formation (contracts: HTTP)', () => {
+  const CATALOG = JSON.parse(
+    readFileSync(new URL('../../../tests/fixtures/visual/catalog-one-d.json', import.meta.url), 'utf-8'),
+  ) as OneDExperiment[]
+  const experiment = (id: string): OneDExperiment => {
+    const found = CATALOG.find((entry) => entry.id === id)
+    if (found === undefined) throw new Error(`catalog-one-d.json lists no ${id}`)
+    return found
+  }
+
+  it('asks for the catalogue with no query', () => {
+    expect(key(ONE_D_CATALOG_REQUEST)).toBe('/api/one-d/catalog')
+    expect(ONE_D_CATALOG_REQUEST.query).toBeNull()
+    expect(Object.isFrozen(ONE_D_CATALOG_REQUEST)).toBe(true)
+    expect([ONE_D_CATALOG_ROUTE, ONE_D_STATIONARY_ROUTE, ONE_D_EVOLUTION_ROUTE]).toEqual([
+      '/api/one-d/catalog',
+      '/api/one-d/stationary',
+      '/api/one-d/evolution',
+    ])
+  })
+
+  it.each([
+    ['infinite-well', { width: 2, dx: 0.25 }, '/api/one-d/stationary?exp=infinite-well&width=2&dx=0.25'],
+    ['infinite-well', { width: 20, dx: 0.0078125 }, '/api/one-d/stationary?exp=infinite-well&width=20&dx=0.0078125'],
+    [
+      'harmonic-oscillator',
+      { omega: 1, box: 3, dx: 0.4 },
+      '/api/one-d/stationary?exp=harmonic-oscillator&omega=1&box=3&dx=0.4',
+    ],
+    [
+      'finite-well',
+      { depth: 0.5, halfwidth: 1, box: 32, dx: 0.005 },
+      '/api/one-d/stationary?exp=finite-well&depth=0.5&halfwidth=1&box=32&dx=0.005',
+    ],
+    ['ring', { basis: 'real' }, '/api/one-d/stationary?exp=ring&basis=real'],
+    ['free-packet', { k: 2, dx: 0.4 }, '/api/one-d/evolution?exp=free-packet&k=2&dx=0.4'],
+    ['free-packet', { k: -6, dx: 0.025 }, '/api/one-d/evolution?exp=free-packet&k=-6&dx=0.025'],
+    [
+      'coherent-state',
+      { x0: 3, scheme: 'split-operator', substeps: 10 },
+      '/api/one-d/evolution?exp=coherent-state&x0=3&scheme=split-operator&substeps=10',
+    ],
+  ])('%s %j', (id, values, expected) => {
+    expect(key(oneDRequest(experiment(id), values))).toBe(expected)
+  })
+
+  it('spells the parameters in catalogue order, whatever order the values object has', () => {
+    expect(key(oneDEvolutionRequest(experiment('barrier'), { width: 1, energy: 0.5, height: 1 }))).toBe(
+      '/api/one-d/evolution?exp=barrier&height=1&energy=0.5&width=1',
+    )
+  })
+
+  it('sends exactly the experiment\'s parameters: a stray value cannot reach the query', () => {
+    expect(key(oneDStationaryRequest(experiment('infinite-well'), { dx: 0.25, width: 2, omega: 1 }))).toBe(
+      '/api/one-d/stationary?exp=infinite-well&width=2&dx=0.25',
+    )
+  })
+
+  it('refuses a missing parameter and a route of the wrong kind, rather than letting the server 422', () => {
+    expect(() => oneDStationaryRequest(experiment('infinite-well'), { width: 2 })).toThrow(
+      '一维实验 infinite-well 的请求缺少参数 dx。',
+    )
+    expect(() => oneDStationaryRequest(experiment('free-packet'), { k: 2, dx: 0.4 })).toThrow(
+      '一维实验 free-packet 是演化实验，不能请求 /api/one-d/stationary。',
+    )
+    expect(() => oneDEvolutionRequest(experiment('ring'), { basis: 'real' })).toThrow(
+      '一维实验 ring 是定态实验，不能请求 /api/one-d/evolution。',
+    )
+  })
+
+  it('keeps the 1D routes out of the scene capability matrix', () => {
+    const planned = Object.values(CAPABILITY_ROUTE_CONSTRAINTS).map((route) => route.endpoint as string)
+    for (const route of [ONE_D_CATALOG_ROUTE, ONE_D_STATIONARY_ROUTE, ONE_D_EVOLUTION_ROUTE]) {
+      expect(planned).not.toContain(route)
+    }
   })
 })

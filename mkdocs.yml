@@ -39,18 +39,18 @@ theme:
     - search.suggest
     - search.highlight
   palette:
-    - scheme: slate
-      primary: custom
-      accent: custom
-      toggle:
-        icon: material/brightness-4
-        name: 切换到浅色模式
     - scheme: default
       primary: custom
       accent: custom
       toggle:
         icon: material/brightness-7
         name: 切换到深色模式
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: 切换到浅色模式
 
 plugins:
   - search:
@@ -129,6 +129,13 @@ nav:
       - 9 叠加态与时间演化: textbook/09-superposition-time.md
       - 10 从密度到实验图样: textbook/10-experiment.md
       - 11 对称性与杂化: textbook/11-symmetry-hybridization.md
+      - 12 网格上的薛定谔方程：无限深势阱: textbook/12-grid-infinite-well.md
+      - 13 谐振子：网格误差与盒子误差: textbook/13-harmonic-oscillator.md
+      - 14 有限深势阱：禁区、盒态与跳变势: textbook/14-finite-well.md
+      - 15 从定态到波包：拍频与 Crank–Nicolson: textbook/15-wave-packets.md
+      - 16 双势阱：隧穿就是拍频: textbook/16-double-well.md
+      - 17 势垒散射：隧穿与动量平均: textbook/17-barrier-scattering.md
+      - 18 周期边界与分裂算符：怎样判断结果可信: textbook/18-periodic-split-operator.md
       - 附录 A 常见误区: textbook/appendix-a-misconceptions.md
       - 附录 B 符号与单位: textbook/appendix-b-notation-units.md
   - 深入阅读:
@@ -180,6 +187,7 @@ nav:
           - ADR-0003 引用单一真值源: adr/0003-reference-index.md
           - ADR-0004 qmsolve 定位: adr/0004-qmsolve-boundary.md
           - ADR-0005 静态托管与预计算目录: adr/0005-static-hosting.md
+          - ADR-0006 一维数值实验室: adr/0006-one-dimensional-lab.md
   - 信源与审计:
       - references/index.md
       - 信源与引用政策: references/source-policy.md

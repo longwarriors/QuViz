@@ -1,8 +1,12 @@
+import { checkOneDSelection, parseOneDCatalog, parseOneDEvolutionPayload, parseOneDStationaryPayload } from './lab1dContract'
 import { parsePointCloud } from './qvpc'
 import {
   currentFieldRequest,
   isosurfaceRequest,
   metadataRequest,
+  ONE_D_CATALOG_REQUEST,
+  oneDEvolutionRequest,
+  oneDStationaryRequest,
   ORBITAL_CATALOG_REQUEST,
   pointCloudRequest,
   sliceRequest,
@@ -11,6 +15,7 @@ import {
   superpositionIsosurfaceRequest,
   superpositionSliceRequest,
   type ApiRequest,
+  type OneDValues,
   type OrbitalRequestState,
 } from './requests'
 import {
@@ -25,6 +30,9 @@ import type {
   BasisKind,
   CurrentFieldPayload,
   IsosurfacePayload,
+  OneDEvolutionPayload,
+  OneDExperiment,
+  OneDStationaryPayload,
   OrbitalMetadata,
   OrbitalParameters,
   OrbitalPreset,
@@ -463,4 +471,45 @@ export async function fetchSuperpositionSlice(
     signal,
   )
   return decodeSlice(response, isSuperpositionSlice, 'a superposition (a "terms" field)')
+}
+
+/* ------------------------------------------------------------ one-dimensional lab */
+
+/** `/api/one-d/catalog`, validated by `lab1dContract.ts`. */
+export async function fetchOneDCatalog(signal?: AbortSignal): Promise<OneDExperiment[]> {
+  const response = await send(ONE_D_CATALOG_REQUEST, signal)
+  if (!response.ok) {
+    throw await responseError(response)
+  }
+  return parseOneDCatalog(await response.json())
+}
+
+/**
+ * One stationary experiment at one parameter combination. A refusal (422:
+ * off-lattice value, workload, near-degenerate gap) or the static site's
+ * "未预计算" 404 surfaces as its `detail`, exactly like the 3D routes.
+ */
+export async function fetchOneDStationary(
+  entry: OneDExperiment,
+  values: OneDValues,
+  signal?: AbortSignal,
+): Promise<OneDStationaryPayload> {
+  const response = await send(oneDStationaryRequest(entry, values), signal)
+  if (!response.ok) {
+    throw await responseError(response)
+  }
+  return checkOneDSelection(parseOneDStationaryPayload(await response.json()), entry, values)
+}
+
+/** One evolution run: all 121 frames in one payload, so scrubbing never asks again. */
+export async function fetchOneDEvolution(
+  entry: OneDExperiment,
+  values: OneDValues,
+  signal?: AbortSignal,
+): Promise<OneDEvolutionPayload> {
+  const response = await send(oneDEvolutionRequest(entry, values), signal)
+  if (!response.ok) {
+    throw await responseError(response)
+  }
+  return checkOneDSelection(parseOneDEvolutionPayload(await response.json()), entry, values)
 }

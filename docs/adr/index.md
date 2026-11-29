@@ -7,3 +7,4 @@ ADR 记录“为什么这样做”，避免未来只看到代码而重新争论�
 - [ADR-0003：引用采用单一真值源](0003-reference-index.md)
 - [ADR-0004：qmsolve 作为参考而非真值内核](0004-qmsolve-boundary.md)
 - [ADR-0005：静态托管与预计算目录](0005-static-hosting.md)
+- [ADR-0006：一维数值实验室](0006-one-dimensional-lab.md)

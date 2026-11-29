@@ -1,6 +1,5 @@
 /**
- * What a plane section actually looks like -- the five pictures this feature
- * exists to draw, each pinned to a committed PNG.
+ * The five hydrogen slice baselines and the one-dimensional SVG stage baseline.
  *
  * Everything else in the suite tests the numbers. `sliceContract.ts` proves a
  * payload is internally consistent, `sliceTexture.ts` proves a sample becomes
@@ -11,7 +10,7 @@
  * each of those failures is *plausible-looking*, which is why nobody catches it
  * by eye either.
  *
- * So the five cases below are chosen to be pictures where a specific mistake is
+ * So the cases below are chosen to be pictures where a specific mistake is
  * VISIBLE and nothing else in the suite would see it:
  *
  *   2pz-real-xz          the nodal line of 2p_z on xz is the xy plane, i.e.
@@ -27,6 +26,9 @@
  *   1s2pz-t0 / -t8.4     1s + 2p_z beat at omega = 3/8 Ha. Two baselines half a
  *                        Bohr period apart: the positive control the negative
  *                        one is only meaningful against.
+ *   lab1d-infinite-well-levels
+ *                        seven coarse-grid levels between the walls of the
+ *                        chapter 12 well, with the resolution warning above.
  *
  * The bytes behind every one of them are committed (`tests/fixtures/visual/`,
  * served by `./fixtures`), so a diff here is about rendering and never about a
@@ -35,8 +37,8 @@
  * ---------------------------------------------------------------------------
  * HOW THE BASELINES GET HERE. Read this before changing or adding one.
  *
- * Five Linux/SwiftShader PNGs are committed in `e2e/__screenshots__/`. Every
- * file is 1280 x 800 = 1024000 pixels -- the full-bleed canvas IS the
+ * The Linux harness compares six PNGs in `e2e/__screenshots__/`: five WebGL
+ * canvases and one SVG stage. The target is 1280 x 800 = 1024000 pixels, the
  * viewport, and every floating panel carries `data-chrome` and is hidden
  * before capture -- so the 0.001 ratio budget is 1024 pixels. Panel content,
  * fonts and backdrop blur therefore never reach a baseline, and adding a
@@ -56,7 +58,8 @@
  *      2p(+1) phase winding once counter-clockwise from red at -u with the
  *      masked origin a hole, the degenerate section identical at both
  *      instants, the 1s + 2p_z lobe displaced towards +z at t = 0 and towards
- *      -z at t = 8.4, no DOM chrome in any frame -- and re-measures the
+ *      -z at t = 8.4, the seven 1D levels with a legible warning strip and
+ *      glyphs, no DOM chrome in any frame -- and re-measures the
  *      calibration tables below from the committed files.
  *   3. `pwsh scripts/visual-docker.ps1` (check mode) must pass on the
  *      committed PNGs, and scripts/assert-visual-run.mjs must accept the
@@ -131,7 +134,7 @@
  *
  * The three `.not.toHaveScreenshot` assertions (half-period, transposition and
  * geometry controls) never own or generate a baseline: each references one of
- * the five positive baselines above. Their per-pixel bars are at least as
+ * the five slice baselines above. Their per-pixel bars are at least as
  * tolerant as the positive tests' bar, deliberately: for a negated screenshot
  * assertion, a LOWER threshold makes the assertion easier to satisfy and
  * therefore weaker. Each reject budget below keeps a measured or geometric
@@ -148,7 +151,7 @@
  * Three rules the tests below follow, each because the alternative silently
  * weakens the evidence:
  *
- * **Only the canvas is compared.** The scene is WebGL; every panel is a DOM
+ * **Compare the WebGL canvas or the 1D stage SVG.** Every panel is a DOM
  * element floating over it and carries `data-chrome`. `hideChrome` hides them
  * all (inline visibility, so layout and text stay in the DOM for the semantic
  * assertions) right before a capture, and `revealChrome` restores them when a
@@ -303,9 +306,6 @@ const GEOMETRY_SCALE = 1.02
  */
 const SETTLE = { timeout: 30_000 } as const
 
-/** The key the lab remembers a dismissed guide under (src/components/GuideDialog.tsx). */
-const GUIDE_SEEN_KEY = 'quviz.guide.v1'
-
 /** The WebGL surface, which is the only thing any baseline here is of. */
 const canvasOf = (page: Page): Locator => page.locator('canvas')
 
@@ -407,11 +407,6 @@ async function openApp(
   ).toBeDefined()
   const origin = baseURL as string
   const ledger = await installApiHarness(page, { origin, ...options })
-  // The guide dialog opens on a first visit and is modal. Every test here is a
-  // returning visitor, so the controls under it stay clickable.
-  await page.addInitScript((key) => {
-    window.localStorage.setItem(key, 'seen')
-  }, GUIDE_SEEN_KEY)
   await page.goto('/')
   await expect(page.locator('span[data-status]')).toHaveAttribute('data-status', 'error', SETTLE)
 
@@ -990,4 +985,34 @@ test('the comparison can see a transposed slice: the apparatus is not vacuous', 
     transposeRejectionOptions(),
   )
   expect(ledger.offOrigin, 'a request escaped while the frame was being compared').toEqual([])
+})
+
+const LAB1D_WELL_LINK = 'mode=lab1d&exp=infinite-well&width=2&dx=0.25&level=0&view=levels'
+const lab1dStageOf = (page: Page): Locator => page.locator('.qv-stage svg[role="img"]')
+
+async function openLab1d(page: Page, baseURL: string | undefined): Promise<RequestLedger> {
+  expect(baseURL, 'the visual suite needs the preview origin').toBeDefined()
+  const ledger = await installApiHarness(page, { origin: baseURL as string })
+  await page.goto(`/#${LAB1D_WELL_LINK}`)
+  await settled(page)
+  return ledger
+}
+
+test('the 1D stage draws the infinite-well levels from the committed fixture', async ({
+  page,
+  baseURL,
+}) => {
+  const ledger = await openLab1d(page, baseURL)
+  const stage = lab1dStageOf(page)
+  await expect(page.locator('[data-lab1d-stage]')).toHaveAttribute('data-view', 'levels')
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(stage.locator('[data-level-line]')).toHaveCount(7)
+  await expect(stage.locator('[data-level-line="0"]')).toHaveAttribute('data-selected', 'true')
+  await expect(stage.locator('[data-lab1d-warning]')).toBeVisible()
+
+  await hideChrome(page)
+  await expect(stage).toHaveScreenshot('lab1d-infinite-well-levels.png', screenshotOptions())
+  expect(ledger.declined, 'the 1D page requested an unmapped API response').toEqual([])
+  expect(ledger.served).toEqual(['catalog-one-d', 'one-d-infinite-well-dx0.25'])
+  expect(ledger.offOrigin, 'a request escaped the preview origin').toEqual([])
 })

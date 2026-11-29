@@ -46,6 +46,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/one-d/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One D Catalog
+         * @description The eleven experiments: parameters, live lattices, static values, views, demos.
+         */
+        get: operations["one_d_catalog_api_one_d_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/one-d/evolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One D Evolution
+         * @description All 121 frames of one setting, with per-frame diagnostics and verdicts.
+         */
+        get: operations["one_d_evolution_api_one_d_evolution_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/one-d/stationary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One D Stationary
+         * @description Levels, the dx/dx/2/dx/4 ladder, the box estimate and every verdict of one setting.
+         */
+        get: operations["one_d_stationary_api_one_d_stationary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orbitals/catalog": {
         parameters: {
             query?: never;
@@ -347,11 +407,449 @@ export interface components {
             vertices: number[][];
         };
         /**
+         * LevelResult
+         * @description One exported stationary state on the display grid.
+         */
+        LevelResult: {
+            /** Box Flag */
+            box_flag: boolean;
+            /**
+             * Classification
+             * @enum {string}
+             */
+            classification: "bound" | "box";
+            /** Energy Hartree */
+            energy_hartree: number;
+            /** Label */
+            label: string;
+            /** Level */
+            level: number;
+            /** Metrics */
+            metrics: components["schemas"]["Metric"][];
+            /** Nodes */
+            nodes: number | null;
+            /** Psi Imag */
+            psi_imag: number[] | null;
+            /** Psi Real */
+            psi_real: number[];
+            /** Turning Points Bohr */
+            turning_points_bohr: number[];
+        };
+        /**
+         * Metric
+         * @description A number the stage, the trust card or a caption can quote, with its evidence.
+         */
+        Metric: {
+            /** Error */
+            error: number | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Reference */
+            reference: number | null;
+            /**
+             * Reference Kind
+             * @enum {string}
+             */
+            reference_kind: "解析解" | "离散精确谱" | "超越方程的根" | "Richardson 外推" | "动量平均透射率" | "两能级公式" | "周期化解析解" | "无";
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "level" | "run" | "frame";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "warn" | "error" | "info";
+            /** Threshold */
+            threshold: number | null;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number;
+        };
+        /**
          * ObservableKind
          * @description Physical quantity represented by a scene asset.
          * @enum {string}
          */
         ObservableKind: "wavefunction" | "probability_density" | "phase" | "probability_current";
+        /**
+         * OneDBoxEstimate
+         * @description E_R(X) - E_R(2X) per level (spec D22), with the below-precision flags.
+         */
+        OneDBoxEstimate: {
+            /** Below Precision */
+            below_precision: boolean[];
+            /** Box Error Estimate Hartree */
+            box_error_estimate_hartree: number[];
+            /** X Max Doubled Bohr */
+            x_max_doubled_bohr: number;
+            /** X Min Doubled Bohr */
+            x_min_doubled_bohr: number;
+        };
+        /**
+         * OneDConvergence
+         * @description The dx, dx/2, dx/4 ladder, Richardson values and observed orders.
+         */
+        OneDConvergence: {
+            /** Dx Bohr */
+            dx_bohr: number[];
+            /** Energies Hartree */
+            energies_hartree: number[][];
+            /** Grid Error Estimate Hartree */
+            grid_error_estimate_hartree: number[];
+            /** Observed Order */
+            observed_order: (number | null)[];
+            point_sampling: components["schemas"]["OneDPointSampling"] | null;
+            /** Reference Hartree */
+            reference_hartree: (number | null)[];
+            /** Richardson Hartree */
+            richardson_hartree: number[];
+        };
+        /**
+         * OneDDeliberateDemo
+         * @description A static combination whose warnings are intended, with the reason.
+         */
+        OneDDeliberateDemo: {
+            /** Combination */
+            combination: components["schemas"]["OneDParameterValue"][];
+            /** Note */
+            note: string;
+            /** Warning Ids */
+            warning_ids: ("resolution" | "box" | "wall" | "time_step" | "split_energy" | "order" | "near_degenerate")[];
+        };
+        /** OneDDeliberateDemoNote */
+        OneDDeliberateDemoNote: {
+            /** Note */
+            note: string;
+            /** Warning Ids */
+            warning_ids: ("resolution" | "box" | "wall" | "time_step" | "split_energy" | "order" | "near_degenerate")[];
+        };
+        /**
+         * OneDEvolutionMetadata
+         * @description Stationary metadata plus the time-stepping record (spec D8, D11).
+         */
+        OneDEvolutionMetadata: {
+            /**
+             * Boundary
+             * @enum {string}
+             */
+            boundary: "dirichlet" | "periodic";
+            deliberate_demo: components["schemas"]["OneDDeliberateDemoNote"] | null;
+            /** Display Stride */
+            display_stride: number;
+            /** Dt Au */
+            dt_au: number;
+            /** Duration Au */
+            duration_au: number;
+            /** Dx Bohr */
+            dx_bohr: number;
+            /** E Ref Hartree */
+            e_ref_hartree: number;
+            /** Energy0 Hartree */
+            energy0_hartree: number;
+            /** Experiment */
+            experiment: string;
+            /** Jumps On Nodes */
+            jumps_on_nodes: boolean;
+            /** Parameters */
+            parameters: components["schemas"]["OneDParameterValue"][];
+            /** Points */
+            points: number;
+            /**
+             * Potential Sampling
+             * @enum {string}
+             */
+            potential_sampling: "point" | "cell-average";
+            /** References */
+            references: string[];
+            /** Scheme */
+            scheme: ("crank-nicolson" | "split-operator") | null;
+            /** Sign Convention */
+            sign_convention: string;
+            /** Steps */
+            steps: number;
+            /** Substeps Per Frame */
+            substeps_per_frame: number;
+            /** Title */
+            title: string;
+            units: components["schemas"]["OneDUnits"];
+            walls: components["schemas"]["OneDWalls"];
+            /** Warnings */
+            warnings: components["schemas"]["OneDWarning"][];
+            /** X Max Bohr */
+            x_max_bohr: number;
+            /** X Min Bohr */
+            x_min_bohr: number;
+        };
+        /**
+         * OneDEvolutionPayload
+         * @description ``GET /api/one-d/evolution``: all 121 frames plus per-frame diagnostics.
+         */
+        OneDEvolutionPayload: {
+            /** Density Max */
+            density_max: number;
+            /** First Edge Frame */
+            first_edge_frame: number | null;
+            /** Headline Metric Ids */
+            headline_metric_ids: {
+                [key: string]: string[];
+            };
+            metadata: components["schemas"]["OneDEvolutionMetadata"];
+            /** Metrics */
+            metrics: components["schemas"]["Metric"][];
+            /** Potential Hartree */
+            potential_hartree: number[];
+            potential_knots: components["schemas"]["OneDPotentialKnots"] | null;
+            /** Psi Imag */
+            psi_imag: number[][];
+            /** Psi Real */
+            psi_real: number[][];
+            /** Reference Density */
+            reference_density: number[][] | null;
+            /** Series */
+            series: components["schemas"]["Series"][];
+            /** Times Au */
+            times_au: number[];
+            /** Trust */
+            trust: components["schemas"]["Metric"][];
+            /** Warnings */
+            warnings: components["schemas"]["OneDWarning"][];
+            /** X Bohr */
+            x_bohr: number[];
+        };
+        /**
+         * OneDExperiment
+         * @description One entry of ``GET /api/one-d/catalog``.
+         */
+        OneDExperiment: {
+            /** Chapter */
+            chapter: number;
+            /** Default View */
+            default_view: string;
+            /** Deliberate Demos */
+            deliberate_demos: components["schemas"]["OneDDeliberateDemo"][];
+            /** Frame Count */
+            frame_count: number | null;
+            /** Headline Metric Ids */
+            headline_metric_ids: {
+                [key: string]: string[];
+            };
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "stationary" | "evolution";
+            /** Level Count */
+            level_count: number | null;
+            /** Overlays */
+            overlays: string[];
+            /** Parameters */
+            parameters: components["schemas"]["OneDParameter"][];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Views */
+            views: string[];
+        };
+        /**
+         * OneDMetadata
+         * @description What was computed, on which grid, with which boundary, sampling and verdicts.
+         */
+        OneDMetadata: {
+            /**
+             * Boundary
+             * @enum {string}
+             */
+            boundary: "dirichlet" | "periodic";
+            deliberate_demo: components["schemas"]["OneDDeliberateDemoNote"] | null;
+            /** Display Stride */
+            display_stride: number;
+            /** Dx Bohr */
+            dx_bohr: number;
+            /** Experiment */
+            experiment: string;
+            /** Jumps On Nodes */
+            jumps_on_nodes: boolean;
+            /** Parameters */
+            parameters: components["schemas"]["OneDParameterValue"][];
+            /** Points */
+            points: number;
+            /**
+             * Potential Sampling
+             * @enum {string}
+             */
+            potential_sampling: "point" | "cell-average";
+            /** References */
+            references: string[];
+            /** Scheme */
+            scheme: ("crank-nicolson" | "split-operator") | null;
+            /** Sign Convention */
+            sign_convention: string;
+            /** Title */
+            title: string;
+            units: components["schemas"]["OneDUnits"];
+            walls: components["schemas"]["OneDWalls"];
+            /** Warnings */
+            warnings: components["schemas"]["OneDWarning"][];
+            /** X Max Bohr */
+            x_max_bohr: number;
+            /** X Min Bohr */
+            x_min_bohr: number;
+        };
+        /**
+         * OneDParameter
+         * @description One catalogue parameter: a number lattice or a list of choices.
+         */
+        OneDParameter: {
+            /** Default */
+            default: number | string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "choice";
+            /** Label */
+            label: string;
+            /** Live Choices */
+            live_choices: (number | string)[] | null;
+            /** Live Max */
+            live_max: number | null;
+            /** Live Min */
+            live_min: number | null;
+            /** Live Step */
+            live_step: number | null;
+            /** Static Values */
+            static_values: (number | string)[];
+            /** Unit */
+            unit: string | null;
+        };
+        /**
+         * OneDParameterValue
+         * @description One ``{id, value}`` pair of an ordered parameter echo.
+         */
+        OneDParameterValue: {
+            /** Id */
+            id: string;
+            /** Value */
+            value: number | string;
+        };
+        /**
+         * OneDPointSampling
+         * @description The one-sided point-sampled ladder (finite well only), for contrast.
+         */
+        OneDPointSampling: {
+            /** Energies Hartree */
+            energies_hartree: number[][];
+            /** Observed Order */
+            observed_order: (number | null)[];
+        };
+        /**
+         * OneDPotentialKnots
+         * @description Exact steps of a piecewise-constant potential (each edge listed twice).
+         */
+        OneDPotentialKnots: {
+            /** V Hartree */
+            v_hartree: number[];
+            /** X Bohr */
+            x_bohr: number[];
+        };
+        /**
+         * OneDStationaryPayload
+         * @description ``GET /api/one-d/stationary``: levels, ladder, box estimate, verdicts.
+         */
+        OneDStationaryPayload: {
+            box: components["schemas"]["OneDBoxEstimate"] | null;
+            convergence: components["schemas"]["OneDConvergence"] | null;
+            /** Headline Metric Ids */
+            headline_metric_ids: {
+                [key: string]: string[];
+            };
+            /** Levels */
+            levels: components["schemas"]["LevelResult"][];
+            metadata: components["schemas"]["OneDMetadata"];
+            /** Metrics */
+            metrics: components["schemas"]["Metric"][];
+            /** Potential Hartree */
+            potential_hartree: number[];
+            potential_knots: components["schemas"]["OneDPotentialKnots"] | null;
+            /** Trust */
+            trust: components["schemas"]["Metric"][];
+            /** Warnings */
+            warnings: components["schemas"]["OneDWarning"][];
+            /** X Bohr */
+            x_bohr: number[];
+        };
+        /**
+         * OneDUnits
+         * @description Electron atomic units (hbar = m_e = 1), stated in every payload.
+         */
+        OneDUnits: {
+            /**
+             * Energy
+             * @default hartree
+             * @constant
+             */
+            energy: "hartree";
+            /**
+             * Length
+             * @default bohr
+             * @constant
+             */
+            length: "bohr";
+            /**
+             * Particle
+             * @default electron
+             * @constant
+             */
+            particle: "electron";
+            /**
+             * Time
+             * @default hbar/hartree
+             * @constant
+             */
+            time: "hbar/hartree";
+            /**
+             * Wavefunction
+             * @default bohr^-1/2
+             * @constant
+             */
+            wavefunction: "bohr^-1/2";
+        };
+        /** OneDWalls */
+        OneDWalls: {
+            /**
+             * Left
+             * @enum {string}
+             */
+            left: "physical" | "computational" | "periodic";
+            /**
+             * Right
+             * @enum {string}
+             */
+            right: "physical" | "computational" | "periodic";
+        };
+        /**
+         * OneDWarning
+         * @description A server verdict shown verbatim (JSON shape ``Warning`` in the contracts).
+         */
+        OneDWarning: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "resolution" | "box" | "wall" | "time_step" | "split_energy" | "order" | "near_degenerate";
+            /** Text */
+            text: string;
+        };
         /**
          * OrbitalMetadata
          * @description Metadata that keeps physical semantics attached to rendered data.
@@ -470,6 +968,34 @@ export interface components {
          * @enum {string}
          */
         RepresentationKind: "point_cloud" | "isosurface" | "slice" | "streamlines";
+        /**
+         * Series
+         * @description One per-frame curve (121 values), optionally with its reference curve.
+         */
+        Series: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Reference Kind
+             * @enum {string}
+             */
+            reference_kind: "解析解" | "离散精确谱" | "超越方程的根" | "Richardson 外推" | "动量平均透射率" | "两能级公式" | "周期化解析解" | "无";
+            /** Reference Values */
+            reference_values: number[] | null;
+            /**
+             * Scale
+             * @enum {string}
+             */
+            scale: "linear" | "log";
+            /** Threshold */
+            threshold: number | null;
+            /** Unit */
+            unit: string | null;
+            /** Values */
+            values: number[];
+        };
         /**
          * SliceObservable
          * @description Scalar field a slice reports on its plane.
@@ -865,6 +1391,165 @@ export interface operations {
                 content: {
                     "application/json": {
                         [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    one_d_catalog_api_one_d_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneDExperiment"][];
+                };
+            };
+            /** @description 请求参数或数值计算被拒绝 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    one_d_evolution_api_one_d_evolution_get: {
+        parameters: {
+            query?: {
+                /** @description 实验 id（见 /api/one-d/catalog），查询串的第一个参数 */
+                exp?: string | null;
+                /** @description 无限深势阱的阱宽或势垒宽度（bohr） */
+                width?: string | null;
+                /** @description 网格间距 Δx（bohr），取目录中的可选值 */
+                dx?: string | null;
+                /** @description 谐振子角频率 ω（hartree） */
+                omega?: string | null;
+                /** @description 计算盒半宽 X（bohr） */
+                box?: string | null;
+                /** @description 阱深 V₀（hartree） */
+                depth?: string | null;
+                /** @description 有限深势阱半宽 a（bohr） */
+                halfwidth?: string | null;
+                /** @description 双势阱间隔 b（bohr） */
+                sep?: string | null;
+                /** @description 环的基：complex 或 real */
+                basis?: string | null;
+                /** @description 阱中叠加的能级：1、1-2 或 1-3 */
+                states?: string | null;
+                /** @description 载波波数 k₀（bohr⁻¹） */
+                k?: string | null;
+                /** @description 相干态初始位移 x₀（bohr） */
+                x0?: string | null;
+                /** @description 时间推进格式：crank-nicolson 或 split-operator */
+                scheme?: string | null;
+                /** @description 每帧时间步数 */
+                substeps?: string | null;
+                /** @description 势垒高度 V₀（hartree） */
+                height?: string | null;
+                /** @description 载波能量 ε₀ = k₀²/2（hartree） */
+                energy?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneDEvolutionPayload"];
+                };
+            };
+            /** @description 请求参数或数值计算被拒绝 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    one_d_stationary_api_one_d_stationary_get: {
+        parameters: {
+            query?: {
+                /** @description 实验 id（见 /api/one-d/catalog），查询串的第一个参数 */
+                exp?: string | null;
+                /** @description 无限深势阱的阱宽或势垒宽度（bohr） */
+                width?: string | null;
+                /** @description 网格间距 Δx（bohr），取目录中的可选值 */
+                dx?: string | null;
+                /** @description 谐振子角频率 ω（hartree） */
+                omega?: string | null;
+                /** @description 计算盒半宽 X（bohr） */
+                box?: string | null;
+                /** @description 阱深 V₀（hartree） */
+                depth?: string | null;
+                /** @description 有限深势阱半宽 a（bohr） */
+                halfwidth?: string | null;
+                /** @description 双势阱间隔 b（bohr） */
+                sep?: string | null;
+                /** @description 环的基：complex 或 real */
+                basis?: string | null;
+                /** @description 阱中叠加的能级：1、1-2 或 1-3 */
+                states?: string | null;
+                /** @description 载波波数 k₀（bohr⁻¹） */
+                k?: string | null;
+                /** @description 相干态初始位移 x₀（bohr） */
+                x0?: string | null;
+                /** @description 时间推进格式：crank-nicolson 或 split-operator */
+                scheme?: string | null;
+                /** @description 每帧时间步数 */
+                substeps?: string | null;
+                /** @description 势垒高度 V₀（hartree） */
+                height?: string | null;
+                /** @description 载波能量 ε₀ = k₀²/2（hartree） */
+                energy?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneDStationaryPayload"];
+                };
+            };
+            /** @description 请求参数或数值计算被拒绝 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
                     };
                 };
             };

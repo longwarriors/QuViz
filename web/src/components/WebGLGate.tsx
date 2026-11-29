@@ -41,11 +41,14 @@ export function WebGLGate({
   probe = detectWebGL,
   embed = false,
   onUnavailable,
+  onSwitchToLab1d,
 }: {
   children: ReactNode
   probe?: () => boolean
   embed?: boolean
   onUnavailable?: () => void
+  /** Offered when given: the 1D workbench draws SVG and needs no WebGL (spec §4.4). */
+  onSwitchToLab1d?: () => void
 }) {
   const [supported] = useState(probe)
   useLayoutEffect(() => {
@@ -58,6 +61,13 @@ export function WebGLGate({
       <p>
         三维实验室需要 WebGL。请在浏览器设置中开启硬件加速，或换用最新版 Chrome、Edge、Firefox 或 Safari。
       </p>
+      {onSwitchToLab1d === undefined ? null : (
+        <div className="qv-fallback-actions">
+          <button type="button" data-action="switch-lab1d" onClick={onSwitchToLab1d}>
+            改看一维实验室
+          </button>
+        </div>
+      )}
       {runtimeMode() === 'static' && !embed ? (
         <p>
           <a href="./learn/">改为阅读教材</a>

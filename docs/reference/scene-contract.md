@@ -129,3 +129,18 @@ payload 报告下面六个数，读者据此可以看出是哪一项在起作用
 实测的例子正好说明这句话的两半：实基 $2p_z$ 的 `xy` 相位切片 `phase_masked_fraction = 1.0`，整张平面被遮罩（threshold $1.25\times10^{-7}$，floor $6.3770801\times10^{-32}$，$\max\lvert\psi\rvert=4.4874712\times10^{-18}$，故由 threshold 决定），并附带明确 warning：这张平面确实是 $2p_z$ 的节面，但**遮罩本身**不是那个结论的证据，同一个 `1.0` 也可以由一张完全落在指数尾部的切片产生。
 
 `SuperpositionMetadata` 必须同时携带 `z`、`a_mu` 与 `reduced_mass_ratio=1/a_mu`。空间长度用 $a_\mu/Z$，相位能量用 $-(Z^2/a_\mu)/(2n^2)$；两者来自同一个质量输入。
+
+## 一维实验室载荷 `OneDStationaryPayload` / `OneDEvolutionPayload`
+
+一维实验室使用电子的原子单位（$\hbar=m_e=1$）：长度 bohr、能量 hartree、时间 $\hbar/E_h$、$\psi$ 的单位 $\text{bohr}^{-1/2}$，每个载荷在 `metadata.units` 中写明。字段契约的要点：
+
+- 所有字段总是出现，缺失用 `null`，从不省略键；有顺序的集合一律是数组，参数回显为 `[{id, value}]`（目录顺序）；
+- 显示数组（`x_bohr`、`potential_hartree`、$\psi$、`reference_density`）保留 6 位小数，显示点不超过 1024 个；诊断序列与指标不取整；
+- NaN 与无穷在模型校验时拒绝，所有平行数组的长度在模型中互相校验；
+- `Metric` 为 `{id, label, unit, value, reference, reference_kind, error, threshold, state, scope}`。`scope` 为 `level` 的指标在所选能级的 `metrics` 中查找，`run` 在载荷级 `metrics` 中查找，`frame` 取同 id 的 `Series` 在当前帧的值；
+- `reference_kind` 取 `解析解`、`离散精确谱`、`超越方程的根`、`Richardson 外推`、`动量平均透射率`、`两能级公式`、`周期化解析解` 或 `无`；
+- `warnings` 为 `[{id, text}]`，id 取 `resolution`、`box`、`wall`、`time_step`、`split_energy`、`order`、`near_degenerate`，`text` 由服务端写好、前端逐字显示；`metadata.warnings` 与顶层警告内容及顺序一致。`near_degenerate` 是保留值，近简并的相邻能级间隙触发 422。`metadata.deliberate_demo` 只在静态组合被目录声明为故意演示时非空。
+
+定态载荷的 `levels[].level` 对 Dirichlet 实验是从 0 起的能量序并等于节点数（符号约定：自左第一个显著值取正）；环按目录的固定顺序命名：复基 $m=0,+1,-1,+2,-2,+3,-3$，实基 $1,\cos x,\sin x,\cos 2x,\sin 2x,\cos 3x,\sin 3x$。能级为盒态，当且仅当它处在计算盒壁之间且能量高于两侧渐近势中较低的一个；谐振子与无限深势阱从不为盒态。盒旗标只对束缚态：$\lvert E_R(X)-E_R(2X)\rvert>\max(10^{-6}\,\text{Ha},\,0.1\lvert E(\Delta x)-E_R\rvert)$。
+
+演化载荷恰有 121 帧。诊断序列 `norm_error`、`energy_drift`、`continuity_residual`（对数刻度）与 `mean_x`、`sigma_x`（线性刻度）总是出现；`edge_probability` 只在计算盒壁时出现，盒壁带为每侧盒长的 5%（至少 3 个节点）。周期网格的 `mean_x` 是映回半开区间的圆周质心，`sigma_x` 用到质心的最短周期距离计算。平坦势与谐振子势的 `potential_knots` 为 `null`。双势阱在 `sep=0` 时合并为宽 2 bohr 的单阱。

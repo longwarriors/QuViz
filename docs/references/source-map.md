@@ -20,7 +20,7 @@
 | 点云作为测量样本的教学表达 | [@tully2013pointillist; @evanescence] | 分布检验；不把点排序解释为时间 | Evanescence 的采样包络不直接复制 |
 | marching cubes 的数组/几何语义 | [@skimage-marching-cubes; @numpy-meshgrid] | 轴向、体积、法向、绕向与节点测试 | 看起来像轨道不能代替几何测试 |
 | 有限差分 stencil 的向量化候选 | [@mocquin2022-fdm; @numpy-sliding-window] | 当前只有径向 Hamiltonian stencil 的边界与收敛测试；尚无项目性能 benchmark | “300 倍”是另一问题与环境中的实测，不是 QuViz 的可迁移承诺 |
-| TISE/TDSE 方法路线 | [@crank1947; @feit1982-spectral] | 尚待 M2：收敛、范数、能量、连续性 | 文献存在不等于求解器已实现 |
+| 一维 TISE/TDSE 方法 | [@crank1947; @feit1982-spectral] | M2 一维实验室：Richardson 收敛阶、盒子估计、范数、能量、连续性与通量恒等式（`tests/test_one_d_eigen.py`、`tests/test_one_d_propagate.py`） | `crank1947` 只支撑格式的来源（热传导方程）；CN 对薛定谔方程的幺正性由算符形式直接推出；二维、三维与径向 Coulomb 属于 M3 |
 
 ## 概率流、实验与化学解释
 

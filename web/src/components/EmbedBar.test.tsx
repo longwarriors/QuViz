@@ -25,6 +25,16 @@ describe('embedLabHref', () => {
     expect(embedLabHref('#embed=1')).toBe('./')
     expect(embedLabHref('')).toBe('./')
   })
+
+  it('keeps every key of a 1D link, in order, minus the embed flag', () => {
+    expect(embedLabHref('#embed=1&mode=lab1d&exp=barrier&energy=0.5&width=1&frame=60&view=density')).toBe(
+      './#mode=lab1d&exp=barrier&energy=0.5&width=1&frame=60&view=density',
+    )
+    expect(embedLabHref('#embed=1&mode=lab1d&exp=ring&basis=real&level=2&view=state&ov=ref,grid')).toBe(
+      './#mode=lab1d&exp=ring&basis=real&level=2&view=state&ov=ref%2Cgrid',
+    )
+    expect(new URLSearchParams(embedLabHref('#embed=1&mode=lab1d&ov=ref%2Cgrid').slice(3)).get('ov')).toBe('ref,grid')
+  })
 })
 
 describe('EmbedBar', () => {

@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
 import type { SceneStatus, SuperpositionMetadata, SuperpositionPreset } from './api/types'
-import { GUIDE_SEEN_KEY } from './components/GuideDialog'
+import { LAB1D_INITIAL_SELECTION, useLab1dStore } from './state/useLab1dStore'
+import { useWorkbenchStore } from './state/workbench'
 import { mount, type MountedTree } from './test/mount'
 
 /**
@@ -18,10 +19,12 @@ const embed = vi.hoisted(() => ({ current: false }))
 const webgl = vi.hoisted(() => ({ current: true }))
 const crash = vi.hoisted(() => ({ scene: false, shell: false }))
 const binding = vi.hoisted(() => ({ bound: 0 }))
-const catalogue = vi.hoisted(() => ({ superpositions: [] as SuperpositionPreset[] }))
+const catalogue = vi.hoisted(() => ({ superpositions: [] as SuperpositionPreset[], asked: 0 }))
+const canvas = vi.hoisted(() => ({ rendered: 0 }))
 
 vi.mock('./components/OrbitalCanvas', () => ({
   OrbitalCanvas: ({ onStatus }: { onStatus: (status: SceneStatus) => void }) => {
+    canvas.rendered += 1
     if (crash.scene) throw new Error('WebGL context lost')
     useEffect(() => {
       onStatus(reported.current)
@@ -29,6 +32,19 @@ vi.mock('./components/OrbitalCanvas', () => ({
     return null
   },
 }))
+
+vi.mock('./state/lab1dCatalog', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { resolve } = await import('node:path')
+  const experiments = JSON.parse(readFileSync(resolve('..', 'tests/fixtures/visual/catalog-one-d.json'), 'utf8'))
+  return { useLab1dCatalog: () => ({ experiments, status: 'ready', error: null }) }
+})
+vi.mock('./components/useLab1dAsset', async (original) => {
+  const { freePacketModel } = await import('./test/lab1dFixtures')
+  const model = freePacketModel()
+  const asset = { model, identity: model.identity, references: [], status: 'ready', error: null, roundTripMs: 12 }
+  return { ...(await original<typeof import('./components/useLab1dAsset')>()), useLab1dAsset: () => asset }
+})
 
 vi.mock('./components/ControlPanel', async () => {
   const { createElement: element } = await import('react')
@@ -74,24 +90,45 @@ vi.mock('./components/WebGLGate', async (importOriginal) => {
   const { createElement: element, useLayoutEffect } = await import('react')
   return {
     ...(await importOriginal<typeof import('./components/WebGLGate')>()),
-    // The real gate's contract: the scene, or its notice plus one onUnavailable report.
-    WebGLGate: ({ children, onUnavailable }: { children: ReactNode; onUnavailable?: () => void }) => {
+    // The real gate's contract: the scene, or its notice plus one onUnavailable report
+    // (and the 1D offer when the shell passes one).
+    WebGLGate: ({
+      children,
+      onUnavailable,
+      onSwitchToLab1d,
+    }: {
+      children: ReactNode
+      onUnavailable?: () => void
+      onSwitchToLab1d?: () => void
+    }) => {
       const supported = webgl.current
       useLayoutEffect(() => {
         if (!supported) onUnavailable?.()
       }, [supported, onUnavailable])
-      return supported ? children : element('div', { 'data-webgl-unavailable': '', 'data-chrome': '' }, 'no WebGL')
+      return supported
+        ? children
+        : element(
+            'div',
+            { 'data-webgl-unavailable': '', 'data-chrome': '' },
+            'no WebGL',
+            onSwitchToLab1d === undefined
+              ? null
+              : element('button', { type: 'button', 'data-action': 'switch-lab1d', onClick: onSwitchToLab1d }, '改看一维实验室'),
+          )
     },
   }
 })
 
 vi.mock('./state/catalogs', () => ({
-  useCatalogs: () => ({
-    orbitals: [],
-    superpositions: catalogue.superpositions,
-    orbitalStatus: 'ready',
-    superpositionStatus: 'ready',
-  }),
+  useCatalogs: () => {
+    catalogue.asked += 1
+    return {
+      orbitals: [],
+      superpositions: catalogue.superpositions,
+      orbitalStatus: 'ready',
+      superpositionStatus: 'ready',
+    }
+  },
   ensureCatalogsLoaded: () => undefined,
 }))
 
@@ -164,7 +201,10 @@ beforeEach(() => {
   crash.shell = false
   binding.bound = 0
   catalogue.superpositions = []
-  localStorage.setItem(GUIDE_SEEN_KEY, 'seen')
+  catalogue.asked = 0
+  canvas.rendered = 0
+  useWorkbenchStore.setState({ workbench: 'hydrogen' })
+  useLab1dStore.setState(LAB1D_INITIAL_SELECTION)
 })
 
 afterEach(() => {
@@ -473,42 +513,36 @@ describe('App: embed mode and the guide', () => {
     }
   })
 
-  it('opens the guide on a first visit, from the header later, and never over a deep link', async () => {
-    localStorage.clear()
-    const first = await shell()
-    try {
-      expect(q(first, '[role="dialog"]')?.getAttribute('aria-modal')).toBe('true')
-      await interact(() => q<HTMLButtonElement>(first, 'button[aria-label="关闭指南"]')?.click())
-      expect(q(first, '[role="dialog"]')).toBeNull()
-      await interact(() => q<HTMLButtonElement>(first, 'button[data-action="open-guide"]')?.click())
-      expect(q(first, '[role="dialog"]')).not.toBeNull()
-      // While the guide is up, the page's own Escape (focus fell to the body,
-      // e.g. after a click on the dialog's text) leaves the panel under it alone...
-      await interact(() => {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
-      })
-      expect(q(first, '[data-mock-inspector]')?.dataset.open).toBe('true')
-      // ...and Escape in the guide closes the guide alone.
-      await interact(() => {
-        q(first, '[role="dialog"]')?.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
-        )
-      })
-      expect(q(first, '[role="dialog"]')).toBeNull()
-      expect(q(first, '[data-mock-inspector]')?.dataset.open).toBe('true')
-    } finally {
-      await first.unmount()
-    }
-
-    localStorage.clear()
-    window.history.replaceState(null, '', '#mode=eigenstate&n=3')
-    const linked = await shell()
-    try {
-      expect(q(linked, '[role="dialog"]')).toBeNull()
-    } finally {
-      await linked.unmount()
-    }
-  })
+  it.each(['first visit', 'returning visit', 'deep link', 'storage unavailable'])(
+    'opens the guide only when the header button is clicked (%s)',
+    async (visit) => {
+      if (visit === 'returning visit') localStorage.setItem('quviz.guide.v1', 'seen')
+      if (visit === 'deep link') window.history.replaceState(null, '', '#mode=eigenstate&n=3')
+      if (visit === 'storage unavailable') {
+        vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
+          throw new DOMException('denied', 'SecurityError')
+        })
+      }
+      const tree = await shell()
+      try {
+        expect(q(tree, '[role="dialog"]')).toBeNull()
+        const opener = q<HTMLButtonElement>(tree, 'button[data-action="open-guide"]')!
+        opener.focus()
+        await interact(() => opener.click())
+        expect(q(tree, '[role="dialog"]')?.getAttribute('aria-modal')).toBe('true')
+        expect(document.activeElement?.getAttribute('role')).toBe('tab')
+        // Escape closes the guide alone, even when focus fell back to the page.
+        await interact(() => {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+        })
+        expect(q(tree, '[role="dialog"]')).toBeNull()
+        expect(q(tree, '[data-mock-inspector]')?.dataset.open).toBe('true')
+        expect(document.activeElement).toBe(opener)
+      } finally {
+        await tree.unmount()
+      }
+    },
+  )
 
   it('leaves the URL binding to main.tsx: the shell never binds it a second time', async () => {
     // B11's bootstrap binds once per page. A second binding here would add a
@@ -517,5 +551,208 @@ describe('App: embed mode and the guide', () => {
     await tree.update(createElement(App))
     await tree.unmount()
     expect(binding.bound).toBe(0)
+  })
+})
+
+describe('App: the one-dimensional workbench', () => {
+  const lab1d = async (): Promise<void> => {
+    await interact(() => useWorkbenchStore.getState().setWorkbench('lab1d'))
+  }
+
+  it('draws the SVG stage instead of the 3D scene: no canvas, and no 3D chrome or catalogue requests', async () => {
+    useWorkbenchStore.setState({ workbench: 'lab1d' })
+    const tree = await shell()
+    try {
+      expect(q(tree, '.qv-app[data-workbench="lab1d"] .qv-stage [data-lab1d-stage]')).not.toBeNull()
+      expect(tree.container.querySelectorAll('canvas')).toHaveLength(0)
+      expect(canvas.rendered).toBe(0)
+      expect(catalogue.asked).toBe(0)
+      expect(q(tree, '.qv-search')).toBeNull()
+      expect(q(tree, '[data-mock-controls]')).toBeNull()
+      expect(q(tree, '[data-mock-inspector]')).toBeNull()
+      expect(q(tree, '.qv-time-pill')?.getAttribute('data-time-kind')).toBe('finite')
+      expect(q(tree, '.legend')?.classList.contains('qv-lab1d-legend')).toBe(true)
+      expect(q(tree, '[data-status]')?.getAttribute('data-status')).toBe('ready')
+      const children = Array.from(q(tree, '.qv-overlay')?.children ?? [])
+      for (const child of children) {
+        expect(child.hasAttribute('data-chrome'), child.outerHTML.slice(0, 60)).toBe(true)
+      }
+      expect(q(tree, '.qv-stage')?.hasAttribute('data-chrome')).toBe(false)
+      expect(q(tree, '.qv-stage [data-chrome]')).toBeNull()
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('switches workbench in place, keeping which panels are open', async () => {
+    stubMedia({ '(max-width: 1180px)': false, '(max-width: 820px)': false })
+    const tree = await shell()
+    try {
+      expect(q(tree, '[data-mock-inspector]')?.dataset.open).toBe('true')
+      await lab1d()
+      expect(q(tree, '[data-mock-inspector]')).toBeNull()
+      expect(q(tree, 'aside#science-inspector')?.classList.contains('is-open')).toBe(true)
+      expect(q(tree, '.qv-controls')).not.toBeNull()
+      await interact(() => useWorkbenchStore.getState().setWorkbench('hydrogen'))
+      expect(q(tree, '[data-mock-inspector]')?.dataset.open).toBe('true')
+      expect(q(tree, '.qv-stage [data-lab1d-stage]')).toBeNull()
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('keeps a missing WebGL to the 3D workbench, and offers the 1D lab, which needs none', async () => {
+    webgl.current = false
+    const tree = await shell()
+    try {
+      expect(q(tree, '[data-status]')?.getAttribute('data-status')).toBe('error')
+      await interact(() => q<HTMLButtonElement>(tree, '[data-webgl-unavailable] button[data-action="switch-lab1d"]')?.click())
+      expect(useWorkbenchStore.getState().workbench).toBe('lab1d')
+      expect(q(tree, '[data-status]')?.getAttribute('data-status')).toBe('ready')
+      expect(q(tree, '.qv-time-pill')).not.toBeNull()
+      expect(tree.container.querySelectorAll('canvas')).toHaveLength(0)
+      await interact(() => useWorkbenchStore.getState().setWorkbench('hydrogen'))
+      expect(q(tree, '[data-status]')?.textContent).toContain('此设备无法创建 WebGL 画布')
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('offers no switch to 1D from inside a 3D embed', async () => {
+    webgl.current = false
+    embed.current = true
+    const tree = await shell()
+    try {
+      expect(q(tree, '[data-webgl-unavailable]')).not.toBeNull()
+      expect(q(tree, 'button[data-action="switch-lab1d"]')).toBeNull()
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('does not let a 3D crash leak into 1D, and still shows it, with its retry, back in 3D', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    crash.scene = true
+    const tree = await shell()
+    try {
+      expect(q(tree, '[data-status]')?.textContent).toContain('WebGL context lost')
+      await lab1d()
+      expect(q(tree, '[data-status]')?.getAttribute('data-status')).toBe('ready')
+      await interact(() => useWorkbenchStore.getState().setWorkbench('hydrogen'))
+      expect(q(tree, '.qv-stage [role="alert"]')?.textContent).toContain('三维场景无法显示')
+      expect(q(tree, '[data-status]')?.textContent).toContain('WebGL context lost')
+      crash.scene = false
+      await interact(() => q<HTMLButtonElement>(tree, '.qv-stage [role="alert"] button')?.click())
+      expect(q(tree, '.qv-stage [role="alert"]')).toBeNull()
+      expect(q(tree, '[data-status]')?.getAttribute('data-status')).toBe('ready')
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('updates the embed chrome on in-page navigation', async () => {
+    useWorkbenchStore.setState({ workbench: 'lab1d' })
+    const tree = await shell()
+    try {
+      for (const next of [true, false]) {
+        await interact(() => {
+          embed.current = next
+          window.dispatchEvent(new HashChangeEvent('hashchange'))
+        })
+        expect(Boolean(q(tree, 'a.qv-embed-open'))).toBe(next)
+        expect(Boolean(q(tree, '.qv-header'))).toBe(!next)
+        expect(q(tree, '.qv-app')?.dataset.workbench).toBe('lab1d')
+      }
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('embeds only the stage, status, a compact finite time pill, a folded legend and the open-in-lab link', async () => {
+    embed.current = true
+    useWorkbenchStore.setState({ workbench: 'lab1d' })
+    const tree = await shell()
+    try {
+      expect(q(tree, 'header.qv-header')).toBeNull()
+      expect(q(tree, '.qv-controls, .qv-controls-fab')).toBeNull()
+      expect(q(tree, '.qv-search')).toBeNull()
+      expect(q(tree, 'aside#science-inspector')).toBeNull()
+      expect(q(tree, '[role="dialog"]')).toBeNull()
+      expect(q(tree, '.qv-stage [data-lab1d-stage]')).not.toBeNull()
+      expect(q(tree, '.legend')?.dataset.expanded).toBe('false')
+      expect(q(tree, '.qv-time-pill')?.getAttribute('data-compact')).toBe('true')
+      expect(q(tree, '[data-status]')).not.toBeNull()
+      expect(q<HTMLAnchorElement>(tree, 'a.qv-embed-open')?.textContent).toBe('在实验室中打开')
+      expect(tree.container.querySelectorAll('canvas')).toHaveLength(0)
+    } finally {
+      await tree.unmount()
+    }
+  })
+})
+
+describe('App: the workbench switch', () => {
+  it('sits in the header on a wide screen, and focus follows it into the other workbench', async () => {
+    stubMedia({ '(max-width: 1180px)': false, '(max-width: 820px)': false })
+    const tree = await shell()
+    try {
+      expect(q(tree, 'header.qv-header .qv-header-switch [role="radiogroup"]')).not.toBeNull()
+      expect(q(tree, '.qv-controls [role="radiogroup"]')).toBeNull()
+      await interact(() => q<HTMLButtonElement>(tree, 'header [data-workbench="lab1d"]')?.click())
+      expect(useWorkbenchStore.getState().workbench).toBe('lab1d')
+      expect(q(tree, '.qv-stage [data-lab1d-stage]')).not.toBeNull()
+      expect(document.activeElement).toBe(q(tree, 'header [data-workbench="lab1d"]'))
+      await interact(() => q<HTMLButtonElement>(tree, 'header [data-workbench="hydrogen"]')?.click())
+      expect(useWorkbenchStore.getState().workbench).toBe('hydrogen')
+      expect(document.activeElement).toBe(q(tree, 'header [data-workbench="hydrogen"]'))
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('moves into the head of the control panel on a compact screen', async () => {
+    stubMedia({ '(max-width: 1180px)': true, '(max-width: 820px)': false })
+    const tree = await shell()
+    try {
+      expect(q(tree, 'header [role="radiogroup"]')).toBeNull()
+      // The 3D panel is a probe here; ControlPanel.test.tsx pins where it puts the switch.
+      await interact(() => useWorkbenchStore.getState().setWorkbench('lab1d'))
+      expect(q(tree, '.qv-controls-head [role="radiogroup"]')).not.toBeNull()
+      expect(q(tree, 'header [role="radiogroup"]')).toBeNull()
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('is not part of an embedded figure', async () => {
+    embed.current = true
+    const tree = await shell()
+    try {
+      expect(q(tree, '[role="radiogroup"]')).toBeNull()
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('takes the focus when the WebGL notice switches to 1D', async () => {
+    stubMedia({ '(max-width: 1180px)': false, '(max-width: 820px)': false })
+    webgl.current = false
+    const tree = await shell()
+    try {
+      await interact(() => q<HTMLButtonElement>(tree, 'button[data-action="switch-lab1d"]')?.click())
+      expect(document.activeElement).toBe(q(tree, 'header [data-workbench="lab1d"]'))
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('does not steal focus when the URL, not the switch, changes workbench', async () => {
+    stubMedia({ '(max-width: 1180px)': false, '(max-width: 820px)': false })
+    const tree = await shell()
+    try {
+      await interact(() => useWorkbenchStore.getState().setWorkbench('lab1d'))
+      expect(document.activeElement).toBe(document.body)
+    } finally {
+      await tree.unmount()
+    }
   })
 })

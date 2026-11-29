@@ -15,10 +15,21 @@ window.MathJax = {
       // Material's instant navigation replaces the article without a full
       // page load. Re-typeset each fresh article after that replacement.
       if (typeof document$ !== "undefined") {
+        let initial = true;
         document$.subscribe(() => {
-          MathJax.typesetPromise().catch((error) => {
-            console.error("MathJax typesetting failed", error);
-          });
+          // ReplaySubject replays the initial page that defaultReady() already typesets.
+          if (initial) {
+            initial = false;
+            return;
+          }
+          MathJax.startup.promise = MathJax.startup.promise
+            .then(() => {
+              MathJax.typesetClear();
+              return MathJax.typesetPromise();
+            })
+            .catch((error) => {
+              console.error("MathJax typesetting failed", error);
+            });
         });
       }
     }

@@ -1,16 +1,21 @@
 import { CAPABILITY_ROUTE_CONSTRAINTS, Z_CONSTRAINT } from '../api/capability'
 import { fetchSuperpositionCatalog, lastSuperpositionCatalog } from '../api/client'
+import { liveOptions, matchOption } from '../api/lab1dCapability'
 import { PRINCIPAL_PLANES, SLICE_OBSERVABLES } from '../api/sliceContract'
 import { BASES, MAX_N, PRESET_ID, REPRESENTATIONS } from '../api/staticCatalog'
 import type {
   BasisKind,
+  OneDExperiment,
   OrbitalParameters,
   PrincipalPlane,
   RepresentationKind,
   SliceObservable,
   SuperpositionPreset,
 } from '../api/types'
+import { ensureLab1dCatalog, lab1dCatalogNow } from './lab1dCatalog'
+import { LAB1D_INITIAL_SELECTION, LAB1D_LAST_FRAME, orderedOverlays, useLab1dStore, type Lab1dSelection } from './useLab1dStore'
 import { useSceneStore, type SceneMode } from './useSceneStore'
+import { useWorkbenchStore, type Workbench } from './workbench'
 
 /**
  * The scene as a URL fragment: `#mode=eigenstate&n=2&l=1&m=0&basis=real&rep=point_cloud`
@@ -170,28 +175,134 @@ export function applyDeepLink(
   }
 }
 
+/* ------------------------------------------------------------ one-dimensional lab */
+
+/**
+ * The 1D grammar (contracts "Deep-link grammar for 1D"): the keys in this
+ * order, with every parameter of the experiment, in catalogue order, slotted
+ * in after `exp`. tests/test_textbook.py reads this literal.
+ */
+export const LAB1D_FIXED_KEYS = ['embed', 'mode', 'exp', 'level', 'frame', 'view', 'ov'] as const
+
+/** The `mode` value of a 1D link. The 3D `SceneMode` never takes it. */
+export const LAB1D_MODE = 'lab1d'
+
+const hashParams = (hash: string): URLSearchParams => new URLSearchParams(hash.replace(/^#/, ''))
+
+/** True for a `mode=lab1d` link: it belongs to the 1D workbench, whatever else it says. */
+export function isLab1dLink(hash: string): boolean {
+  return hashParams(hash).get('mode') === LAB1D_MODE
+}
+
+/** A whole number in [0, max], or undefined. */
+const wholeIn = (value: string | null, max: number): number | undefined => numberIn(value, /^\d+$/, 0, max)
+
+/**
+ * The selection a 1D link names, validated against the catalogue. Tolerant:
+ * an unknown key is dropped, an invalid value takes its default, a missing
+ * parameter its catalogue default, an unknown `exp` the first experiment.
+ * Never throws. Values must lie on the live lattice (lab1dCapability.ts); a
+ * live-only value survives on the static site, which then says "未预计算".
+ */
+export function parseLab1dLink(hash: string, catalog: readonly OneDExperiment[]): Lab1dSelection {
+  const params = hashParams(hash)
+  const entry = catalog.find((candidate) => candidate.id === params.get('exp')) ?? catalog[0]
+  if (!entry) return LAB1D_INITIAL_SELECTION
+  const values = Object.fromEntries(
+    entry.parameters.map((parameter) => {
+      const raw = params.get(parameter.id)
+      const value = raw === null ? undefined : matchOption(liveOptions(parameter), raw)
+      return [parameter.id, value ?? parameter.default]
+    }),
+  )
+  const levelCount = entry.level_count ?? null
+  const view = params.get('view')
+  return {
+    experimentId: entry.id,
+    values,
+    level:
+      entry.kind === 'stationary'
+        ? (wholeIn(params.get('level'), levelCount === null ? Number.MAX_SAFE_INTEGER : levelCount - 1) ?? 0)
+        : 0,
+    frame: entry.kind === 'evolution' ? (wholeIn(params.get('frame'), LAB1D_LAST_FRAME) ?? 0) : 0,
+    view: view !== null && entry.views.includes(view) ? view : entry.default_view,
+    overlays: orderedOverlays(entry, (params.get('ov') ?? '').split(',')),
+    playing: false,
+    speed: 1,
+  }
+}
+
+/**
+ * The canonical 1D link, no leading '#': `embed, mode, exp, <parameters>,
+ * level, frame, view, ov`. `level` always for a stationary experiment; `frame`
+ * only while paused and only when not 0; `view` always; `ov` only when not
+ * empty, comma-joined in catalogue order (URLSearchParams writes `%2C`).
+ */
+export function serializeLab1dLink(selection: Lab1dSelection, entry: OneDExperiment, embed: boolean): string {
+  const params = new URLSearchParams()
+  if (embed) params.set('embed', '1')
+  params.set('mode', LAB1D_MODE)
+  params.set('exp', entry.id)
+  for (const parameter of entry.parameters) {
+    params.set(parameter.id, String(selection.values[parameter.id] ?? parameter.default))
+  }
+  if (entry.kind === 'stationary') params.set('level', String(selection.level))
+  else if (!selection.playing && selection.frame !== 0) params.set('frame', String(selection.frame))
+  params.set('view', selection.view)
+  const overlays = orderedOverlays(entry, selection.overlays)
+  if (overlays.length > 0) params.set('ov', overlays.join(','))
+  return params.toString()
+}
+
+/** The 1D hash for the store as it is now, or the bare workbench while no experiment is chosen. */
+function lab1dHash(embed: boolean): string {
+  const state = useLab1dStore.getState()
+  const entry = lab1dCatalogNow()?.find((candidate) => candidate.id === state.experimentId)
+  if (entry === undefined) return `#${embed ? 'embed=1&' : ''}mode=${LAB1D_MODE}`
+  return `#${serializeLab1dLink(state, entry, embed)}`
+}
+
+let lab1dLinkWaiting = false
+
+/**
+ * True while a 1D link waits for the catalogue. The 1D workbench must not
+ * open its default experiment meanwhile: the link is about to choose one.
+ */
+export function isLab1dLinkPending(): boolean {
+  return lab1dLinkWaiting
+}
+
 /** True when this page is a textbook figure (`#embed=1`). Read at call time. */
 export function isEmbedMode(): boolean {
-  return parseDeepLink(window.location.hash).embed === true
+  return hashParams(window.location.hash).get('embed') === '1'
 }
 
 /**
  * Hash -> store at start and on every hashchange; store -> hash through
  * `history.replaceState`, which adds no history entry. Returns the unbinder.
+ *
+ * Writing is dispatched by the workbench (contracts "D produces"): only the
+ * store of the workbench on screen is serialised, so a 3D store change can
+ * never rewrite a 1D hash, and the reverse.
  */
 export function bindUrlState(): () => void {
   const controller = new AbortController()
   let applying = false
   let pendingPreset = false
   let generation = 0
+  const workbench = (): Workbench => useWorkbenchStore.getState().workbench
 
-  const write = (): void => {
-    if (applying || pendingPreset) return
+  const hydrogenHash = (): string => {
     const state = useSceneStore.getState()
     const presetId = lastSuperpositionCatalog()?.find(
       (entry) => entry.terms === state.superpositionTerms,
     )?.id
-    const next = `#${serializeDeepLink(deepLinkFromStore(state, presetId, isEmbedMode()))}`
+    return `#${serializeDeepLink(deepLinkFromStore(state, presetId, isEmbedMode()))}`
+  }
+
+  const write = (): void => {
+    if (applying || pendingPreset || lab1dLinkWaiting) return
+    const next = workbench() === 'lab1d' ? lab1dHash(isEmbedMode()) : hydrogenHash()
     if (next === window.location.hash) return
     try {
       window.history.replaceState(window.history.state, '', next)
@@ -211,10 +322,54 @@ export function bindUrlState(): () => void {
     write()
   }
 
+  /** Switch workbench without writing the hash in between: the link decides what it says. */
+  const showWorkbench = (next: Workbench): void => {
+    applying = true
+    try {
+      useWorkbenchStore.getState().setWorkbench(next)
+    } finally {
+      applying = false
+    }
+  }
+
+  const followLab1d = (hash: string, current: number): void => {
+    pendingPreset = false
+    lab1dLinkWaiting = true
+    showWorkbench('lab1d')
+    const resume = (catalog: readonly OneDExperiment[] | null): void => {
+      if (controller.signal.aborted || current !== generation) return
+      lab1dLinkWaiting = false
+      // No catalogue: leave the link in the address bar for a reload to retry.
+      if (catalog === null) return
+      applying = true
+      try {
+        useLab1dStore.getState().applySelection(parseLab1dLink(hash, catalog))
+      } finally {
+        applying = false
+      }
+      write()
+    }
+    const known = lab1dCatalogNow()
+    if (known !== null) {
+      resume(known)
+      return
+    }
+    void ensureLab1dCatalog().then(resume)
+  }
+
   const follow = (): void => {
-    if (window.location.hash === '') return
-    const link = parseDeepLink(window.location.hash)
     const current = (generation += 1)
+    if (isLab1dLink(window.location.hash)) {
+      followLab1d(window.location.hash, current)
+      return
+    }
+    lab1dLinkWaiting = false
+    showWorkbench('hydrogen')
+    if (window.location.hash === '') {
+      pendingPreset = false
+      return
+    }
+    const link = parseDeepLink(window.location.hash)
     // Only a preset link needs the catalogue, and only when none is known yet:
     // an ordinary page load adds no request.
     pendingPreset =
@@ -232,11 +387,27 @@ export function bindUrlState(): () => void {
   }
 
   follow()
-  const unsubscribe = useSceneStore.subscribe(write)
+  const unsubscribers = [
+    useSceneStore.subscribe(() => {
+      if (workbench() === 'hydrogen') write()
+    }),
+    useLab1dStore.subscribe(() => {
+      if (workbench() === 'lab1d') write()
+    }),
+    useWorkbenchStore.subscribe(() => {
+      if (applying) return
+      // A user switch supersedes a link still waiting for either catalogue.
+      generation += 1
+      pendingPreset = false
+      lab1dLinkWaiting = false
+      write()
+    }),
+  ]
   window.addEventListener('hashchange', follow)
   return () => {
     controller.abort()
-    unsubscribe()
+    lab1dLinkWaiting = false
+    for (const unsubscribe of unsubscribers) unsubscribe()
     window.removeEventListener('hashchange', follow)
   }
 }

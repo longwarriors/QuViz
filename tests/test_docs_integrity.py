@@ -281,6 +281,8 @@ def test_capability_summaries_do_not_regress_to_pre_slice_status() -> None:
     for summary in (readme, home):
         assert "解析含时叠加态" in summary
         assert "平面切片" in summary
+    assert "一维 TISE/TDSE" in home
+    assert "2D/3D TISE/TDSE" in home and "1D/2D/3D TISE/TDSE" not in home
 
 
 def test_home_page_leads_into_the_textbook_and_keeps_the_browser_smoke_targets() -> None:
@@ -349,16 +351,15 @@ def test_api_reference_does_not_call_the_high_n_slice_floor_a_validity_proof() -
 
 
 def test_status_names_the_checkpoint_the_roadmap_names_and_records_open_follow_ups() -> None:
-    """The status page is the project's source of truth: it must not open by
-    calling Phase 0 the current pause point while the roadmap says the textbook
-    checkpoint is current, and the final review's open items stay recorded."""
+    """The status and roadmap name the same M2 checkpoint and retain open follow-ups."""
 
     status = (ROOT / "docs/project/status.md").read_text(encoding="utf-8")
     roadmap = (ROOT / "docs/project/roadmap.md").read_text(encoding="utf-8")
 
-    assert "当前 checkpoint：教材站（2026-09-25）" in roadmap  # noqa: RUF001
+    assert "当前 checkpoint：M2 一维数值实验室（2026-11-29）" in roadmap  # noqa: RUF001
     assert "当前开发暂停点已定义为 **Phase 0 checkpoint**" not in status
-    assert "当前 checkpoint 是教材站 checkpoint（2026-09-25）" in status  # noqa: RUF001
+    assert "当前 checkpoint 是 M2 一维数值实验室 checkpoint（2026-11-29）" in status  # noqa: RUF001
+    assert "现在 M2 是下一步" not in status
     assert "三个 Playwright 入口" in status
     assert "`assert-pages-run`" in status
     remaining = status.split("## 剩余限制", 1)[1].split("\n### ", 1)[0]
@@ -368,8 +369,10 @@ def test_status_names_the_checkpoint_the_roadmap_names_and_records_open_follow_u
         assert "重新导出静态数据" in page and "上线" in page
     assert "全部 53 帧的独立子午面拓扑检查" in remaining
     assert "带符号" in remaining
-    # BD-1 and the preview server's case-insensitive paths stay open follow-ups.
-    assert "输入指纹" in remaining
+    # BD-1 is closed: build_pages.py records the input fingerprint in data/inputs.json
+    # and --skip-data refuses stale data. The preview server's case-insensitive paths
+    # stay an open follow-up.
+    assert "输入指纹" not in remaining
     assert "大小写" in remaining
 
 

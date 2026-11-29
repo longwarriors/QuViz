@@ -38,12 +38,12 @@
 
 ## 数值求解
 
-- ✅ 网格坐标、`dx` 和边界条件来自同一 Grid 对象 — `tests/test_grid.py`；`DirichletGrid1D` 的 `coordinates`、`dx` 与 `laplacian()` 共用同一间距（`dx` 计入两个被省略的边界节点），`PeriodicGrid1D` 的坐标是半开区间，测试对二者各断言一次；
-- 🕒 积分权重和内积**尚未**由 Grid 提供：`quviz.solvers.grid` 当前只有坐标、`dx` 和 Dirichlet Laplacian，没有求积权重，也没有内积，`tests/test_grid.py` 因此也没有相应断言；完整的数值契约（权重、内积、范数与能量的一致定义）随[路线图](../project/roadmap.md) M2 的 1D TISE/TDSE 求解器一并落地；
-- 🕒 报告盒长和网格收敛；
+- ✅ 网格坐标、`dx` 和边界条件来自同一 Grid 对象 — `tests/test_grid.py`；`DirichletGrid1D` 的 `nodes`、`coordinates`、`dx` 与 `laplacian()` 共用同一间距（`dx` 计入两个被省略的边界节点），`PeriodicGrid1D` 的坐标是半开区间，它的三点循环 `laplacian()` 与 `wavenumbers()` 在 Fourier 模上一致；构造时拒绝非有限或非实数的边界、`x_max <= x_min`、非整数（含布尔值）或过少的点数；
+- ✅ 积分权重和内积由 Grid 提供。两种网格的权重都是 $\Delta x$。Dirichlet 零边界上的正弦模与周期网格上的 Fourier 模验证了求积、内积与范数，复值测试验证对第一个参数取共轭。见 `tests/test_grid.py` 中的 `test_dirichlet_weights_integrate_a_sine_mode_exactly`、`test_periodic_weights_integrate_resolved_fourier_modes_exactly`、`test_inner_product_conjugates_the_first_argument`。
+- ✅ 报告盒长和网格收敛。三层网格检验格平均的二阶收敛和单侧取样的一阶收敛，差分换号、为零或低于分辨阈值时省略观测阶。两盒的 Richardson 外推值之差与网格误差可加，盒子误差低于两盒四张网格中最大的 $100\varepsilon\lVert H\rVert_1$ 时记零。见 `tests/test_one_d_eigen.py` 中的 `test_richardson_value_grid_estimate_and_order_follow_their_formulas`、`test_cell_average_converges_at_second_order_and_point_sampling_at_first`、`test_grid_and_box_estimates_add_up_to_the_actual_error`、`test_box_precision_uses_each_grid_in_the_two_richardson_estimates`。
 - 🕒 Coulomb 原点不能用任意深势阱硬截断；
-- 🕒 简并子空间不能只按“第几个本征向量”命名；
-- 🕒 TDSE 检查范数、能量和连续性残差（定态退化情形 $\nabla\cdot\mathbf j=0$ 已门禁，见下）。
+- ✅ 简并子空间按对称性命名。Dirichlet 态的节点数必须等于能量序号，相邻能级间隙小于 $10^{-8}$ Ha 时拒绝命名。环上在每个简并对中对角化动量或宇称，以固定相位输出 $+m,-m$ 或余弦、正弦。见 `tests/test_one_d_eigen.py` 中的 `test_near_degenerate_levels_are_refused_rather_than_named_by_index`、`test_complex_ring_states_are_plane_waves_with_psi_at_zero_real_and_positive`、`test_real_ring_states_are_cos_and_sin_with_the_phase_convention`、`test_ring_current_is_the_discrete_edge_current_of_each_state`。
+- ✅ TDSE 逐步检查范数、能量与连续性，按帧记录步间最大值。CN 对未补相位的半步态计算边流，范数误差、相对能量漂移、连续性残差与逐帧切割通量误差均不超过 $10^{-11}$。Strang 分裂使用谱动能与谱流，时间误差和能量起伏均为二阶。见 `tests/test_one_d_propagate.py` 中的 `test_cn_conserves_norm_energy_and_continuity_to_round_off`、`test_diagnostics_take_the_max_over_every_step_in_a_frame_interval`、`test_flux_through_a_node_cut_equals_the_change_of_the_right_probability`、`test_split_operator_is_second_order_in_time_against_exact_spectral_propagation`、`test_split_flux_and_continuity_use_shifted_midpoint_spectral_current`、`test_split_energy_wobble_is_spectral_and_scales_as_dt_squared`。
 
 ## 采样
 
@@ -82,7 +82,8 @@
 
 ## API 数值失败与缓存
 
-- ✅ 可归因于请求的 `ValueError`、具名 `ScientificComputationError`、`FloatingPointError` 与 `OverflowError` 在全部七类科学资产 builder 路径上转成保留原因的 422；普通 `RuntimeError` 家族不再 blanket catch。唯一的第三方边界例外是 `skimage.measure.marching_cubes` 自身抛出的**精确** `RuntimeError`：builder 就地包装为 `ScientificComputationError`，所以极小但合法的 `1s, Z=1e-20` float32 等值面塌缩返回带原因的 422；该调用点注入 `RecursionError`，以及路由注入 `RecursionError`/`AssertionError` 的负控制仍为 500 — `tests/test_api.py`；
+- ✅ 一维实验室路由的每一种拒绝（未知或错类的 `exp`、缺少/多余/重复/格点外的参数、离格点的跳变、近简并、超出工作量）都是 `detail` 为中文字符串的 422，从不是 404；工作量守卫在任何求解之前运行，上限处通过、上限加一被拒；49 个静态组合全部经路由返回 200，工作量不超过上限的 80%，触发的警告集合等于目录声明的故意演示 — `tests/test_one_d_api.py`、`tests/test_one_d_static_combinations.py`；
+- ✅ 可归因于请求的 `ValueError`、具名 `ScientificComputationError`、`FloatingPointError` 与 `OverflowError` 在全部九类科学资产 builder 路径（七条三维场景路由，加上 `/api/one-d/stationary` 与 `/api/one-d/evolution`）上转成保留原因的 422；普通 `RuntimeError` 家族不再 blanket catch。唯一的第三方边界例外是 `skimage.measure.marching_cubes` 自身抛出的**精确** `RuntimeError`：builder 就地包装为 `ScientificComputationError`，所以极小但合法的 `1s, Z=1e-20` float32 等值面塌缩返回带原因的 422；该调用点注入 `RecursionError`，以及路由注入 `RecursionError`/`AssertionError` 的负控制仍为 500 — `tests/test_api.py`（映射表按模块列出 `quviz.api.routes` 的七个 builder 与 `quviz.api.one_d` 的 `build_stationary`、`build_evolution`）；
 - ✅ float64 极值采用“普通输入保留原算术，只有直接中间量接近边界或已经溢出/下溢才转入 100 位十进制复算”的门禁：径向归一化在 `float.__pow__` 舍入边界不再泄漏裸 `(34, 'Result too large')`，径向自变量在 `Z=a_mu=1e308` 时先安全约去共同尺度而不静默归零，密度 floor 与径向节点在最大有限值及最小次正规数边界按精确二进制输入正确舍入，NumPy 标量进入兜底也不会泄漏类型错误；最终结果确实不可表示才抛含参数语境的 `ValueError` 并由 HTTP 保留为可读 422；普通切片 golden 仍逐字节不变 — `tests/test_hydrogenic.py`、`tests/test_api.py`、`tests/test_slice_contract.py`；
 - ✅ 两类 slice 只保留私有 builder LRU，public builder 返回 deep copy，HTTP route 不再重复缓存大 payload；相同路由调用仍逐次经过 public builder，且调用方变异不能污染下一次结果 — `tests/test_api.py`、`tests/test_slice_builders.py`；
 - ✅ 静态目录导出逐字节等于实时服务：进程内 ASGI 回放与 FastAPI `TestClient` 对点云（含 `X-QuViz-*` 头）、等值面、两种 422 与百分号编码的叠加态切片逐字节相同；响应体按 SHA-256 前 24 位去重命名，`manifest.json` 条目按键排序、`version` 为排序后 `(key, file, status)` 三元组摘要，单进程与进程池输出逐字节相同；5xx、404 或传输异常中止且不留下 manifest — `tests/test_export_asgi.py`、`tests/test_export_static_site.py`、`tests/test_cli.py`。
@@ -95,11 +96,11 @@
 - ✅ 相位色轮周期连续 — `web/src/scene/color.test.ts`；
 - ✅ `src/**` 下全部 `.ts` / `.tsx`（PR-8A 起把 React/three 层一并纳入；只排除测试文件与两个“仅含类型”模块 `types.ts`、`schema.gen.ts`，而“仅含类型”由 `guards.test.ts` 解析每个文件、对任何编译器会生成代码的顶层语句变红来强制）的 vitest 覆盖率门槛（语句/函数/行 90%，分支 85%，按文件评估） — `npm run test` 执行 `vitest run --coverage`，低于门槛即 exit 1。`src/scene/shaders/` 曾作为“GLSL 字符串模块”整目录排除，但没有任何检查保证该目录里只有 GLSL 字符串：往里放一个带未覆盖分支的普通 `.ts` 并从 `color.ts` 调用，三道覆盖率门禁全绿、`npm run build` exit 0、那个分支照样进生产 bundle（实测）。该排除项已删除，shader 模块与其他模块一样受门禁，由 `src/scene/shaders/orbitalPoints.test.ts` 断言导出的着色器源码含场景真正依赖的 GLSL 入口点、uniform 与 varying；
 - ✅ 前端门禁在 CI 里真的会跑 — `.github/workflows/ci.yml` 的 `web` job（`working-directory: web`、`actions/setup-node`、`npm ci`、`npm run test`、`npm run build`）与 `push` / `pull_request` 两个触发条件都由 `tests/test_check_script.py` 按结构钉住，且该 job 及其任何步骤都不得带 `if:` 或 `continue-on-error:`。此前整个 `web` job 可以被删掉而全部 pytest 照常通过，CI 会在前端门禁完全缺席的情况下变绿（实测）；
-- 🔗 源码 checkout 的真实全栈浏览器门禁 — `web/fullstack-e2e/app.spec.ts` 不拦截 `/api`：`web/playwright.fullstack.config.ts` 先生产构建 SPA，再从仓库根运行文档化入口 `quviz serve`，由 FastAPI 的生产挂载直接托管 `web/dist`。单条线性产品旅程依次验证默认点云、2p_z 等值面、概率密度切片、catalog 提供的 3d complex 概率流示例、3d 等值面与默认解析叠加态；每个目标请求都必须 2xx，query 的有序键值集合（含重复键）必须与 UI 状态逐项相等，QVPC/1 响应头、资产规模、图例、能量与 settled scene identity 必须到达，且所有并发 API 请求结束并连续 500 ms 无新 API 活动后仍无 request failure、非 2xx、page error 或 console error。同源 OpenAPI 链接还真实读取 Swagger HTML 与 schema；Vite 开发配置把 `/docs`、`/openapi.json`、`/redoc` 和 `/api` 代理到同一后端。`npm run test:fullstack` 使用专用 `127.0.0.1:8765`；Playwright 后的 `assert-fullstack-run.mjs` 对 JSON 报告作闭合集合审计，要求绑定到正确 rootDir/testDir 的固定 spec 与标题恰好有一个 project execution 和一个 passing result，拒绝 0 tests、skip、flaky、重试掩盖、重复、额外测试或顶层错误；其 23 个合成正/负控在 `web/src/fullstackGate.test.ts`。CI 的 `web-fullstack` job 锁定 Python 3.12、Node 22、两份 lockfile、Chromium 安装、完整执行顺序与失败工件上传顺序；`tests/test_check_script.py` 钉住该 job 和完整 npm 入口。边界如实保留：这证明源码检出环境的生产挂载，不证明当前 wheel 已包含 `web/dist`；JSON 审计证明固定标题实际通过，不解析测试体内六段旅程与断言的 AST，保持同名标题却删弱测试体仍依赖代码评审，后续需增加内容 manifest；
+- 🔗 源码 checkout 的真实全栈浏览器门禁 — `web/fullstack-e2e/app.spec.ts` 不拦截 `/api`：`web/playwright.fullstack.config.ts` 先生产构建 SPA，再从仓库根运行文档化入口 `quviz serve`，由 FastAPI 的生产挂载直接托管 `web/dist`。单条线性产品旅程依次验证默认点云、2p_z 等值面、概率密度切片、catalog 提供的 3d complex 概率流示例、3d 等值面与默认解析叠加态。一维阶段分别在新页面请求有限深势阱（计算盒半宽 32 bohr、网格间距 0.005 bohr）和势垒演化（入射能量 0.5 Ha、势垒宽 2 bohr），两次测量都要求从发出请求到收完响应体不超过 2 s。每次只加载一次一维目录，两个工作台分别检查零跨台请求。一维舞台不挂载 canvas。旅程还检验参数与视图切换，并从教材载入一维交互图。每个目标请求都必须返回 2xx，query 的键值（含重复键）必须与 UI 状态逐项相等。点云还检查 QVPC/1 头。各场景检验相应资产规模、图例、能量与就绪标记。门禁要求所有并发 API 请求结束并连续 500 ms 无新 API 活动后仍无 request failure、非 2xx、page error 或 console error。同源 OpenAPI 链接还真实读取 Swagger HTML 与 schema；Vite 开发配置把 `/docs`、`/openapi.json`、`/redoc` 和 `/api` 代理到同一后端。`npm run test:fullstack` 使用专用 `127.0.0.1:8765`；Playwright 后的 `assert-fullstack-run.mjs` 对 JSON 报告作闭合集合审计，要求绑定到正确 rootDir/testDir 的固定 spec 与标题恰好有一个 project execution 和一个 passing result，拒绝 0 tests、skip、flaky、重试掩盖、重复、额外测试或顶层错误；其 23 个合成正/负控在 `web/src/fullstackGate.test.ts`。CI 的 `web-fullstack` job 锁定 Python 3.12、Node 22、两份 lockfile、Chromium 安装、完整执行顺序与失败工件上传顺序；`tests/test_check_script.py` 钉住该 job 和完整 npm 入口。边界如实保留：这证明源码检出环境的生产挂载，不证明当前 wheel 已包含 `web/dist`；JSON 审计证明固定标题实际通过，不解析测试体内七段旅程与断言的 AST，保持同名标题却删弱测试体仍依赖代码评审，后续需增加内容 manifest；
 - ✅ 前端零 skip — `npm run test` 在 vitest 之后运行 `web/scripts/assert-no-skips.mjs` 核对 `coverage/vitest-results.json` 的运行结果：任何非 passed 的测试、缺席的 spec 文件或非零 pending/todo/failed 计数都失败；`web/src/guards.test.ts` 另对 spec 源码扫描 skip/todo/only/skipIf/runIf 的各种拼写与受门禁模块里的 coverage ignore 注释。该源码扫描同时覆盖 `web/e2e/` 与 `web/fullstack-e2e/` 下的 Playwright spec——那些文件不在 `test.include` 里，vitest 从不收集，`allowOnly: false` 与 `assert-no-skips.mjs` 因此都看不见它们（后者的期望清单由 `src/` 推导，一个它从未期望过的文件不会被“漏掉”）。`web/e2e/` 的权威门禁是 `assert-visual-run.mjs`，`web/fullstack-e2e/` 的权威门禁是 `assert-fullstack-run.mjs`，源码扫描是二者的第二层；两棵 Playwright spec 树都先用 TypeScript 解析器把注释涂白再逐行匹配，因为正文会解释“为什么这里断言而不是 skip”并因此写出那个调用（实测：直接扫原文会在 `webgl.spec.ts:13` 命中一段散文）；字符串字面量**不**涂白，所以 `runner['sk' + 'ip']` 之类的拼写仍然可见；
 - ✅ 场景 GPU 资源 dispose — 五个场景组件各有两条断言（卸载时释放、换 payload 时释放被取代的那一份）：`web/src/scene/ElectronCloud.test.tsx`、`OrbitalSurface.test.tsx`、`CurrentStreamlines.test.tsx`、`Atmosphere.test.tsx` 与 `SliceField.test.tsx`；切片一层同时覆盖 texture、geometry 与 material 三者（`leaves no GPU resource behind when it goes`、`rebuilds the texture when a new payload arrives, and drops the old one`）。断言的是 `dispose` 被调用，不是显存实际回落——后者要测量，属于[路线图](../project/roadmap.md)的性能预算；
-- 🖥️ 切片渲染的截图回归 — 测试位置：`web/e2e/slice.spec.ts`（五张已提交基线统一为 `1280×800`（全屏画布即视口；截图前隐藏全部 `[data-chrome]` 浮层，基线只含画布像素）：`2pz-real-xz` 的节线必须**水平**，`2p+1-phase-xy` 的相位必须逆时针缠绕一整圈且原点是遮罩留下的洞，`degenerate-*-xz` 在 $t=0$ 与 $t=8.4$ 必须是**同一张**图，`1s2pz-t0` / `-t8.4` 是相差半个 Bohr 周期的两张）、`web/e2e/webgl.spec.ts`（渲染器字符串仍是 ANGLE/SwiftShader、WebGL2 仍可用——是**断言**而不是 `skip`，因为“没有 WebGL2”恰好是让每张基线失效的那个条件）、`web/e2e/fixtures.ts`（六份切片 payload 与两份 catalog 逐字节取自 `tests/fixtures/visual/`，由 `scripts/write_visual_fixtures.py` 写、`tests/test_visual_fixtures.py` 重建并比对，所以一次 diff 只能是关于渲染的，不会变成关于服务器今天返回了什么的争论）。正向像素比较使用 `threshold: 0.02` 与 `maxDiffPixelRatio: 0.001`（1280×800 帧即 1,024 像素预算，三个负控的实测余量记录在 `slice.spec.ts` 的校准注释中）；半周期、转置与 2% 平面尺寸错误三个负对照即使分别放宽到 `0.05` / `0.1` / `0.1` 也必须拒绝，且运行时守卫禁止负对照阈值比正向阈值更严格；几何负控的 `includeAA: false` 只排除单像素抗锯齿边缘，2% 尺寸变异保留了多像素实色带。运行方式：`pwsh scripts/visual-docker.ps1`（POSIX 宿主用 `bash scripts/visual-docker.sh`）在按 digest 固定的 `mcr.microsoft.com/playwright:v1.62.1-noble` 容器中执行 `npm run test:visual` = `playwright test` 之后 `web/scripts/assert-visual-run.mjs`；后者读 Playwright 自己的 JSON 报告，对被跳过的用例、根本没被收集的 spec 文件、以及 `updateSnapshots != 'none'`（即 `--update-snapshots` 这种“把自己刚画的东西写成答案”的运行）一律 exit 1——它的审计逻辑由 `web/src/visualGate.test.ts` 在普通 vitest 套件里用合成报告验证，因为 Playwright 本身在 Windows 开发机上按设计跑不起来。CI 接线：`.github/workflows/ci.yml` 的 `web-visual` job（`ubuntu-latest`、`working-directory: web`、`npm ci --no-audit --no-fund`、`npx --no-install playwright install --with-deps chromium`、`npm run test:visual`，失败时上传 `web/playwright-report` 与 `web/test-results`，保留 7 天），由 `tests/test_check_script.py` 按 YAML 结构钉住：job 本身、runner、工作目录、两条安装命令的**逐字拼写**、gate 步骤及其必须排在浏览器安装之后、与 `web` job 同一个 Node 版本、以及“除失败上传外任何步骤都不得带 `if:`，上传的 `if:` 必须恰好是 `failure()`“（实测四种改法各自变红：删 job、给 gate 步骤加 `if:`、把上传的 `if:` 改成 `always()`、把 `--no-install` 去掉）。`web/src/guards.test.ts` 的零 skip 源码扫描同时覆盖 `web/e2e/`；
-- ✅ 视觉门禁完整性 — `assert-visual-run.mjs` 使用闭合集合钉住 2 个 spec、8 个必需测试标题及其恰好一次执行；Playwright 的 JSON 报告不记录普通 assertion，所以同一脚本再用锁定的 TypeScript AST 解析器把 7 条正向截图比较、3 条 `.not.toHaveScreenshot` 机制负控和 3 条 WebGL/SwiftShader 断言钉到各自精确测试标题。删测试、换标题、把断言改成注释、拿额外绿测试顶账、复制同名执行或从错误 spec 报告都会由 `visualGate.test.ts` 的负控制变红；
+- 🖥️ 切片画布与一维舞台的截图回归 — 测试位置：`web/e2e/slice.spec.ts`（五张已提交基线统一为 `1280×800`（全屏画布即视口；截图前隐藏全部 `[data-chrome]` 浮层，基线只含画布像素）：`2pz-real-xz` 的节线必须**水平**，`2p+1-phase-xy` 的相位必须逆时针缠绕一整圈且原点是遮罩留下的洞，`degenerate-*-xz` 在 $t=0$ 与 $t=8.4$ 必须是**同一张**图，`1s2pz-t0` / `-t8.4` 是相差半个 Bohr 周期的两张）。一维测试要求第六张基线 `lab1d-infinite-well-levels.png`，截图对象为 `.qv-stage svg[role="img"]`，同样在 1280×800 视口隐藏浮层后比较。其余验证见 `web/e2e/webgl.spec.ts`（渲染器字符串仍是 ANGLE/SwiftShader、WebGL2 仍可用——是**断言**而不是 `skip`，因为“没有 WebGL2”恰好是让每张基线失效的那个条件）、`web/e2e/fixtures.ts`（六份切片 payload、一份一维定态 payload 与三份 catalog 逐字节取自 `tests/fixtures/visual/`，由 `scripts/write_visual_fixtures.py` 写、`tests/test_visual_fixtures.py` 重建并比对，所以一次 diff 只能是关于渲染的，不会变成关于服务器今天返回了什么的争论）。正向像素比较使用 `threshold: 0.02` 与 `maxDiffPixelRatio: 0.001`（1280×800 帧即 1,024 像素预算，三个负控的实测余量记录在 `slice.spec.ts` 的校准注释中）；半周期、转置与 2% 平面尺寸错误三个负对照即使分别放宽到 `0.05` / `0.1` / `0.1` 也必须拒绝，且运行时守卫禁止负对照阈值比正向阈值更严格；几何负控的 `includeAA: false` 只排除单像素抗锯齿边缘，2% 尺寸变异保留了多像素实色带。运行方式：`pwsh scripts/visual-docker.ps1`（POSIX 宿主用 `bash scripts/visual-docker.sh`）在按 digest 固定的 `mcr.microsoft.com/playwright:v1.62.1-noble` 容器中执行 `npm run test:visual` = `playwright test` 之后 `web/scripts/assert-visual-run.mjs`；后者读 Playwright 自己的 JSON 报告，对被跳过的用例、根本没被收集的 spec 文件、以及 `updateSnapshots != 'none'`（即 `--update-snapshots` 这种“把自己刚画的东西写成答案”的运行）一律 exit 1——它的审计逻辑由 `web/src/visualGate.test.ts` 在普通 vitest 套件里用合成报告验证，因为 Playwright 本身在 Windows 开发机上按设计跑不起来。CI 接线：`.github/workflows/ci.yml` 的 `web-visual` job（`ubuntu-latest`、`working-directory: web`、`npm ci --no-audit --no-fund`、`npx --no-install playwright install --with-deps chromium`、`npm run test:visual`，失败时上传 `web/playwright-report` 与 `web/test-results`，保留 7 天），由 `tests/test_check_script.py` 按 YAML 结构钉住：job 本身、runner、工作目录、两条安装命令的**逐字拼写**、gate 步骤及其必须排在浏览器安装之后、与 `web` job 同一个 Node 版本、以及“除失败上传外任何步骤都不得带 `if:`，上传的 `if:` 必须恰好是 `failure()`“（实测四种改法各自变红：删 job、给 gate 步骤加 `if:`、把上传的 `if:` 改成 `always()`、把 `--no-install` 去掉）。`web/src/guards.test.ts` 的零 skip 源码扫描同时覆盖 `web/e2e/`；
+- ✅ 视觉门禁完整性 — `assert-visual-run.mjs` 使用闭合集合钉住 2 个 spec、9 个必需测试标题及其恰好一次执行；Playwright 的 JSON 报告不记录普通 assertion，所以同一脚本再用锁定的 TypeScript AST 解析器把 8 条正向截图比较、3 条 `.not.toHaveScreenshot` 机制负控和 3 条 WebGL/SwiftShader 断言钉到各自精确测试标题。删测试、换标题、把断言改成注释、拿额外绿测试顶账、复制同名执行或从错误 spec 报告都会由 `visualGate.test.ts` 的负控制变红；
 - 🧑 UI 不能隐藏关键警告和单位。
 
 !!! warning "截图门禁不覆盖什么，以及它到底多出了哪一句"
@@ -110,14 +111,14 @@
 
     容器脚本在 `npm ci` 之前先检查镜像自带的 Node 是否满足 `web/package.json` 的 `engines`；镜像版本号必须等于精确固定的 `@playwright/test`。`tests/test_visual_docker.py` 以桩 `docker` 执行脚本并钉住这两点。
 
-    **每一条截图声明都另有一条与平台无关的 vitest 断言。** 图片多出来的只有一句：**固定的 Linux/Chromium/SwiftShader WebGL 管线确实把它光栅化成了这些像素**。对照关系是：行主序布局与“样本 (row, col) 落在第 `4 * (row * resolution + col)` 个字节“由 `scene/sliceTexture.test.ts` 断言；这里能抓渲染器自己的索引或 uv 转置，但输入 payload 本身已经被转置时仍会满足客户端契约，所以 `slice.spec.ts` 另用一个转置 fixture 作端到端负控；被遮罩的样本渲染成**全透明且为黑**、极小振幅仍不透明、色标按切片自身极值归一化，同样在 `sliceTexture.test.ts`；相位色轮的周期性、$\pm A$ 两极不同色、零点为消色中性、发散色标的色相反对称由 `scene/sliceColor.test.ts` 断言；$u\times v=n$ 的右手标架、`xz` 的 $-\hat y$ 法向、以及“遮罩样本经 `sliceValueAt` 读作 `null` 而不是哨兵 `0.0`“由 `api/sliceContract.test.ts` 断言；四项纹理采样与色彩空间决定（两个 `NearestFilter`、`flipY = false`、`SRGBColorSpace`）、quad 尺寸规则与三张主平面各自的朝向由 `scene/SliceField.test.tsx` 断言；视点是平面自己的法向由 `scene/camera.test.ts` 断言。这就是分工：数值断言说“映射是对的”，截图只说“这条正确的映射确实被固定软件栅格环境画成了这些像素”。反过来读同样成立——一张绿的截图**不能**替代上述任何一条，也不能证明真实 GPU 或其他浏览器的行为。
+    **三维切片的映射另有与平台无关的 vitest 断言。** 图片多出来的只有一句：**固定的 Linux/Chromium/SwiftShader WebGL 管线确实把它光栅化成了这些像素**。对照关系是：行主序布局与“样本 (row, col) 落在第 `4 * (row * resolution + col)` 个字节“由 `scene/sliceTexture.test.ts` 断言；这里能抓渲染器自己的索引或 uv 转置，但输入 payload 本身已经被转置时仍会满足客户端契约，所以 `slice.spec.ts` 另用一个转置 fixture 作端到端负控；被遮罩的样本渲染成**全透明且为黑**、极小振幅仍不透明、色标按切片自身极值归一化，同样在 `sliceTexture.test.ts`；相位色轮的周期性、$\pm A$ 两极不同色、零点为消色中性、发散色标的色相反对称由 `scene/sliceColor.test.ts` 断言；$u\times v=n$ 的右手标架、`xz` 的 $-\hat y$ 法向、以及“遮罩样本经 `sliceValueAt` 读作 `null` 而不是哨兵 `0.0`“由 `api/sliceContract.test.ts` 断言；四项纹理采样与色彩空间决定（两个 `NearestFilter`、`flipY = false`、`SRGBColorSpace`）、quad 尺寸规则与三张主平面各自的朝向由 `scene/SliceField.test.tsx` 断言；视点是平面自己的法向由 `scene/camera.test.ts` 断言。这就是分工：数值断言说“映射是对的”，截图只说“这条正确的映射确实被固定软件栅格环境画成了这些像素”。反过来读同样成立——一张绿的截图**不能**替代上述任何一条，也不能证明真实 GPU 或其他浏览器的行为。
 
     **基线的产生方式是刻意昂贵的。** `updateSnapshots: 'none'` 让“缺失基线”成为失败，而不是被静默写入的答案键；Playwright 的默认值 `'missing'` 会把新断言的第一次运行变成它自己的答案键，包括 bug。
 
     有意改变画面时只走一条路：
 
-    1. 在固定容器里运行 `pwsh scripts/visual-docker.ps1 -Mode update`，重写五张 PNG 并立即再比较一次。同一环境下刚画的图都对不上，说明渲染不确定，而不是基线问题。
-    2. 由人逐张检查：节线水平且正瓣在上；相位逆时针缠绕一圈且原点是洞；简并态两时刻同图；1s + 2p_z 在 $t=0$ 与 $t=8.4$ 分别偏向 $+z$ 与 $-z$；画面里没有任何浮层。
+    1. 在固定容器里运行 `pwsh scripts/visual-docker.ps1 -Mode update`，生成新增或需要更新的 PNG 后立即再比较一次。同一环境下刚画的图都对不上，说明渲染不确定，而不是基线问题。
+    2. 由人逐张检查：节线水平且正瓣在上；相位逆时针缠绕一圈且原点是洞；简并态两时刻同图；1s + 2p_z 在 $t=0$ 与 $t=8.4$ 分别偏向 $+z$ 与 $-z$；一维能级视图中的势壁、离散能级、波形和数值标签清晰可读。两种截图都应没有浮层。
     3. 重测 `web/e2e/slice.spec.ts` 的校准表。
     4. check 模式通过后才提交。
 
@@ -135,7 +136,7 @@
     - `site_url` 由 ssh/https 形式的 GitHub remote 推导；`<owner>.github.io` 用户站点落在根路径；非 GitHub remote 直接拒绝并要求 `--site-url`，而不是猜测。
     - 生成的 `build/mkdocs.pages.yml` 由 MkDocs 自己的 `load_config` 校验通过。负控：只含 `INHERIT`、`site_url`、`extra` 的最小写法会失败，因为继承来的相对路径改为相对 `build/` 解析（MkDocs 先报 `theme.custom_dir`，`docs_dir` 同理）；`theme.name` 与 `theme.custom_dir` 与 `mkdocs.yml` 的声明互校。
     - 预览服务器只在仓库子路径下应答：`/` 302 到子路径，子路径外 404，目录补斜杠 301，`..` 与反斜杠拒绝；`.bin` 为 `application/octet-stream`，`.json` 为 `application/json`。
-    - 编排按固定顺序调用导出、枚举、渲染、`build:pages` 与 MkDocs；`--skip-data` 复用上次数据，缺少 `manifest.json` 时在任何步骤之前失败；导出器写出其他格式的 manifest 时停在构建实验室之前。构建记录 `build/pages-build.json` 只在整站通过体积上限后写出，失败的构建（含超限）不留下上一次的记录。
+    - 编排按固定顺序调用导出、枚举、渲染、`build:pages` 与 MkDocs；`--skip-data` 复用上次数据，缺少 `manifest.json` 时在任何步骤之前失败。完整构建把输入指纹（`src/quviz/**/*.py`、`web/tools/**`、`web/src/api/**`、`uv.lock`、`web/package-lock.json` 的排序后“相对路径 + SHA-256”行再取 SHA-256）写入 `build/pages/data/inputs.json`，两种构建都把它写进 `build/pages-build.json`；`--skip-data` 在删除任何东西之前重算指纹，与记录不符或没有记录即拒绝，所以改了会改变预计算答案的输入却只跑 `--skip-data` 不会在旧数据上变绿；连续两次 `--skip-data`、以及一次在 `build:pages` 失败的 `--skip-data` 之后，指纹仍可比对；导出器写出其他格式的 manifest 时停在构建实验室之前。指纹检查失败时保留旧站与旧构建记录。通过预检后，构建器在更新输出前移除旧记录，整站通过体积上限后才写入新的 `build/pages-build.json`。
     - `--workers` 默认取 CPU 数且最多 8，与导出器自己的默认相同；超出导出器接受的 1–32 时在任何步骤之前拒绝。二者都与 `quviz.export.static_site` 的 `default_worker_count()`、`MAXIMUM_WORKERS` 互校。
     - 实验室构建若会覆盖 `data/`、`learn/` 或带 sourcemap 即失败；整站超过 GitHub Pages 1 GB 上限时构建失败；
 - ✅ 发布 workflow 的结构 — `tests/test_pages_workflow.py` 钉住 `.github/workflows/pages.yml` 的以下各项，每类篡改都有负控：
@@ -149,7 +150,7 @@
 
     **前提与服务器**：`web/playwright.pages.config.ts` 要求先有一次完整构建；缺少 `build/pages/data/manifest.json` 时在加载阶段直接报错。随后以 `build_pages.py --skip-data --serve 4180` 重建实验室与教材、保留预计算数据，并严格按 Pages 子路径托管。
 
-    **覆盖范围**：`web/pages-e2e/site.spec.ts` 的 9 项测试覆盖：
+    **覆盖范围**：`web/pages-e2e/site.spec.ts` 的 13 项测试覆盖：
 
     - 开场场景只来自 `data/`（零 `/api` 请求、零离站请求）；
     - 切换表示法；
@@ -158,12 +159,16 @@
     - 深链接往返，且不产生历史记录；
     - embed 模式；
     - `learn/` 教材的公式排版，嵌入图 iframe 就绪；嵌入实验室自己的「在实验室中打开」不被教材页遮挡、真实点击在新标签页打开同一状态，「关闭交互图」在加载后获得焦点、关闭后把焦点还给「加载交互图」；
-    - 每个教材页在 390 px 宽度下不横向滚动，1280 px 下引用不越出正文栏；
+    - 22 个教材页在 390 px 宽度下不横向滚动，1280 px 下引用不越出正文栏；
     - 子路径外一律 404。
+    - 一维实验室从 `data/` 加载，恰好读取一次一维目录，不请求三维场景或目录，也不挂载 canvas。开场三维页同样不得请求一维数据。
+    - 一维视图与帧切换复用已加载的数据，暂停且帧号非零才将 `frame` 写入 hash。实时格点上未预计算的参数保留在地址栏，页面解释原因并指出最近的预计算组合。
+    - 一维深链接按实验室的键序往返，多个叠加层编码为 `ov=ref%2Cturning`，更改能级不增加浏览历史，重新载入可恢复选择。
+    - 教材第二部分每章载入一张嵌入图。按题注精度比对舞台上对应量的可见文字，逐个命中测试摘要数的中心，并比对「在实验室中打开」链接。自由波包在 `k=4`、`dx=0.2` 时须显示警告带。
 
     教材页只允许 `mkdocs.yml` 固定的 jsDelivr 前缀作为离站请求，因此需要网络。
 
-    **运行后审计**：Playwright 之后，`web/scripts/assert-pages-run.mjs` 以闭合集合审计 JSON 报告：固定 spec 与 9 个标题各恰好一次通过，拒绝 0 tests、skip、flaky、重复或额外测试。其正/负控在 `web/src/pagesGate.test.ts`；`web/src/guards.test.ts` 的零 skip 源码扫描同样覆盖 `web/pages-e2e/`。
+    **运行后审计**：Playwright 之后，`web/scripts/assert-pages-run.mjs` 以闭合集合审计 JSON 报告：固定 spec 与 13 个标题各恰好一次通过，拒绝 0 tests、skip、flaky、重复或额外测试。其正/负控在 `web/src/pagesGate.test.ts`；`web/src/guards.test.ts` 的零 skip 源码扫描同样覆盖 `web/pages-e2e/`。
 
     **未断言的部分**：Material 的 instant navigation 在本地端口上退化为整页跳转，所以不在这里断言；它由全栈门禁在 `mkdocs serve` 下断言；
 
@@ -192,6 +197,7 @@
     - 叠加态只用服务端目录的四个预设，时刻必须是与 `nextTimeAu` 相同的播放帧，并按 JavaScript 的数字写法拼写；
     - 流线只用于复基 $m\ne0$ 的本征态，或 $t\ne0$ 时的振荡叠加态；
     - 已知会被服务端拒绝的组合不得入图；
+    - 一维参数按目录顺序插在固定前缀与视图键之间，必须属于该实验的静态取值。程序直接读取 `web/src/state/urlState.ts` 中两套键序，检验图链接语法，并以交换键序作负控。
     - 第 0 章引用的「未预计算」原因句必须与 `web/src/api/capability.ts` 的 `NOT_PRECOMPUTED_DETAIL` 逐字一致。
   - 每章的二级标题 id 与图的深链接必须和注册表逐字一致；每一页（含附录）至少一张交互图，图注以“图 章号.序号”（附录用字母）开头；编号章节必须包含学习目标、常见误区、至少 3 道带答案的思考题与延伸阅读，且不得出现 `/api/`、测试路径等开发者术语。
 - 🔗 MkDocs 在真实 Chromium 中完成渲染 — `npm run test:fullstack` 同时启动生产应用与 `mkdocs serve --strict`，并逐项检查：

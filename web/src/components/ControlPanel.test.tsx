@@ -1377,6 +1377,23 @@ describe('ControlPanel shell', () => {
     }
   })
 
+  it('puts a workbench switch it is given in the first row of its head', async () => {
+    const tree = await mount(
+      createElement(ControlPanel, { switcher: createElement('span', { 'data-switch-probe': '' }) }),
+    )
+    try {
+      expect(tree.container.querySelector('.qv-controls-head .qv-panel-switch [data-switch-probe]')).not.toBeNull()
+    } finally {
+      await tree.unmount()
+    }
+    const without = await mount(createElement(ControlPanel))
+    try {
+      expect(without.container.querySelector('.qv-panel-switch')).toBeNull()
+    } finally {
+      await without.unmount()
+    }
+  })
+
   it('keeps the reset action in the 量子态 group header, reachable while the group is folded', async () => {
     const tree = await mount(createElement(ControlPanel))
     try {

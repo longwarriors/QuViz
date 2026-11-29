@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { act, createElement } from 'react'
@@ -8,11 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type MountedTree } from '../test/mount'
 import {
   focusableWithin,
-  GUIDE_SEEN_KEY,
   GuideDialog,
-  guideSeen,
-  markGuideSeen,
-  shouldAutoOpenGuide,
   TEXTBOOK_CHAPTERS,
 } from './GuideDialog'
 
@@ -49,41 +45,6 @@ async function dialog(onClose = vi.fn()): Promise<MountedTree> {
   return mount(createElement(GuideDialog, { open: true, onClose }))
 }
 
-describe('first-visit memory', () => {
-  it('opens once, then remembers, and never over a deep link', () => {
-    expect(shouldAutoOpenGuide('')).toBe(true)
-    expect(shouldAutoOpenGuide('#')).toBe(true)
-    expect(shouldAutoOpenGuide('#mode=eigenstate&n=2')).toBe(false)
-    markGuideSeen()
-    expect(localStorage.getItem(GUIDE_SEEN_KEY)).toBe('seen')
-    expect(guideSeen()).toBe(true)
-    expect(shouldAutoOpenGuide('')).toBe(false)
-  })
-
-  it('stays silent when storage is refused', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new DOMException('denied', 'SecurityError')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('denied', 'SecurityError')
-    })
-    expect(guideSeen()).toBe(false)
-    expect(() => markGuideSeen()).not.toThrow()
-    expect(shouldAutoOpenGuide('')).toBe(true)
-  })
-
-  it('stays silent when even reading window.localStorage throws', () => {
-    // Browsers that block site data throw on the property access itself,
-    // before any getItem/setItem call could.
-    vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
-      throw new DOMException('denied', 'SecurityError')
-    })
-    expect(guideSeen()).toBe(false)
-    expect(() => markGuideSeen()).not.toThrow()
-    expect(shouldAutoOpenGuide('')).toBe(true)
-  })
-})
-
 describe('GuideDialog', () => {
   it('renders nothing while closed', async () => {
     const tree = await mount(createElement(GuideDialog, { open: false, onClose: vi.fn() }))
@@ -94,18 +55,21 @@ describe('GuideDialog', () => {
     }
   })
 
-  it('is a labelled modal dialog that takes focus and marks the guide as seen', async () => {
+  it('leaves focus on the opener until requested, then focuses the active tab', async () => {
     const opener = document.createElement('button')
     document.body.appendChild(opener)
     opener.focus()
-    const tree = await dialog()
+    const onClose = vi.fn()
+    const tree = await mount(createElement(GuideDialog, { open: false, onClose }))
     try {
+      expect(tree.container.querySelector('[role="dialog"]')).toBeNull()
+      expect(document.activeElement).toBe(opener)
+      await tree.update(createElement(GuideDialog, { open: true, onClose }))
       const node = tree.container.querySelector('[role="dialog"]')
       expect(node?.getAttribute('aria-modal')).toBe('true')
       expect(document.getElementById(node?.getAttribute('aria-labelledby') ?? '')?.textContent).toBe('关于 QuViz 实验室')
       expect(tree.container.querySelector('.qv-dialog-backdrop')?.hasAttribute('data-chrome')).toBe(true)
       expect(document.activeElement?.getAttribute('role')).toBe('tab')
-      expect(guideSeen()).toBe(true)
     } finally {
       await tree.unmount()
       // Focus goes back where it came from.
@@ -275,7 +239,7 @@ describe('GuideDialog', () => {
 })
 
 describe('TEXTBOOK_CHAPTERS', () => {
-  it('points only at chapters Part C actually wrote', () => {
+  it('points only at existing textbook pages', () => {
     // Resolved from the vitest root (web/), NOT from import.meta.url: under
     // the jsdom environment that URL is an http:// one and node:fs rejects it
     // ("The URL must be of scheme file"), so existsSync would always be false
@@ -288,7 +252,7 @@ describe('TEXTBOOK_CHAPTERS', () => {
     }
   })
 
-  it('lists the fourteen chapters in the textbook nav order', () => {
+  it('lists the twenty-one chapters and appendices in the textbook nav order', () => {
     expect(TEXTBOOK_CHAPTERS.map((chapter) => chapter.path)).toEqual([
       'learn/textbook/00-how-to-use/',
       'learn/textbook/01-wavefunction/',
@@ -302,8 +266,31 @@ describe('TEXTBOOK_CHAPTERS', () => {
       'learn/textbook/09-superposition-time/',
       'learn/textbook/10-experiment/',
       'learn/textbook/11-symmetry-hybridization/',
+      'learn/textbook/12-grid-infinite-well/',
+      'learn/textbook/13-harmonic-oscillator/',
+      'learn/textbook/14-finite-well/',
+      'learn/textbook/15-wave-packets/',
+      'learn/textbook/16-double-well/',
+      'learn/textbook/17-barrier-scattering/',
+      'learn/textbook/18-periodic-split-operator/',
       'learn/textbook/appendix-a-misconceptions/',
       'learn/textbook/appendix-b-notation-units/',
     ])
+  })
+
+  it('copies the mkdocs.yml 教材 nav title for title', () => {
+    const lines = readFileSync(resolve(process.cwd(), '..', 'mkdocs.yml'), 'utf8').split(/\r?\n/)
+    const start = lines.findIndex((line) => line.trimEnd() === '  - 教材:')
+    expect(start).toBeGreaterThan(-1)
+    const end = lines.findIndex((line, index) => index > start && /^  - /.test(line))
+    const nav = lines.slice(start + 1, end === -1 ? undefined : end)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#') && line !== '- textbook/index.md')
+      .map((line) => {
+        const entry = /^- (.+): textbook\/([a-z0-9-]+)\.md$/.exec(line)
+        if (!entry) throw new Error(`Unexpected 教材 nav entry: ${line}`)
+        return { title: entry[1], path: `learn/textbook/${entry[2]}/` }
+      })
+    expect(TEXTBOOK_CHAPTERS).toEqual(nav)
   })
 })

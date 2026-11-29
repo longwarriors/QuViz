@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import http.server
 import json
 import os
@@ -237,6 +238,12 @@ def check_site_limit(total: int) -> None:
 
 BUILD_INFO_FORMAT = "quviz-pages-build/1"
 MANIFEST_FORMAT = "quviz-static/1"
+INPUTS_FORMAT = "quviz-pages-inputs/1"
+#: Everything that decides what build/pages/data/ answers (spec D25): every quviz
+#: module, the request enumerator, the web request layer and both lockfiles.
+FINGERPRINT_PATTERNS = ("src/quviz/**/*.py", "web/tools/**/*", "web/src/api/**/*")
+FINGERPRINT_FILES = ("uv.lock", "web/package-lock.json")
+_FINGERPRINT = re.compile(r"[0-9a-f]{64}")
 
 
 class Layout(NamedTuple):
@@ -339,8 +346,51 @@ def _remove(path: Path) -> None:
         path.unlink()
 
 
-def prepare_output(layout: Layout, skip_data: bool) -> None:
-    """Start from an empty site; with ``skip_data`` keep only the previous ``data/``."""
+def input_fingerprint(root: Path) -> str:
+    """SHA-256 of the sorted ``<posix relpath> TAB <sha256 hex> LF`` lines of every input."""
+
+    paths = {path for pattern in FINGERPRINT_PATTERNS for path in root.glob(pattern)}
+    paths.update(root / name for name in FINGERPRINT_FILES)
+    lines = sorted(
+        f"{path.relative_to(root).as_posix()}\t{hashlib.sha256(path.read_bytes()).hexdigest()}\n"
+        for path in paths
+        if path.is_file()
+    )
+    return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
+
+
+def read_input_fingerprint(data_dir: Path) -> str | None:
+    """The fingerprint a full build recorded in ``data/inputs.json``, or None."""
+
+    path = data_dir / "inputs.json"
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(document, dict) or document.get("format") != INPUTS_FORMAT:
+        return None
+    fingerprint = document.get("input_fingerprint")
+    if not isinstance(fingerprint, str) or _FINGERPRINT.fullmatch(fingerprint) is None:
+        return None
+    return fingerprint
+
+
+def write_input_fingerprint(data_dir: Path, fingerprint: str) -> None:
+    """Record which inputs rendered ``data/``; ``--skip-data`` keeps the file."""
+
+    document = {"format": INPUTS_FORMAT, "input_fingerprint": fingerprint}
+    (data_dir / "inputs.json").write_text(
+        json.dumps(document, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+
+
+def prepare_output(layout: Layout, skip_data: bool, fingerprint: str) -> None:
+    """Start from an empty site; with ``skip_data`` keep only the previous ``data/``.
+
+    ``--skip-data`` first proves the kept data was rendered from the current
+    inputs: it compares ``fingerprint`` with the one the full build recorded
+    and refuses before deleting anything when they differ or none was recorded.
+    """
 
     manifest = layout.data / "manifest.json"
     if skip_data:
@@ -348,6 +398,11 @@ def prepare_output(layout: Layout, skip_data: bool) -> None:
             raise BuildError(
                 f"--skip-data reuses the data of a previous full build, but {manifest} does "
                 "not exist; run once without --skip-data"
+            )
+        recorded = read_input_fingerprint(layout.data)
+        if recorded != fingerprint:
+            raise BuildError(
+                f"静态数据来自不同的输入（指纹 {recorded or '缺失'} ≠ {fingerprint}）：请先运行完整构建"  # noqa: RUF001
             )
         for child in layout.pages.iterdir():
             if child.name != "data":
@@ -405,7 +460,8 @@ def build_site(
     """Build build/pages/ and return its size report; raises BuildError on any failure."""
 
     site_url = normalize_site_url(options.site_url)
-    prepare_output(layout, options.skip_data)
+    fingerprint = input_fingerprint(layout.root)
+    prepare_output(layout, options.skip_data, fingerprint)
     uv_run = [tools.uv, "run", "--locked", "--no-sync"]
     total = 2 if options.skip_data else 5
     numbers = iter(range(1, total + 1))
@@ -437,6 +493,8 @@ def build_site(
             layout.root,
         )  # fmt: skip
     data_version = read_manifest_version(layout.data)
+    if not options.skip_data:
+        write_input_fingerprint(layout.data, fingerprint)
     step(
         "build the lab in pages mode",
         [
@@ -470,6 +528,7 @@ def build_site(
                 "site_url": site_url,
                 "base_path": base_path_of(site_url),
                 "data_version": data_version,
+                "input_fingerprint": fingerprint,
             },
             indent=2,
         )

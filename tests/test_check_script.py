@@ -1585,6 +1585,10 @@ def test_fullstack_browser_gate_also_starts_and_exercises_mkdocs() -> None:
         ".quviz-figure__open",
         'a[href$="textbook/01-wavefunction/"]',
         "textbook-document-swap",
+        "'/api/one-d/stationary'",
+        "'/api/one-d/evolution'",
+        "[data-lab1d-stage]",
+        "LAB1D_REQUEST_BUDGET_MS = 2_000",
     ):
         assert browser_contract in spec, (
             f"the full-stack browser smoke no longer asserts {browser_contract!r}; "

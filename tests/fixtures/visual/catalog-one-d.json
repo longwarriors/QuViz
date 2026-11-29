@@ -1,0 +1,1119 @@
+[
+  {
+    "chapter": 12,
+    "default_view": "levels",
+    "deliberate_demos": [
+      {
+        "combination": [
+          {
+            "id": "width",
+            "value": 2.0
+          },
+          {
+            "id": "dx",
+            "value": 0.25
+          }
+        ],
+        "note": "故意演示（第 12 章）：Δx = 0.25 的粗网格只有 7 个内点、7 个态，高能级每半波长不足 5 个格点，能量明显偏低——这正是离散化误差的来源。",
+        "warning_ids": [
+          "resolution"
+        ]
+      },
+      {
+        "combination": [
+          {
+            "id": "width",
+            "value": 2.0
+          },
+          {
+            "id": "dx",
+            "value": 0.125
+          }
+        ],
+        "note": "故意演示（第 12 章）：Δx = 0.125 时 n ≥ 4 的能级仍分辨不足；对比更细的网格，看误差怎样按 Δx² 缩小。",
+        "warning_ids": [
+          "resolution"
+        ]
+      },
+      {
+        "combination": [
+          {
+            "id": "width",
+            "value": 2.0
+          },
+          {
+            "id": "dx",
+            "value": 0.0625
+          }
+        ],
+        "note": "故意演示（第 12 章）：Δx = 0.0625 时只剩最高的两个能级（n = 7、8）分辨不足。",
+        "warning_ids": [
+          "resolution"
+        ]
+      }
+    ],
+    "frame_count": null,
+    "headline_metric_ids": {
+      "convergence": [
+        "observed_order",
+        "grid_estimate",
+        "actual_error"
+      ],
+      "levels": [
+        "energy",
+        "half_wave_points"
+      ],
+      "state": [
+        "energy"
+      ]
+    },
+    "id": "infinite-well",
+    "kind": "stationary",
+    "level_count": 8,
+    "overlays": [
+      "ref",
+      "grid"
+    ],
+    "parameters": [
+      {
+        "default": 2.0,
+        "id": "width",
+        "kind": "number",
+        "label": "阱宽 L",
+        "live_choices": null,
+        "live_max": 20.0,
+        "live_min": 1.0,
+        "live_step": 0.5,
+        "static_values": [
+          2.0
+        ],
+        "unit": "bohr"
+      },
+      {
+        "default": 0.03125,
+        "id": "dx",
+        "kind": "choice",
+        "label": "网格间距 Δx",
+        "live_choices": [
+          0.25,
+          0.125,
+          0.0625,
+          0.03125,
+          0.015625,
+          0.0078125
+        ],
+        "live_max": null,
+        "live_min": null,
+        "live_step": null,
+        "static_values": [
+          0.25,
+          0.125,
+          0.0625,
+          0.03125,
+          0.015625
+        ],
+        "unit": "bohr"
+      }
+    ],
+    "summary": "网格上的三点差分：能级、节点与 O(Δx²) 收敛。",
+    "title": "无限深势阱",
+    "views": [
+      "levels",
+      "state",
+      "convergence"
+    ]
+  },
+  {
+    "chapter": 13,
+    "default_view": "levels",
+    "deliberate_demos": [
+      {
+        "combination": [
+          {
+            "id": "omega",
+            "value": 1.0
+          },
+          {
+            "id": "box",
+            "value": 3.0
+          },
+          {
+            "id": "dx",
+            "value": 0.4
+          }
+        ],
+        "note": "故意演示（第 13 章）：盒 3 与 Δx = 0.4 同时出错。网格误差为负、盒子误差为正，两者几乎抵消，能量看起来“假精确”。",
+        "warning_ids": [
+          "resolution",
+          "box"
+        ]
+      },
+      {
+        "combination": [
+          {
+            "id": "omega",
+            "value": 1.0
+          },
+          {
+            "id": "box",
+            "value": 3.0
+          },
+          {
+            "id": "dx",
+            "value": 0.1
+          }
+        ],
+        "note": "故意演示（第 13 章）：盒 3 把全部能级抬高；最高的 n = 11 每半波长也不足 5 个格点。",
+        "warning_ids": [
+          "resolution",
+          "box"
+        ]
+      },
+      {
+        "combination": [
+          {
+            "id": "omega",
+            "value": 1.0
+          },
+          {
+            "id": "box",
+            "value": 3.0
+          },
+          {
+            "id": "dx",
+            "value": 0.02
+          }
+        ],
+        "note": "故意演示（第 13 章）：网格已经足够细，剩下的误差几乎全部来自盒 3 的计算盒壁。",
+        "warning_ids": [
+          "box"
+        ]
+      },
+      {
+        "combination": [
+          {
+            "id": "omega",
+            "value": 1.0
+          },
+          {
+            "id": "box",
+            "value": 10.0
+          },
+          {
+            "id": "dx",
+            "value": 0.4
+          }
+        ],
+        "note": "故意演示（第 13 章）：Δx = 0.4 对 n ≥ 1 的能级分辨不足；盒 10 足够大，误差来自网格。",
+        "warning_ids": [
+          "resolution"
+        ]
+      }
+    ],
+    "frame_count": null,
+    "headline_metric_ids": {
+      "budget": [
+        "grid_estimate",
+        "box_estimate",
+        "actual_error"
+      ],
+      "convergence": [
+        "observed_order",
+        "grid_estimate",
+        "actual_error"
+      ],
+      "levels": [
+        "energy",
+        "forbidden_probability"
+      ],
+      "state": [
+        "energy",
+        "forbidden_probability"
+      ]
+    },
+    "id": "harmonic-oscillator",
+    "kind": "stationary",
+    "level_count": 12,
+    "overlays": [
+      "ref",
+      "grid",
+      "turning",
+      "forbidden"
+    ],
+    "parameters": [
+      {
+        "default": 1.0,
+        "id": "omega",
+        "kind": "number",
+        "label": "角频率 ω",
+        "live_choices": null,
+        "live_max": 5.0,
+        "live_min": 0.2,
+        "live_step": 0.1,
+        "static_values": [
+          1.0
+        ],
+        "unit": "hartree"
+      },
+      {
+        "default": 10.0,
+        "id": "box",
+        "kind": "number",
+        "label": "计算盒半宽 X",
+        "live_choices": null,
+        "live_max": 20.0,
+        "live_min": 3.0,
+        "live_step": 1.0,
+        "static_values": [
+          3.0,
+          10.0
+        ],
+        "unit": "bohr"
+      },
+      {
+        "default": 0.1,
+        "id": "dx",
+        "kind": "choice",
+        "label": "网格间距 Δx",
+        "live_choices": [
+          0.4,
+          0.2,
+          0.1,
+          0.05,
+          0.02,
+          0.01
+        ],
+        "live_max": null,
+        "live_min": null,
+        "live_step": null,
+        "static_values": [
+          0.4,
+          0.1,
+          0.02
+        ],
+        "unit": "bohr"
+      }
+    ],
+    "summary": "等间距能级与零点能；网格误差与盒子误差的账本。",
+    "title": "谐振子",
+    "views": [
+      "levels",
+      "state",
+      "convergence",
+      "budget"
+    ]
+  },
+  {
+    "chapter": 14,
+    "default_view": "levels",
+    "deliberate_demos": [
+      {
+        "combination": [
+          {
+            "id": "depth",
+            "value": 0.5
+          },
+          {
+            "id": "halfwidth",
+            "value": 1.0
+          },
+          {
+            "id": "box",
+            "value": 8.0
+          },
+          {
+            "id": "dx",
+            "value": 0.005
+          }
+        ],
+        "note": "故意演示（第 14 章）：V₀ = 0.5 的唯一束缚态尾巴很长，盒 8 把它抬高；第 14 章的图改用盒 32。",
+        "warning_ids": [
+          "box"
+        ]
+      },
+      {
+        "combination": [
+          {
+            "id": "depth",
+            "value": 20.0
+          },
+          {
+            "id": "halfwidth",
+            "value": 1.0
+          },
+          {
+            "id": "box",
+            "value": 8.0
+          },
+          {
+            "id": "dx",
+            "value": 0.005
+          }
+        ],
+        "note": "故意演示（第 14 章）：V₀ = 20 的最高束缚态贴近阈值、尾巴很长，盒 8 把它挤高；盒 32 时恢复。",
+        "warning_ids": [
+          "box"
+        ]
+      }
+    ],
+    "frame_count": null,
+    "headline_metric_ids": {
+      "budget": [
+        "grid_estimate",
+        "box_estimate",
+        "actual_error"
+      ],
+      "convergence": [
+        "observed_order",
+        "point_order",
+        "grid_estimate"
+      ],
+      "levels": [
+        "energy",
+        "forbidden_probability",
+        "decay_length"
+      ],
+      "state": [
+        "energy",
+        "forbidden_probability",
+        "decay_length"
+      ]
+    },
+    "id": "finite-well",
+    "kind": "stationary",
+    "level_count": null,
+    "overlays": [
+      "ref",
+      "grid",
+      "turning",
+      "forbidden",
+      "point"
+    ],
+    "parameters": [
+      {
+        "default": 10.0,
+        "id": "depth",
+        "kind": "number",
+        "label": "阱深 V₀",
+        "live_choices": null,
+        "live_max": 50.0,
+        "live_min": 0.5,
+        "live_step": 0.5,
+        "static_values": [
+          0.5,
+          10.0,
+          20.0
+        ],
+        "unit": "hartree"
+      },
+      {
+        "default": 1.0,
+        "id": "halfwidth",
+        "kind": "number",
+        "label": "半宽 a",
+        "live_choices": null,
+        "live_max": 3.0,
+        "live_min": 0.25,
+        "live_step": 0.25,
+        "static_values": [
+          1.0
+        ],
+        "unit": "bohr"
+      },
+      {
+        "default": 8.0,
+        "id": "box",
+        "kind": "number",
+        "label": "计算盒半宽 X",
+        "live_choices": null,
+        "live_max": 47.0,
+        "live_min": 4.0,
+        "live_step": 1.0,
+        "static_values": [
+          8.0,
+          32.0
+        ],
+        "unit": "bohr"
+      },
+      {
+        "default": 0.005,
+        "id": "dx",
+        "kind": "choice",
+        "label": "网格间距 Δx",
+        "live_choices": [
+          0.025,
+          0.01,
+          0.005
+        ],
+        "live_max": null,
+        "live_min": null,
+        "live_step": null,
+        "static_values": [
+          0.005
+        ],
+        "unit": "bohr"
+      }
+    ],
+    "summary": "束缚态、禁区概率与盒态；格平均与单侧逐点取样的收敛对比。",
+    "title": "有限深势阱",
+    "views": [
+      "levels",
+      "state",
+      "convergence",
+      "budget"
+    ]
+  },
+  {
+    "chapter": 16,
+    "default_view": "levels",
+    "deliberate_demos": [],
+    "frame_count": null,
+    "headline_metric_ids": {
+      "budget": [
+        "grid_estimate",
+        "box_estimate",
+        "actual_error"
+      ],
+      "convergence": [
+        "observed_order",
+        "grid_estimate",
+        "actual_error"
+      ],
+      "levels": [
+        "energy",
+        "delta_e"
+      ],
+      "state": [
+        "energy",
+        "forbidden_probability"
+      ]
+    },
+    "id": "double-well",
+    "kind": "stationary",
+    "level_count": 4,
+    "overlays": [
+      "ref",
+      "grid",
+      "turning",
+      "forbidden"
+    ],
+    "parameters": [
+      {
+        "default": 10.0,
+        "id": "depth",
+        "kind": "number",
+        "label": "阱深 V₀",
+        "live_choices": null,
+        "live_max": 30.0,
+        "live_min": 2.0,
+        "live_step": 1.0,
+        "static_values": [
+          10.0
+        ],
+        "unit": "hartree"
+      },
+      {
+        "default": 1.0,
+        "id": "sep",
+        "kind": "number",
+        "label": "间隔 b",
+        "live_choices": null,
+        "live_max": 3.0,
+        "live_min": 0.0,
+        "live_step": 0.05,
+        "static_values": [
+          0.5,
+          1.0,
+          1.5
+        ],
+        "unit": "bohr"
+      }
+    ],
+    "summary": "能级成对出现，劈裂 ΔE 随间隔 b 指数减小。",
+    "title": "双势阱",
+    "views": [
+      "levels",
+      "state",
+      "convergence",
+      "budget"
+    ]
+  },
+  {
+    "chapter": 18,
+    "default_view": "levels",
+    "deliberate_demos": [],
+    "frame_count": null,
+    "headline_metric_ids": {
+      "levels": [
+        "energy",
+        "current"
+      ],
+      "state": [
+        "energy",
+        "current"
+      ]
+    },
+    "id": "ring",
+    "kind": "stationary",
+    "level_count": 7,
+    "overlays": [
+      "ref",
+      "grid"
+    ],
+    "parameters": [
+      {
+        "default": "complex",
+        "id": "basis",
+        "kind": "choice",
+        "label": "基",
+        "live_choices": [
+          "complex",
+          "real"
+        ],
+        "live_max": null,
+        "live_min": null,
+        "live_step": null,
+        "static_values": [
+          "complex",
+          "real"
+        ],
+        "unit": null
+      }
+    ],
+    "summary": "±m 成对简并：复基按动量命名，实基按宇称命名。",
+    "title": "环（周期边界）",
+    "views": [
+      "levels",
+      "state"
+    ]
+  },
+  {
+    "chapter": 15,
+    "default_view": "density",
+    "deliberate_demos": [],
+    "frame_count": 121,
+    "headline_metric_ids": {
+      "density": [
+        "mean_x"
+      ],
+      "diagnostics": [
+        "norm_error_max",
+        "energy_drift_max",
+        "continuity_residual_max"
+      ],
+      "observable": [
+        "mean_x",
+        "mean_x_amplitude",
+        "beat_period"
+      ]
+    },
+    "id": "well-superposition",
+    "kind": "evolution",
+    "level_count": null,
+    "overlays": [
+      "re",
+      "im",
+      "ref",
+      "mean"
+    ],
+    "parameters": [
+      {
+        "default": "1-2",
+        "id": "states",
+        "kind": "choice",
+        "label": "叠加的能级",
+        "live_choices": [
+          "1",
+          "1-2",
+          "1-3"
+        ],
+        "live_max": null,
+        "live_min": null,
+        "live_step": null,
+        "static_values": [
+          "1",
+          "1-2",
+          "1-3"
+        ],
+        "unit": null
+      }
+    ],
+    "summary": "无限深势阱中两个定态的叠加：⟨x⟩ 以拍频振荡。",
+    "title": "阱中叠加态",
+    "views": [
+      "density",
+      "observable",
+      "diagnostics"
+    ]
+  },
+  {
+    "chapter": 15,
+    "default_view": "density",
+    "deliberate_demos": [
+      {
+        "combination": [
+          {
+            "id": "k",
+            "value": 2.0
+          },
+          {
+            "id": "dx",
+            "value": 0.2
+          }
+        ],
+        "note": "故意演示（第 15 章）：加上动量展宽后 k_max·Δx 超过 0.5，数值色散让波包略慢于解析解。",
+        "warning_ids": [
+          "resolution"
+        ]
+      },
+      {
+        "combination": [
+          {
+            "id": "k",
+            "value": 4.0
+          },
+          {
+            "id": "dx",
+            "value": 0.2
+          }
+        ],
+        "note": "故意演示（第 15 章）：k₀Δx = 0.8，范数与能量仍守恒到舍入误差，波包却明显落后——守恒不等于准确；波包随后触及计算盒壁。",
+        "warning_ids": [
+          "resolution",
+          "wall"
+        ]
+      },
+      {
+        "combination": [
+          {
+            "id": "k",
+            "value": 4.0
+          },
+          {
+            "id": "dx",
+            "value": 0.1
+          }
+        ],
+        "note": "故意演示（第 15 章）：k₀ = 4 的波包在 t = 12 之前到达计算盒壁，之后的画面含盒壁反射。",
+        "warning_ids": [
+          "wall"
+        ]
+      },
+      {
+        "combination": [
+          {
+            "id": "k",
+            "value": 4.0
+          },
+          {
+            "id": "dx",
+            "value": 0.05
+          }
+        ],
+        "note": "故意演示（第 15 章）：k₀ = 4 的波包在 t = 12 之前到达计算盒壁，之后的画面含盒壁反射。",
+        "warning_ids": [
+          "wall"
+        ]
+      }
+    ],
+    "frame_count": 121,
+    "headline_metric_ids": {
+      "density": [
+        "mean_x",
+        "sigma_x"
+      ],
+      "diagnostics": [
+        "norm_error_max",
+        "energy_drift_max",
+        "edge_probability_max"
+      ],
+      "observable": [
+        "mean_x",
+        "mean_x_final",
+        "group_velocity"
+      ]
+    },
+    "id": "free-packet",
+    "kind": "evolution",
+    "level_count": null,
+    "overlays": [
+      "re",
+      "im",
+      "ref",
+      "mean"
+    ],
+    "parameters": [
+      {
+        "default": 2.0,
+        "id": "k",
+        "kind": "number",
+        "label": "载波波数 k₀",
+        "live_choices": null,
+        "live_max": 6.0,
+        "live_min": -6.0,
+        "live_step": 0.5,
+        "static_values": [
+          2.0,
+          4.0
+        ],
+        "unit": "bohr^-1"
+      },
+      {
+        "default": 0.1,
+        "id": "dx",
+        "kind": "choice",
+        "label": "网格间距 Δx",
+        "live_choices": [
+          0.4,
+          0.2,
+          0.1,
+          0.05,
+          0.025
+        ],
+        "live_max": null,
+        "live_min": null,
+        "live_step": null,
+        "static_values": [
+          0.2,
+          0.1,
+          0.05
+        ],
+        "unit": "bohr"
+      }
+    ],
+    "summary": "高斯波包的平移与展宽；网格上的数值色散与计算盒壁。",
+    "title": "自由波包",
+    "views": [
+      "density",
+      "observable",
+      "diagnostics"
+    ]
+  },
+  {
+    "chapter": 18,
+    "default_view": "density",
+    "deliberate_demos": [],
+    "frame_count": 121,
+    "headline_metric_ids": {
+      "density": [
+        "mean_x"
+      ],
+      "diagnostics": [
+        "norm_error_max",
+        "energy_drift_max",
+        "continuity_residual_max"
+      ],
+      "observable": [
+        "mean_x",
+        "mean_x_final",
+        "density_error_max"
+      ]
+    },
+    "id": "ring-packet",
+    "kind": "evolution",
+    "level_count": null,
+    "overlays": [
+      "re",
+      "im",
+      "ref",
+      "mean"
+    ],
+    "parameters": [
+      {
+        "default": 2.0,
+        "id": "k",
+        "kind": "number",
+        "label": "载波波数 k₀",
+        "live_choices": null,
+        "live_max": 6.0,
+        "live_min": -6.0,
+        "live_step": 0.5,
+        "static_values": [
+          2.0,
+          4.0
+        ],
+        "unit": "bohr^-1"
+      }
+    ],
+    "summary": "周期边界上的自由波包：分裂算符在 V = 0 时精确，波包绕过接缝。",
+    "title": "环上的波包",
+    "views": [
+      "density",
+      "observable",
+      "diagnostics"
+    ]
+  },
+  {
+    "chapter": 15,
+    "default_view": "density",
+    "deliberate_demos": [
+      {
+        "combination": [
+          {
+            "id": "x0",
+            "value": 3.0
+          },
+          {
+            "id": "scheme",
+            "value": "crank-nicolson"
+          },
+          {
+            "id": "substeps",
+            "value": 1.0
+          }
+        ],
+        "note": "故意演示（第 15、18 章）：每帧 1 步时 3ΔH·Δt/2 超过 0.15，Crank–Nicolson 的相位误差让 ⟨x⟩ 明显偏离 x₀cos t，而范数与能量仍然守恒。",
+        "warning_ids": [
+          "time_step"
+        ]
+      },
+      {
+        "combination": [
+          {
+            "id": "x0",
+            "value": 3.0
+          },
+          {
+            "id": "scheme",
+            "value": "split-operator"
+          },
+          {
+            "id": "substeps",
+            "value": 1.0
+          }
+        ],
+        "note": "故意演示（第 18 章）：每帧 1 步时分裂算符的 ⟨H⟩ 相对起伏超过 1e-3——这是 O(Δt²) 的格式误差，不是漂移；每帧 10 步时缩小约 100 倍。",
+        "warning_ids": [
+          "split_energy"
+        ]
+      }
+    ],
+    "frame_count": 121,
+    "headline_metric_ids": {
+      "density": [
+        "mean_x"
+      ],
+      "diagnostics": [
+        "norm_error_max",
+        "energy_drift_max",
+        "energy_change_max"
+      ],
+      "observable": [
+        "mean_x",
+        "mean_x_max_deviation",
+        "mean_x_final"
+      ]
+    },
+    "id": "coherent-state",
+    "kind": "evolution",
+    "level_count": null,
+    "overlays": [
+      "re",
+      "im",
+      "ref",
+      "mean"
+    ],
+    "parameters": [
+      {
+        "default": 3.0,
+        "id": "x0",
+        "kind": "number",
+        "label": "初始位移 x₀",
+        "live_choices": null,
+        "live_max": 5.0,
+        "live_min": 0.0,
+        "live_step": 0.5,
+        "static_values": [
+          3.0
+        ],
+        "unit": "bohr"
+      },
+      {
+        "default": "crank-nicolson",
+        "id": "scheme",
+        "kind": "choice",
+        "label": "格式",
+        "live_choices": [
+          "crank-nicolson",
+          "split-operator"
+        ],
+        "live_max": null,
+        "live_min": null,
+        "live_step": null,
+        "static_values": [
+          "crank-nicolson",
+          "split-operator"
+        ],
+        "unit": null
+      },
+      {
+        "default": 10.0,
+        "id": "substeps",
+        "kind": "choice",
+        "label": "每帧步数",
+        "live_choices": [
+          1.0,
+          2.0,
+          5.0,
+          10.0,
+          20.0
+        ],
+        "live_max": null,
+        "live_min": null,
+        "live_step": null,
+        "static_values": [
+          1.0,
+          10.0
+        ],
+        "unit": null
+      }
+    ],
+    "summary": "平移的谐振子基态整体摆动：Crank–Nicolson 与分裂算符的时间步误差。",
+    "title": "相干态",
+    "views": [
+      "density",
+      "observable",
+      "diagnostics"
+    ]
+  },
+  {
+    "chapter": 17,
+    "default_view": "density",
+    "deliberate_demos": [],
+    "frame_count": 121,
+    "headline_metric_ids": {
+      "density": [
+        "p_right",
+        "p_left"
+      ],
+      "diagnostics": [
+        "norm_error_max",
+        "continuity_residual_max",
+        "flux_identity"
+      ],
+      "observable": [
+        "p_right_final",
+        "transmission_mean",
+        "transmission_plane_wave"
+      ]
+    },
+    "id": "barrier",
+    "kind": "evolution",
+    "level_count": null,
+    "overlays": [
+      "re",
+      "im",
+      "mean"
+    ],
+    "parameters": [
+      {
+        "default": 1.0,
+        "id": "height",
+        "kind": "number",
+        "label": "势垒高 V₀",
+        "live_choices": null,
+        "live_max": 3.0,
+        "live_min": 0.0,
+        "live_step": 0.25,
+        "static_values": [
+          1.0
+        ],
+        "unit": "hartree"
+      },
+      {
+        "default": 0.5,
+        "id": "energy",
+        "kind": "number",
+        "label": "载波能量 ε₀",
+        "live_choices": null,
+        "live_max": 4.0,
+        "live_min": 0.25,
+        "live_step": 0.25,
+        "static_values": [
+          0.5,
+          1.0,
+          2.0
+        ],
+        "unit": "hartree"
+      },
+      {
+        "default": 1.0,
+        "id": "width",
+        "kind": "number",
+        "label": "势垒宽 w",
+        "live_choices": null,
+        "live_max": 5.0,
+        "live_min": 0.1,
+        "live_step": 0.1,
+        "static_values": [
+          0.5,
+          1.0,
+          2.0
+        ],
+        "unit": "bohr"
+      }
+    ],
+    "summary": "透射概率是动量平均：末态右侧概率与通量积分两种独立测量。",
+    "title": "方势垒散射",
+    "views": [
+      "density",
+      "observable",
+      "diagnostics"
+    ]
+  },
+  {
+    "chapter": 16,
+    "default_view": "density",
+    "deliberate_demos": [],
+    "frame_count": 121,
+    "headline_metric_ids": {
+      "density": [
+        "p_right",
+        "p_left"
+      ],
+      "diagnostics": [
+        "norm_error_max",
+        "energy_drift_max",
+        "continuity_residual_max"
+      ],
+      "observable": [
+        "p_right",
+        "tunnelling_period",
+        "p_right_final"
+      ]
+    },
+    "id": "double-well-tunnelling",
+    "kind": "evolution",
+    "level_count": null,
+    "overlays": [
+      "re",
+      "im",
+      "mean"
+    ],
+    "parameters": [
+      {
+        "default": 1.0,
+        "id": "sep",
+        "kind": "number",
+        "label": "间隔 b",
+        "live_choices": null,
+        "live_max": 2.0,
+        "live_min": 0.0,
+        "live_step": 0.05,
+        "static_values": [
+          0.5,
+          1.0,
+          1.5
+        ],
+        "unit": "bohr"
+      }
+    ],
+    "summary": "从左阱出发的态：隧穿就是两个定态的拍频。",
+    "title": "双势阱隧穿",
+    "views": [
+      "density",
+      "observable",
+      "diagnostics"
+    ]
+  }
+]

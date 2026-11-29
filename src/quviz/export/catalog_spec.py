@@ -1,4 +1,4 @@
-"""The v1 static catalogue specification: what the GitHub Pages site precomputes.
+"""The static catalogue specification: what the GitHub Pages site precomputes.
 
 The specification is data, not a request list. It names the states, the
 representations and the UI-default tunables; the browser's own request
@@ -13,19 +13,26 @@ client clamps them per state exactly as the live UI does (isosurface and slice
 floors, catalogue seed ceilings). ``frames = "playback-lattice"`` exports every
 oscillating preset on the live player's own 0.2 a.u. frame lattice and a
 degenerate preset only at ``t = 0``.
+
+Format 2 adds ``one_d``: the experiments selected for static export. Each
+selection represents the cartesian product of its parameter ``static_values``
+in ``GET /api/one-d/catalog``. A reader of format 2 must
+refuse a format 1 file, which has no ``one_d`` section.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Final, Literal
 
 from quviz.conventions import BasisKind, PrincipalPlane, RepresentationKind, SliceObservable
+from quviz.lab1d.catalog import EXPERIMENTS
 
 #: ``format`` of ``spec.json``; bump it when a reader must reject older files.
-SPEC_FORMAT: Final = "quviz-static-spec/1"
+SPEC_FORMAT: Final = "quviz-static-spec/2"
 #: The only frame policy v1 knows: the live player's own time lattice.
 PLAYBACK_LATTICE: Final = "playback-lattice"
 
@@ -38,6 +45,9 @@ _MINIMUM_RESOLUTION: Final = 49
 _MAXIMUM_RESOLUTION: Final = 513
 _MINIMUM_PROBABILITY_MASS: Final = 0.50
 _MAXIMUM_PROBABILITY_MASS: Final = 0.99
+_EXPERIMENT_ID: Final = re.compile(r"[a-z][a-z-]*")
+#: Every one-dimensional experiment, in catalogue order (contracts file, "Static export").
+DEFAULT_ONE_D_EXPERIMENTS: Final = tuple(entry.id for entry in EXPERIMENTS)
 
 
 def _require_distinct(name: str, values: tuple[object, ...]) -> None:
@@ -190,11 +200,36 @@ class SuperpositionCatalogSpec:
 
 
 @dataclass(frozen=True, slots=True)
+class OneDCatalogSpec:
+    """The one-dimensional experiments selected for static export."""
+
+    experiments: tuple[str, ...] = DEFAULT_ONE_D_EXPERIMENTS
+
+    def __post_init__(self) -> None:
+        _require_distinct("one_d.experiments", self.experiments)
+        malformed = [
+            value
+            for value in self.experiments
+            if not isinstance(value, str) or _EXPERIMENT_ID.fullmatch(value) is None
+        ]
+        if malformed:
+            raise ValueError(
+                f"one_d.experiments must be lowercase experiment ids, got {malformed!r}"
+            )
+
+    def to_json(self) -> dict[str, Any]:
+        """The ``one_d`` object of ``spec.json``."""
+
+        return {"experiments": list(self.experiments)}
+
+
+@dataclass(frozen=True, slots=True)
 class StaticCatalogSpec:
     """What the static site precomputes; serialised as ``spec.json``."""
 
     eigenstates: EigenstateCatalogSpec
     superpositions: SuperpositionCatalogSpec
+    one_d: OneDCatalogSpec = OneDCatalogSpec()
 
     def to_json(self) -> dict[str, Any]:
         """The whole ``spec.json`` object, ``format`` first."""
@@ -203,6 +238,7 @@ class StaticCatalogSpec:
             "format": SPEC_FORMAT,
             "eigenstates": self.eigenstates.to_json(),
             "superpositions": self.superpositions.to_json(),
+            "one_d": self.one_d.to_json(),
         }
 
 
@@ -219,7 +255,7 @@ _SLICE_OBSERVABLES: Final = (
     SliceObservable.PHASE,
 )
 
-#: The v1 catalogue (contracts file, "A -> B/E").
+#: The default catalogue, including the one-dimensional experiments in catalogue order.
 DEFAULT_SPEC: Final = StaticCatalogSpec(
     eigenstates=EigenstateCatalogSpec(
         n_max=4,
@@ -253,4 +289,5 @@ DEFAULT_SPEC: Final = StaticCatalogSpec(
         observables=_SLICE_OBSERVABLES,
         frames=PLAYBACK_LATTICE,
     ),
+    one_d=OneDCatalogSpec(),
 )

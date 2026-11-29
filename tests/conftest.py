@@ -31,6 +31,8 @@ test cannot disarm the policy by setting the variable mid-run.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable, Mapping
+from typing import Any
 
 import pytest
 
@@ -89,3 +91,28 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
     harmless = {pytest.ExitCode.OK, pytest.ExitCode.NO_TESTS_COLLECTED}
     if _skipped and not _allow_skips and session.exitstatus in harmless:
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+@pytest.fixture(scope="session")
+def one_d_payload() -> Callable[[str, Mapping[str, float | str]], Any]:
+    """Build each one-dimensional payload at most once per test session.
+
+    Builder, route and fixture tests share the same models. Treat them as
+    read-only. Keep imports local because the skip-policy tests copy this
+    file into temporary projects without QuViz.
+    """
+
+    from quviz.lab1d import builders
+    from quviz.lab1d.catalog import experiment
+
+    cache: dict[tuple[str, tuple[tuple[str, float | str], ...]], Any] = {}
+
+    def payload(experiment_id: str, values: Mapping[str, float | str]) -> Any:
+        key = (experiment_id, tuple(sorted(values.items())))
+        if key not in cache:
+            stationary = experiment(experiment_id).kind == "stationary"
+            builder = builders.build_stationary if stationary else builders.build_evolution
+            cache[key] = builder(experiment_id, dict(values))
+        return cache[key]
+
+    return payload

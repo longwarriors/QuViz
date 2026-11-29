@@ -80,6 +80,7 @@ const SLICE_TESTS = Object.freeze([
   '1s + 2p_z at t=8.4: half a Bohr period later, the lobe has swung over',
   'the comparison can see a transposed slice: the apparatus is not vacuous',
   'the comparison rejects a two-percent plane-extent error beyond the AA fringe',
+  'the 1D stage draws the infinite-well levels from the committed fixture',
 ])
 
 const WEBGL_TESTS = Object.freeze([
@@ -175,6 +176,15 @@ const REQUIRED_VISUAL_SOURCE_ASSERTIONS = Object.freeze({
         'geometryRejectionOptions',
       ),
       label: 'the geometry negated screenshot control',
+    },
+    {
+      key: screenshotKey(
+        SLICE_TESTS[7],
+        false,
+        'lab1d-infinite-well-levels.png',
+        'screenshotOptions',
+      ),
+      label: 'the 1D stage positive screenshot',
     },
   ]),
   [WEBGL_SPEC]: Object.freeze([

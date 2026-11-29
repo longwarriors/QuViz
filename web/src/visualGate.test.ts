@@ -207,6 +207,12 @@ const SLICE_SOURCE_MUTATIONS = [
     'notAuditedOptions()',
     'the geometry negated screenshot control',
   ],
+  [
+    REQUIRED_VISUAL_TESTS[SLICE_SPEC]![7]!,
+    'screenshotOptions()',
+    'notAuditedOptions()',
+    'the 1D stage positive screenshot',
+  ],
 ] as const
 
 const WEBGL_SOURCE_MUTATIONS = [

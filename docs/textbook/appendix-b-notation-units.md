@@ -49,9 +49,30 @@ $$
 | $E_n$ | 能级 $-Z^2/(2a_\mu n^2)$ | Ha |
 | $\mathbf j$ | 概率流密度 $(\hbar/\mu)\operatorname{Im}(\psi^*\nabla\psi)$ | a.u.，即 $\mathrm{bohr}^{-2}\,E_h/\hbar$ |
 | $\mathbf v$ | 流速 $\mathbf j/\rho$ | a.u.，即 $a_0E_h/\hbar$ |
-| $\omega$ | 两项叠加的角频率，等于两项能量之差除以 $\hbar$ | $E_h/\hbar$ |
-| $T$ | 振荡周期 $2\pi/\omega$ | $\hbar/E_h$ |
+| $\omega$ | 有符号能量差 $(E_2-E_1)/\hbar$；拍的角频率为 $\lvert\omega\rvert$ | $E_h/\hbar$ |
+| $T$ | 两项能量不同时的振荡周期 $2\pi/\lvert\omega\rvert$；能量相同时没有拍振 | $\hbar/E_h$ |
 | $c_k$ | 叠加系数，是复数；$\Psi$ 归一化、各项又正交归一时 $\sum_k\lvert c_k\rvert^2=1$ | 无量纲 |
+
+## 一维符号 {#one-dimension}
+
+第二部分同样使用电子的原子单位 $\hbar=m_e=1$。一维波函数的单位是 $\mathrm{bohr}^{-1/2}$，所以 $\lvert\psi\rvert^2$ 是
+单位长度上的概率密度，沿某段区间积分便得到该段的概率。对相似的势，若把所有长度放大 $L$ 倍，并将势能和能量都缩为原来的 $1/L^2$，相应的时间尺度就放大 $L^2$ 倍。
+
+| 符号 | 含义 | 单位 |
+|---|---|---|
+| $\psi(x)$ | 一维波函数 | $\mathrm{bohr}^{-1/2}$ |
+| $\rho=\lvert\psi\rvert^2$ | 一维概率密度：单位长度内找到粒子的概率 | $\mathrm{bohr}^{-1}$ |
+| $j$ | 一维概率流 $\operatorname{Im}(\psi^*\partial_x\psi)$：单位时间流过一点的概率 | $(\hbar/E_h)^{-1}$ |
+| $\Delta x$、$N$ | 网格间距与求解节点数（Dirichlet 网格只计内点） | bohr、无量纲 |
+| $E_k$ | Dirichlet 问题的第 $k$ 个能级，$k$ 从 0 起，等于该本征函数在两端点之间的变号次数；环的简并伙伴按目录顺序列出 | Ha |
+| $V_0$ | 势阱深度或势垒高度 | Ha |
+| $k_0$、$\varepsilon_0=k_0^2/2$ | 波包的载波波数与载波能量 | $\mathrm{bohr}^{-1}$、Ha |
+| $\sigma_0$、$\sigma_k=1/(2\sigma_0)$ | 初始最小不确定度高斯波包在位置与波数上的标准差 | bohr、$\mathrm{bohr}^{-1}$ |
+| $\mathcal T(E)$、$\bar{\mathcal T}$ | 平面波透射率，以及它按波包动量分布的平均 | 无量纲 |
+| $P_R$ | 右侧概率：势垒右侧，或两阱中线右侧 | 无量纲 |
+| $\Phi(t)$ | 流过切割点的累积概率通量 | 无量纲 |
+| $\Delta t$、$t_{\mathrm{end}}$ | 时间步长与一次运行的时长 | $\hbar/E_h$ |
+| $E_{\mathrm{ref}}$ | 推进前扣掉的能量零点，取初态对该格式离散哈密顿量的 $\langle H\rangle$ | Ha |
 
 ## 表示法与场 {#representations}
 
@@ -67,11 +88,11 @@ $$
 | $\lvert\psi\rvert^2$ | `probability_density` | 概率密度 |
 | $\operatorname{Re}\psi$ | `wavefunction_real` | 波函数的实部 |
 | $\operatorname{Im}\psi$ | `wavefunction_imag` | 波函数的虚部 |
-| $\arg\psi$ | `phase` | 波函数的相位；振幅太小、相位无法定义的地方显示为透明 |
+| $\arg\psi$ | `phase` | 波函数的相位；振幅为零时相位没有定义；切片把振幅低于数值阈值的区域显示为透明 |
 
 ## 深链接语法 {#deep-links}
 
-实验室地址中 `#` 之后的部分叫深链接。它由若干 `key=value` 对组成，用 `&` 连接；实验室按
+实验室地址中 `#` 之后的部分叫深链接。它由若干 `key=value` 对组成，用 `&` 连接；氢原子工作台按
 `embed, mode, n, l, m, z, basis, preset, t, rep, plane, obs` 的顺序写出这些键。本书的交互图在最前面加上 `embed=1`，
 让实验室以嵌入模式运行。实验室会忽略不认识的键和不合法的值。新打开的页面里，没有写出的部分取实验室的默认值，
 但默认值与写出的键不相容时改用相容的取值（例如叠加态不画电子云）；
@@ -93,7 +114,7 @@ $$
 | `obs` | 切片上画的场 | probability_density、wavefunction_real、wavefunction_imag、phase |
 
 `n`、`l`、`m`、`basis` 描述本征态，`preset` 与 `t` 描述叠加态，`plane` 与 `obs` 只对平面切片起作用。
-不写 `t` 就是 $t=0$。例如 $1s+2p_z$ 的播放器有 28 帧，依次是 0、0.6、1.2、…、16.2；两个能量简并的预设
+新打开叠加态链接或重新选取预设时，省略 `t` 会从 $t=0$ 开始。例如 $1s+2p_z$ 的播放器有 28 帧，依次是 0、0.6、1.2、…、16.2；两个能量简并的预设
 （2s-2pz 与 2pplus-2pminus）密度不随时间变化，只有 $t=0$ 一帧。
 
 两个例子：
@@ -102,7 +123,17 @@ $$
 - `#mode=superposition&preset=1s-2pz&t=8.4&rep=slice&plane=xz&obs=probability_density`：$1s+2p_z$ 叠加态在
   $t=8.4\,\hbar/E_h$ 时 $xz$ 平面上的概率密度切片（图 B.1）。
 
-本地实时版还接受 `z`（核电荷数），以及经过验证的范围内超出教材目录的其他取值，例如更大的 $n$。
+一维工作台用 `mode=lab1d` 标识，实验室按
+`embed, mode, exp, <各参数按目录顺序>, level, frame, view, ov` 的顺序写出这些键：`exp` 是实验，随后是这个实验的
+全部参数，顺序由实验目录规定，而且总是全部写出；定态写 `level`（从 0 起按能量排序，环上按目录规定的固定顺序），演化
+实验暂停时写 `frame`（1 到 120，第 0 帧不写）；`view` 是视图；`ov` 按实验目录的顺序写出各叠加层，用逗号连接，每层只写一次。没有叠加层时省略这个键。
+实验室写回地址栏时把逗号编码成 `%2C`，两种写法等价。例如：
+
+- `#mode=lab1d&exp=barrier&height=1&energy=0.5&width=1&frame=120&view=density&ov=mean`：高 1 Ha、宽 1 bohr 的势垒，
+  载波能量 0.5 Ha 的波包在最后一帧的概率密度（图 17.1）。
+
+本地实时版还接受 `z`（核电荷数），以及经过验证的范围内超出教材目录的其他取值，例如更大的 $n$；一维实验的参数
+可在实时格点上选择，具体组合还需通过求解时的数值检查。
 
 <figure class="quviz-figure" data-lab="mode=superposition&preset=1s-2pz&t=8.4&rep=slice&plane=xz&obs=probability_density" markdown>
 **图 B.1** 上面第二个示例深链接所描述的状态：$1s+2p_z$ 叠加态在 $t=8.4\,\hbar/E_h$（约半个周期，$T=16\pi/3\approx16.755\,\hbar/E_h$）时 $xz$ 平面上的概率密度切片，$\langle z\rangle\approx-0.745\,a_0$。点“在实验室中打开”，可以在新标签页里从这一帧继续播放或切换表示法。
