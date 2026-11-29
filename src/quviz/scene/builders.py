@@ -9,6 +9,7 @@ from math import pi
 from typing import Literal
 
 import numpy as np
+from scipy.special import roots_legendre
 from skimage.measure import marching_cubes
 
 from quviz.conventions import (
@@ -58,6 +59,7 @@ from quviz.scene.models import (
     SuperpositionMetadata,
     SuperpositionTermSpec,
 )
+from quviz.scene.nodal import separating_phase
 from quviz.scene.streamlines import (
     hydrogenic_flow_velocity,
     integrate_streamlines,
@@ -497,6 +499,32 @@ def _density_threshold_for_mass(
     return level, captured, total
 
 
+@lru_cache(maxsize=2)
+def _spherical_quadrature(axisymmetric: bool) -> tuple[np.ndarray, ...]:
+    """Nodes and volume weights on the unit ball, with the azimuth integrated if constant."""
+    r, wr = roots_legendre(512 if axisymmetric else 256)
+    r = (1.0 + r) / 2.0
+    mu, wmu = roots_legendre(192 if axisymmetric else 64)
+    azimuths = 1 if axisymmetric else 48
+    theta = np.repeat(np.arccos(mu), azimuths)
+    phi = np.tile(np.arange(azimuths) * (2 * pi / azimuths), mu.size)
+    weights = (r**2 * wr / 2)[:, None] * np.repeat(wmu * (2 * pi / azimuths), azimuths)
+    return r[:, None], theta, phi, weights
+
+
+def _spherical_mass_level(
+    state: SuperpositionState, time: float, extent: float, probability_mass: float
+) -> tuple[float, float]:
+    # The Cartesian mesh spacing is set by the widest orbital. Its Simpson
+    # integral can miss much of a compact 1s cusp even when the surface fits.
+    # Separable spherical sampling resolves the cusp without another cubic pass.
+    axisymmetric = all(term.m == 0 for term in state.terms)
+    r, theta, phi, weights = _spherical_quadrature(axisymmetric)
+    density = probability_density(state.evaluate(extent * r, theta, phi, time=time))
+    level, captured, _ = _density_threshold_for_mass(density, extent**3 * weights, probability_mass)
+    return level, captured
+
+
 @dataclass(frozen=True, slots=True)
 class _MeshResult:
     vertices: np.ndarray
@@ -658,35 +686,12 @@ def _general_meshes_have_stable_topology(coarse: _MeshResult, fine: _MeshResult)
     )
 
 
-def _build_density_mesh(
-    evaluate: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray],
-    *,
-    extent: float,
-    resolution: int,
-    probability_mass: float,
-) -> _MeshResult:
-    """Marching-cubes core shared by every density isosurface.
-
-    Takes a wavefunction evaluator rather than quantum numbers so a single
-    eigenstate and a time-dependent superposition produce geometry through the
-    same code path, including the winding fix and the mass accounting.
-    """
-
-    axis = np.linspace(-extent, extent, resolution, dtype=np.float64)
-    spacing = float(axis[1] - axis[0])
-    x, y, z_coord = np.meshgrid(axis, axis, axis, indexing="ij")
-    radius, theta, phi = cartesian_to_spherical(x, y, z_coord)
-    density = probability_density(evaluate(radius, theta, phi))
-    integration_weights = _simpson_weights_3d(resolution, spacing)
-    level, captured, integrated_mass = _density_threshold_for_mass(
-        density, integration_weights, probability_mass
-    )
-    if not float(np.min(density)) < level < float(np.max(density)):
-        raise ScientificComputationError("computed isosurface level is outside the density range")
-
+def _contour_surface(
+    field: np.ndarray, level: float, spacing: float
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     try:
         vertices, faces, normals, _ = marching_cubes(  # type: ignore[no-untyped-call]
-            density.astype(np.float32),
+            field.astype(np.float32),
             level=level,
             spacing=(spacing, spacing, spacing),
             allow_degenerate=False,
@@ -701,7 +706,6 @@ def _build_density_mesh(
         raise ScientificComputationError(
             f"isosurface extraction failed at the computed density level: {exc}"
         ) from exc
-    vertices += np.asarray([axis[0], axis[0], axis[0]], dtype=np.float32)
     face_normals = np.cross(
         vertices[faces[:, 1]] - vertices[faces[:, 0]],
         vertices[faces[:, 2]] - vertices[faces[:, 0]],
@@ -709,6 +713,79 @@ def _build_density_mesh(
     mean_vertex_normals = np.mean(normals[faces], axis=1)
     if float(np.mean(np.einsum("ij,ij->i", face_normals, mean_vertex_normals))) < 0.0:
         faces = faces[:, [0, 2, 1]]
+    return vertices, faces, normals
+
+
+def _signed_surface(
+    aligned: np.ndarray, level: float, spacing: float
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    root = np.sqrt(level)
+    boundary = np.abs(aligned) - root
+    # The certificate guarantees |v| < root on u=0. The extension is
+    # continuous there and strictly negative throughout the opposite half,
+    # even where |v| alone becomes large away from the separating surface.
+    extension = np.minimum(np.abs(aligned.imag) - root, 0.0)
+    vertices, faces, normals = [], [], []
+    offset = 0
+    for u in (aligned.real, -aligned.real):
+        field = np.where(u >= 0.0, boundary, u + extension)
+        if field.max() <= 0.0:  # a weak lobe can lie entirely below the level
+            continue
+        verts, tris, norms = _contour_surface(field, 0.0, spacing)
+        vertices.append(verts)
+        faces.append(tris + offset)
+        normals.append(norms)
+        offset += len(verts)
+    return np.concatenate(vertices), np.concatenate(faces), np.concatenate(normals)
+
+
+def _build_density_mesh(
+    evaluate: Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray],
+    *,
+    extent: float,
+    resolution: int,
+    probability_mass: float,
+    spherical_level: tuple[float, float] | None = None,
+    rotation: complex | None = None,
+    grid_psi: np.ndarray | None = None,
+) -> _MeshResult:
+    """Build on the requested Cartesian mesh and measure its finite-grid integral."""
+    axis = np.linspace(-extent, extent, resolution, dtype=np.float64)
+    spacing = float(axis[1] - axis[0])
+    if grid_psi is None:
+        spherical = cartesian_to_spherical(*np.meshgrid(axis, axis, axis, indexing="ij"))
+        grid_psi = evaluate(*spherical)
+    density = probability_density(grid_psi)
+    integration_weights = _simpson_weights_3d(resolution, spacing)
+    if spherical_level is None:
+        level, captured, integrated_mass = _density_threshold_for_mass(
+            density, integration_weights, probability_mass
+        )
+    else:
+        level, captured = spherical_level
+        integrated_mass = float(np.sum(density * integration_weights))
+    if not float(np.min(density)) < level < float(np.max(density)):
+        raise ScientificComputationError("computed isosurface level is outside the density range")
+
+    if rotation is None:
+        vertices, faces, normals = _contour_surface(density, level, spacing)
+    else:
+        vertices, faces, normals = _signed_surface(grid_psi * rotation, level, spacing)
+    vertices += np.float32(axis[0])
+    if spherical_level is not None:
+        # Grid gradients can point into a neighbouring lobe at a narrow
+        # neck. Differentiate the physical density at the returned vertices.
+        points = vertices.astype(np.float64)
+        step = 1e-4 * spacing
+        gradient = np.empty_like(points)
+        for dim, shift in enumerate(step * np.eye(3)):
+            plus = cartesian_to_spherical(*(points + shift).T)
+            minus = cartesian_to_spherical(*(points - shift).T)
+            gradient[:, dim] = probability_density(evaluate(*plus)) - probability_density(
+                evaluate(*minus)
+            )
+        lengths = np.linalg.norm(gradient, axis=1, keepdims=True)
+        normals = np.divide(-gradient, lengths, out=normals.astype(np.float64), where=lengths > 0)
     vertex_r, vertex_theta, vertex_phi = cartesian_to_spherical(
         vertices[:, 0], vertices[:, 1], vertices[:, 2]
     )
@@ -1279,10 +1356,11 @@ class SuperpositionIsosurfaceWorkEstimate:
 
     ``resolutions`` contains one entry for every full cubic-grid pass covered
     by the request budget; each pass evaluates all ``active_terms`` once.
-    Repeated entries are intentional: every completed payload runs the finite-
-    grid mass diagnostic once more at its final mesh resolution.  A single
-    excited-s state can also rebuild its mesh after the selected density level
-    tightens the radial oracle, so that possible pass is bounded separately.
+    Ordinary two-term zonal mixtures share one cold grid evaluation between
+    the mesh and its mass diagnostic, and reuse the orbitals across frames.
+    Other states evaluate the diagnostic separately at the final resolution.
+    A single excited-s state can also rebuild its mesh after the selected
+    density level tightens the radial oracle, so that pass is bounded separately.
 
     ``general_topology_resolutions`` is the actual finest-two mesh schedule for
     a multi-term state containing an excited-s component.  Keeping it separate
@@ -1290,9 +1368,9 @@ class SuperpositionIsosurfaceWorkEstimate:
     general topology-convergence gate is required, and prevents unused coarse
     probes from being built or charged to the request.
 
-    This is not an exact total-compute estimate.  In particular, the number of
-    marching-cubes vertices whose wavefunction phase is evaluated depends on
-    the generated surface rather than only on the request parameters.
+    The separate spherical mass quadrature uses factored angular and radial
+    samples. Phase and normal evaluations depend on the resulting vertices.
+    Neither evaluates orbital functions on another full Cartesian grid.
     """
 
     active_terms: int
@@ -1307,6 +1385,28 @@ class SuperpositionIsosurfaceWorkEstimate:
     @property
     def requires_general_topology_convergence(self) -> bool:
         return bool(self.general_topology_resolutions)
+
+
+def _is_zonal_pair(state: SuperpositionState) -> bool:
+    return len(state.terms) == 2 and all(term.m == 0 for term in state.terms)
+
+
+@lru_cache(maxsize=1)
+def _zonal_render_orbitals(
+    state: SuperpositionState, extent: float, resolution: int
+) -> tuple[np.ndarray, ...]:
+    """Keep at most two real orbital cubes for repeated playback frames (8.2 MiB at 81)."""
+    axis = np.linspace(-extent, extent, resolution, dtype=np.float64)
+    spherical = cartesian_to_spherical(*np.meshgrid(axis, axis, axis, indexing="ij"))
+    orbitals = []
+    for term in state.terms:
+        # For m=0 both bases give exactly the same real spherical harmonic.
+        orbital = hydrogenic_wavefunction(
+            term.n, term.l, 0, *spherical, z=state.z, a_mu=state.a_mu, basis=BasisKind.REAL
+        )
+        orbital.setflags(write=False)
+        orbitals.append(orbital)
+    return tuple(orbitals)
 
 
 def estimate_superposition_isosurface_workload(
@@ -1331,7 +1431,7 @@ def estimate_superposition_isosurface_workload(
     if not excited_s_terms:
         return SuperpositionIsosurfaceWorkEstimate(
             active_terms=len(state.terms),
-            resolutions=(resolution, resolution),
+            resolutions=(resolution,) if _is_zonal_pair(state) else (resolution, resolution),
             general_topology_resolutions=(),
             uses_adaptive_isosurface_budget=False,
         )
@@ -1461,6 +1561,8 @@ def build_superposition_isosurface(
         return state.evaluate(r, th, ph, time=time)
 
     topology_convergence_note: str | None = None
+    integration_rule = "tensor_product_simpson"
+    orbitals = None
     mesh: _MeshResult | None = None
     effective_resolution = resolution
     if len(state.terms) == 1:
@@ -1483,6 +1585,20 @@ def build_superposition_isosurface(
             probability_mass=probability_mass,
         )
         mesh_resolutions = work_estimate.general_topology_resolutions or (resolution,)
+        spherical_level = None
+        rotation = None
+        grid_psi = None
+        if not work_estimate.requires_general_topology_convergence:
+            spherical_level = _spherical_mass_level(state, time, extent, probability_mass)
+            rotation = separating_phase(state, time, spherical_level[0])
+            integration_rule = "spherical_gauss_legendre_level_cartesian_simpson_integral"
+            if _is_zonal_pair(state):
+                orbitals = _zonal_render_orbitals(state, extent, resolution)
+                a, b = (
+                    term.coefficient * np.exp(-1j * energy * time)
+                    for term, energy in zip(state.terms, state.energies, strict=True)
+                )
+                grid_psi = a * orbitals[0] + b * orbitals[1]
         scheduled_meshes: list[tuple[int, _MeshResult]] = []
         for candidate_resolution in mesh_resolutions:
             candidate_mesh = _build_density_mesh(
@@ -1490,6 +1606,9 @@ def build_superposition_isosurface(
                 extent=extent,
                 resolution=candidate_resolution,
                 probability_mass=probability_mass,
+                spherical_level=spherical_level,
+                rotation=rotation,
+                grid_psi=grid_psi,
             )
             scheduled_meshes.append((candidate_resolution, candidate_mesh))
 
@@ -1520,6 +1639,7 @@ def build_superposition_isosurface(
         extent=extent,
         resolution=effective_resolution,
         integrated_mass=mesh.integrated_mass,
+        orbitals=orbitals,
     )
     warnings: list[str] = []
     if topology_convergence_note is not None:
@@ -1572,6 +1692,7 @@ def build_superposition_isosurface(
         requested_probability_mass=probability_mass,
         captured_probability_mass=mesh.captured,
         finite_grid_density_integral=mesh.integrated_mass,
+        integration_rule=integration_rule,
         grid_resolution=effective_resolution,
         grid_spacing_bohr=mesh.spacing,
         extent_bohr=extent,

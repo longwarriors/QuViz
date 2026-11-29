@@ -135,6 +135,7 @@ def finite_grid_mass_diagnostic(
     resolution: int,
     integrated_mass: float,
     reporting_tolerance: float = 0.002,
+    orbitals: tuple[np.ndarray, ...] | None = None,
 ) -> FiniteGridMassDiagnostic:
     """Measure phase-sensitive grid aliasing and bound the physical box error.
 
@@ -145,6 +146,8 @@ def finite_grid_mass_diagnostic(
     ``aliasing_variation_lower_bound`` proves that at least one Fourier mode of
     the grid error varies by the reported amount.  This separates numerical
     aliasing from genuine probability flux through the finite-box boundary.
+    A renderer that already sampled the orbital basis on this cube can supply
+    those arrays in state-term order to compute exactly the same Gram matrix.
     """
 
     if resolution < 3 or resolution % 2 == 0:
@@ -158,25 +161,26 @@ def finite_grid_mass_diagnostic(
 
     axis = np.linspace(-extent, extent, resolution, dtype=np.float64)
     spacing = float(axis[1] - axis[0])
-    x, y, z_coord = np.meshgrid(axis, axis, axis, indexing="ij")
-    spherical = cartesian_to_spherical(x, y, z_coord)
     weights = _simpson_weights_3d(resolution, spacing)
-
-    components = [
-        np.asarray(
-            hydrogenic_wavefunction(
-                term.n,
-                term.l,
-                term.m,
-                *spherical,
-                z=state.z,
-                a_mu=state.a_mu,
-                basis=state.basis,
-            ),
-            dtype=np.complex128,
+    if orbitals is None:
+        spherical = cartesian_to_spherical(*np.meshgrid(axis, axis, axis, indexing="ij"))
+        orbitals = tuple(
+            np.asarray(
+                hydrogenic_wavefunction(
+                    term.n,
+                    term.l,
+                    term.m,
+                    *spherical,
+                    z=state.z,
+                    a_mu=state.a_mu,
+                    basis=state.basis,
+                ),
+                dtype=np.complex128,
+            )
+            for term in state.terms
         )
-        for term in state.terms
-    ]
+    elif len(orbitals) != len(state.terms) or any(v.shape != weights.shape for v in orbitals):
+        raise ValueError("orbitals must provide one render cube per state term")
 
     grid_modes: dict[Fraction, complex] = {}
     box_mode_bounds: dict[Fraction, float] = {}
@@ -195,7 +199,7 @@ def finite_grid_mass_diagnostic(
                 lower, higher = first, second
             else:
                 lower, higher = second, first
-            overlap = complex(np.sum(np.conj(components[lower]) * components[higher] * weights))
+            overlap = complex(np.sum(np.conj(orbitals[lower]) * orbitals[higher] * weights))
             coefficient = np.conj(state.terms[lower].coefficient) * state.terms[higher].coefficient
             grid_modes[gap_key] = grid_modes.get(gap_key, 0.0j) + coefficient * overlap
 
