@@ -116,24 +116,26 @@ function sliceKey(status: SceneStatus): LegendKey {
  * can be collapsed to just its title, and never removes the explanatory
  * sentences from the DOM -- collapsing hides them, it does not discard them.
  */
-function LegendFrame({
+export function LegendFrame({
   title,
   emptyFlow,
   visual,
   defaultExpanded,
+  className,
   children,
 }: {
   title: string
   emptyFlow?: string
   visual?: ReactNode
   defaultExpanded: boolean
+  className?: string
   children: ReactNode
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded)
   const detailsId = useId()
   return (
     <div
-      className="legend qv-glass"
+      className={className ? `legend qv-glass ${className}` : 'legend qv-glass'}
       data-chrome=""
       data-empty-flow={emptyFlow}
       data-expanded={expanded ? 'true' : 'false'}

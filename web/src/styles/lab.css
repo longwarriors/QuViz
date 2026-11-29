@@ -98,3 +98,32 @@
 .qv-time-pill[data-compact="true"] .qv-lab1d-readout { flex: 0 0 auto; white-space: nowrap; }
 
 [data-lab1d-controls] [data-overlay][aria-disabled="true"] { opacity: .65; cursor: not-allowed; }
+
+/* ---- 1D lab: legend pill (the shared .legend frame, capped at 194px, then it scrolls) ---- */
+.qv-lab1d-legend { max-height: 194px; overflow-y: auto; }
+.qv-lab1d-legend-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--qv-text-2); font-size: 12px; }
+.qv-lab1d-legend-list li { display: flex; align-items: center; gap: 8px; }
+.qv-lab1d-swatch { flex: 0 0 auto; overflow: visible; }
+.qv-lab1d-swatch line { stroke-width: 2; }
+.qv-lab1d-swatch-num line { stroke: var(--qv-accent); }
+.qv-lab1d-swatch-ref line { stroke: var(--qv-text-2); stroke-dasharray: 6 4; }
+.qv-lab1d-swatch-box-state line { stroke: var(--qv-text-2); stroke-dasharray: 1 3; }
+.qv-lab1d-swatch-energy line { stroke: var(--qv-ok); stroke-dasharray: 8 3 2 3; }
+.qv-lab1d-swatch-potential line { stroke: var(--qv-text-2); }
+.qv-lab1d-swatch-threshold line { stroke: var(--qv-warn); }
+.qv-lab1d-swatch-cursor line { stroke: rgba(255,255,255,.4); }
+.qv-lab1d-swatch-turning line { stroke: var(--qv-text-3); stroke-dasharray: 1 3; }
+.qv-lab1d-swatch-part-re line { stroke: var(--qv-ok); }
+.qv-lab1d-swatch-part-im line { stroke: var(--qv-danger); }
+.qv-lab1d-swatch-area rect { fill: rgba(138,180,248,.18); stroke: var(--qv-accent); }
+.qv-lab1d-swatch-forbidden rect { fill: rgba(242,139,130,.2); }
+.qv-lab1d-swatch-dot circle { fill: var(--qv-accent); }
+.qv-lab1d-swatch-hollow circle { fill: none; stroke: var(--qv-text); stroke-width: 1.25; }
+.qv-lab1d-swatch-triangle path { fill: var(--qv-danger); }
+.qv-lab1d-swatch-edge path { fill: var(--qv-warn); }
+.qv-lab1d-swatch-bar-grid rect { fill: var(--qv-accent); }
+.qv-lab1d-swatch-bar-box rect { fill: var(--qv-text-2); }
+.qv-lab1d-swatch-bar-actual rect { fill: none; stroke: var(--qv-text); stroke-width: 1.5; }
+.qv-lab1d-swatch-wall-physical rect { fill: var(--qv-text-3); }
+.qv-lab1d-swatch-wall-computational rect { fill: var(--qv-text-3); }
+.qv-lab1d-swatch-wall-periodic rect { fill: none; stroke: var(--qv-text-2); }
