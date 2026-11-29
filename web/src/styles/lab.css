@@ -21,3 +21,9 @@
 .qv-lab1d-series-3 { color: var(--qv-danger); }
 [class*="qv-lab1d-series-"] > .qv-lab1d-num,
 .qv-lab1d-num[class*="qv-lab1d-series-"] { stroke: currentColor; }
+
+/* ---- 1D lab: error-ledger bars ---- */
+.qv-lab1d-bar[data-bar="grid"] { fill: var(--qv-accent); }
+.qv-lab1d-bar[data-bar="box"] { fill: var(--qv-text-2); }
+.qv-lab1d-bar[data-bar="actual"] { fill: none; stroke: var(--qv-text); stroke-width: 1.5; }
+.qv-lab1d-budget-selected { fill: rgba(138,180,248,.08); }
