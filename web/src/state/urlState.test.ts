@@ -5,18 +5,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { setStaticCatalog } from '../api/capability'
 import { rememberSuperpositionCatalog } from '../api/client'
+import { parseOneDCatalog } from '../api/lab1dContract'
 import { parseStaticSpec } from '../api/staticCatalog'
-import type { SuperpositionPreset } from '../api/types'
+import type { OneDExperiment, SuperpositionPreset } from '../api/types'
+import { resetLab1dCatalog, useLab1dCatalogStore } from './lab1dCatalog'
 import {
   applyDeepLink,
   bindUrlState,
   deepLinkFromStore,
   isEmbedMode,
+  isLab1dLink,
+  isLab1dLinkPending,
+  LAB1D_FIXED_KEYS,
   parseDeepLink,
+  parseLab1dLink,
   serializeDeepLink,
+  serializeLab1dLink,
   type DeepLinkState,
 } from './urlState'
+import { LAB1D_INITIAL_SELECTION, selectionFor, useLab1dStore, type Lab1dSelection } from './useLab1dStore'
 import { useSceneStore } from './useSceneStore'
+import { useWorkbenchStore } from './workbench'
 
 const CATALOG_RAW: unknown = JSON.parse(
   readFileSync(resolve(process.cwd(), '..', 'tests', 'fixtures', 'visual', 'catalog-superposition.json'), 'utf-8'),
@@ -64,6 +73,9 @@ let unbind: (() => void) | null = null
 beforeEach(() => {
   useSceneStore.setState(INITIAL, true)
   rememberSuperpositionCatalog(null)
+  useWorkbenchStore.setState({ workbench: 'hydrogen' })
+  useLab1dStore.setState(LAB1D_INITIAL_SELECTION)
+  resetLab1dCatalog()
   setHash('')
 })
 
@@ -476,5 +488,255 @@ describe('isEmbedMode', () => {
     expect(isEmbedMode()).toBe(false)
     setHash('')
     expect(isEmbedMode()).toBe(false)
+  })
+})
+
+/* ------------------------------------------------------------ one-dimensional lab */
+
+const ONE_D_RAW: unknown = JSON.parse(
+  readFileSync(resolve(process.cwd(), '..', 'tests', 'fixtures', 'visual', 'catalog-one-d.json'), 'utf-8'),
+)
+const ONE_D = parseOneDCatalog(ONE_D_RAW)
+const oneD = (id: string): OneDExperiment => {
+  const found = ONE_D.find((entry) => entry.id === id)
+  if (found === undefined) throw new Error(`no 1D experiment ${id}`)
+  return found
+}
+const oneDCatalogResponse = () => ({ ok: true, status: 200, json: async () => ONE_D_RAW })
+const knowOneDCatalog = (): void => {
+  useLab1dCatalogStore.setState({ experiments: ONE_D, status: 'ready', error: null })
+}
+const barrierSelection = (patch: Partial<Lab1dSelection> = {}): Lab1dSelection => ({
+  ...selectionFor(oneD('barrier')),
+  values: { height: 1, energy: 0.5, width: 2 },
+  ...patch,
+})
+
+describe('the 1D grammar', () => {
+  it('preserves an empty selection when the catalogue is empty', () => {
+    expect(parseLab1dLink('#mode=lab1d&exp=ring', [])).toEqual(LAB1D_INITIAL_SELECTION)
+  })
+  it('fixes the key order the textbook validator mirrors', () => {
+    expect(LAB1D_FIXED_KEYS).toEqual(['embed', 'mode', 'exp', 'level', 'frame', 'view', 'ov'])
+  })
+
+  it('recognises a 1D link by its mode alone', () => {
+    expect(isLab1dLink('#mode=lab1d')).toBe(true)
+    expect(isLab1dLink('embed=1&mode=lab1d&exp=ring')).toBe(true)
+    expect(isLab1dLink('#mode=eigenstate&n=2')).toBe(false)
+    expect(isLab1dLink('#%E0%A4%A')).toBe(false)
+  })
+
+  it('writes embed, mode, exp, every parameter in catalogue order, then frame, view and ov', () => {
+    expect(serializeLab1dLink(barrierSelection({ frame: 60, overlays: ['mean', 're'] }), oneD('barrier'), false)).toBe(
+      'mode=lab1d&exp=barrier&height=1&energy=0.5&width=2&frame=60&view=density&ov=re%2Cmean',
+    )
+    expect(serializeLab1dLink(barrierSelection(), oneD('barrier'), true)).toBe(
+      'embed=1&mode=lab1d&exp=barrier&height=1&energy=0.5&width=2&view=density',
+    )
+  })
+
+  it('writes the frame only while paused and only when it is not 0', () => {
+    const playing = barrierSelection({ frame: 60, playing: true })
+    expect(serializeLab1dLink(playing, oneD('barrier'), false)).not.toContain('frame=')
+    expect(serializeLab1dLink(barrierSelection({ frame: 0 }), oneD('barrier'), false)).not.toContain('frame=')
+  })
+
+  it('always writes the level of a stationary experiment, and never a frame', () => {
+    const ring = { ...selectionFor(oneD('ring')), values: { basis: 'real' }, level: 0, frame: 30, view: 'state' }
+    expect(serializeLab1dLink(ring, oneD('ring'), false)).toBe('mode=lab1d&exp=ring&basis=real&level=0&view=state')
+  })
+
+  it('reads a link back into the selection it was written from', () => {
+    const selection = barrierSelection({ frame: 95, view: 'diagnostics', overlays: ['re', 'mean'] })
+    const link = serializeLab1dLink(selection, oneD('barrier'), false)
+    expect(parseLab1dLink(`#${link}`, ONE_D)).toEqual(selection)
+    const decoded = 'mode=lab1d&exp=barrier&height=1&energy=0.5&width=2&frame=95&view=diagnostics&ov=re,mean'
+    expect(parseLab1dLink(decoded, ONE_D)).toEqual(selection)
+  })
+
+  it.each<[string, Partial<Lab1dSelection>]>([
+    ['exp=nope', { experimentId: 'infinite-well' }],
+    ['exp=barrier&width=2.05', { values: { ...selectionFor(oneD('barrier')).values } }],
+    ['exp=barrier&energy=1e0&height=abc', { values: { ...selectionFor(oneD('barrier')).values } }],
+    ['exp=barrier&frame=121', { frame: 0 }],
+    ['exp=barrier&frame=-1', { frame: 0 }],
+    ['exp=barrier&frame=2.5', { frame: 0 }],
+    ['exp=barrier&view=levels', { view: oneD('barrier').default_view }],
+    ['exp=barrier&ov=zzz,,mean,re,re', { overlays: ['re', 'mean'] }],
+    ['exp=barrier&level=3', { level: 0 }],
+    ['exp=ring&frame=12&level=1.5', { frame: 0, level: 0 }],
+    ['exp=ring&unknown=1&n=2', {}],
+  ])('falls back on an invalid value, never throwing: %s', (query, expected) => {
+    const selection = parseLab1dLink(`#mode=lab1d&${query}`, ONE_D)
+    expect(selection).toMatchObject(expected)
+    expect(Object.keys(selection.values)).toEqual(
+      oneD(selection.experimentId as string).parameters.map((parameter) => parameter.id),
+    )
+  })
+
+  it('keeps a live-lattice value the static site did not export, and a level inside level_count', () => {
+    const well = parseLab1dLink('#mode=lab1d&exp=infinite-well&width=3.5&dx=0.0078125&level=2', ONE_D)
+    expect(well).toMatchObject({ values: { width: 3.5, dx: 0.0078125 }, level: 2 })
+    const bounded = ONE_D.map((entry) => (entry.id === 'ring' ? { ...entry, level_count: 3 } : entry))
+    expect(parseLab1dLink('#mode=lab1d&exp=ring&level=2', bounded).level).toBe(2)
+    expect(parseLab1dLink('#mode=lab1d&exp=ring&level=3', bounded).level).toBe(0)
+    const unbounded = ONE_D.map((entry) => (entry.id === 'ring' ? { ...entry, level_count: null } : entry))
+    expect(parseLab1dLink('#mode=lab1d&exp=ring&level=6', unbounded).level).toBe(6)
+  })
+})
+
+describe('bindUrlState with the 1D workbench', () => {
+  it('shows the 1D workbench at once, applies the link when the catalogue arrives, and writes nothing meanwhile', async () => {
+    const fetchMock = deferFetches()
+    const link = '#mode=lab1d&exp=free-packet&k=4&dx=0.2&frame=95&view=diagnostics'
+    setHash(link)
+    const replace = vi.spyOn(window.history, 'replaceState')
+
+    unbind = bindUrlState()
+    expect(useWorkbenchStore.getState().workbench).toBe('lab1d')
+    expect(isLab1dLinkPending()).toBe(true)
+    expect(replace).not.toHaveBeenCalled()
+    expect(fetchMock.mock.calls.map((call) => String(call[0]))).toEqual(['/api/one-d/catalog'])
+
+    pending[0].resolve(oneDCatalogResponse())
+    await flush()
+
+    expect(isLab1dLinkPending()).toBe(false)
+    expect(useLab1dStore.getState()).toMatchObject({
+      experimentId: 'free-packet',
+      values: { k: 4, dx: 0.2 },
+      frame: 95,
+      view: 'diagnostics',
+    })
+    expect(window.location.hash).toBe(link)
+    // Still exactly one request: the 3D catalogues are not asked for on a 1D page.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('applies at once, without a request, when the catalogue is already known', () => {
+    knowOneDCatalog()
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    setHash('#embed=1&mode=lab1d&exp=ring&basis=real&level=2&view=state&extra=1')
+
+    unbind = bindUrlState()
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(useLab1dStore.getState()).toMatchObject({ experimentId: 'ring', values: { basis: 'real' }, level: 2 })
+    expect(window.location.hash).toBe('#embed=1&mode=lab1d&exp=ring&basis=real&level=2&view=state')
+  })
+
+  it('never lets a 3D store change rewrite a 1D hash, and writes every 1D change', () => {
+    knowOneDCatalog()
+    setHash('#mode=lab1d&exp=barrier&height=1&energy=0.5&width=2&view=density')
+    unbind = bindUrlState()
+    const before = window.location.hash
+
+    useSceneStore.getState().setOrbital({ n: 3 })
+    useSceneStore.setState({ superpositionTerms: '3,0,0,1' })
+    expect(window.location.hash).toBe(before)
+
+    useLab1dStore.getState().setValue('energy', 1)
+    expect(hashOf().get('energy')).toBe('1')
+    useLab1dStore.getState().setPlaying(true)
+    const replace = vi.spyOn(window.history, 'replaceState')
+    useLab1dStore.getState().setFrame(10)
+    useLab1dStore.getState().setFrame(11)
+    expect(replace).not.toHaveBeenCalled()
+    useLab1dStore.getState().setPlaying(false)
+    expect(hashOf().get('frame')).toBe('11')
+  })
+
+  it('follows the workbench switch both ways, each workbench writing its own link', () => {
+    unbind = bindUrlState()
+    useWorkbenchStore.getState().setWorkbench('lab1d')
+    expect(window.location.hash).toBe('#mode=lab1d')
+
+    knowOneDCatalog()
+    useLab1dStore.getState().selectExperiment(oneD('ring'))
+    expect(hashOf().get('exp')).toBe('ring')
+
+    useWorkbenchStore.getState().setWorkbench('hydrogen')
+    expect(window.location.hash).toBe('#mode=eigenstate&n=2&l=1&m=0&basis=real&rep=point_cloud')
+    useLab1dStore.getState().setLevel(3)
+    expect(window.location.hash).toBe('#mode=eigenstate&n=2&l=1&m=0&basis=real&rep=point_cloud')
+  })
+
+  it('keeps the embed flag on a bare 1D workbench', () => {
+    setHash('#embed=1&n=2')
+    unbind = bindUrlState()
+    useWorkbenchStore.getState().setWorkbench('lab1d')
+    expect(window.location.hash).toBe('#embed=1&mode=lab1d')
+  })
+
+  it('goes back to the hydrogen workbench on a 3D hashchange, and a newer hash beats a stale catalogue', async () => {
+    deferFetches()
+    setHash('#mode=lab1d&exp=ring&basis=real&level=1&view=levels')
+    unbind = bindUrlState()
+    setHash('#mode=eigenstate&n=3&l=0&m=0')
+    hashChanged()
+    expect(useWorkbenchStore.getState().workbench).toBe('hydrogen')
+    expect(isLab1dLinkPending()).toBe(false)
+
+    pending[0].resolve(oneDCatalogResponse())
+    await flush()
+    expect(useLab1dStore.getState().experimentId).toBeNull()
+    expect(window.location.hash).toBe('#mode=eigenstate&n=3&l=0&m=0&basis=real&rep=point_cloud')
+  })
+
+  it('leaves the link in the address bar when the catalogue cannot load', async () => {
+    deferFetches()
+    const link = '#mode=lab1d&exp=ring&basis=real&level=1&view=levels'
+    setHash(link)
+    unbind = bindUrlState()
+    pending[0].reject(new TypeError('offline'))
+    await flush()
+    expect(isLab1dLinkPending()).toBe(false)
+    expect(useLab1dStore.getState().experimentId).toBeNull()
+    expect(window.location.hash).toBe(link)
+  })
+
+  it.each(['switch', 'empty fragment'])('discards the waiting link after a %s', async (action) => {
+    deferFetches()
+    setHash('#mode=lab1d&exp=ring&basis=real&level=1&view=levels')
+    unbind = bindUrlState()
+    if (action === 'switch') {
+      useWorkbenchStore.getState().setWorkbench('hydrogen')
+    } else {
+      setHash('')
+      hashChanged()
+    }
+    const hash = window.location.hash
+    expect(useWorkbenchStore.getState().workbench).toBe('hydrogen')
+    expect(isLab1dLinkPending()).toBe(false)
+    expect(hash).not.toContain('lab1d')
+    pending[0].resolve(oneDCatalogResponse())
+    await flush()
+    expect(useLab1dStore.getState().experimentId).toBeNull()
+    expect(window.location.hash).toBe(hash)
+  })
+
+  it('chooses the newest 1D hash with a single pending catalogue request', async () => {
+    const fetchMock = deferFetches()
+    setHash('#mode=lab1d&exp=ring')
+    unbind = bindUrlState()
+    setHash('#mode=lab1d&exp=free-packet&frame=48')
+    hashChanged()
+    pending[0].resolve(oneDCatalogResponse())
+    await flush()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(useLab1dStore.getState()).toMatchObject({ experimentId: 'free-packet', frame: 48 })
+  })
+
+  it('stops following 1D links after unbind', async () => {
+    deferFetches()
+    setHash('#mode=lab1d&exp=ring&basis=real&level=1&view=levels')
+    const stop = bindUrlState()
+    stop()
+    expect(isLab1dLinkPending()).toBe(false)
+    pending[0].resolve(oneDCatalogResponse())
+    await flush()
+    expect(useLab1dStore.getState().experimentId).toBeNull()
   })
 })

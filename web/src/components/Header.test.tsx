@@ -2,11 +2,18 @@
 import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { LAB1D_INITIAL_SELECTION, useLab1dStore } from '../state/useLab1dStore'
+import { useWorkbenchStore } from '../state/workbench'
 import { mount, type MountedTree } from '../test/mount'
 import { Header, REPOSITORY_URL, TOAST_MS } from './Header'
 
 const runtime = vi.hoisted(() => ({ current: 'live' as 'live' | 'static' }))
 vi.mock('../api/runtimeMode', () => ({ runtimeMode: () => runtime.current }))
+// Part C's serializer is unit-tested there; here it only has to be called.
+vi.mock('./lab1d/exportSvg', async (original) => ({
+  ...(await original<typeof import('./lab1d/exportSvg')>()),
+  serializeStageSvg: () => '<svg xmlns="http://www.w3.org/2000/svg"/>',
+}))
 
 /**
  * jsdom has no canvas backend, so `toDataURL` does not exist; the stub lets
@@ -34,7 +41,9 @@ afterEach(() => {
   vi.restoreAllMocks()
   delete canvasPrototype.toDataURL
   delete (navigator as { clipboard?: unknown }).clipboard
-  document.querySelectorAll('canvas, #quviz-scene').forEach((node) => node.remove())
+  document.querySelectorAll('canvas, #quviz-scene, [data-lab1d-stage]').forEach((node) => node.remove())
+  useWorkbenchStore.setState({ workbench: 'hydrogen' })
+  useLab1dStore.setState(LAB1D_INITIAL_SELECTION)
 })
 
 async function interact(body: () => void | Promise<void>): Promise<void> {
@@ -101,6 +110,71 @@ describe('Header capture', () => {
   })
 })
 
+describe('Header capture on the 1D workbench', () => {
+  function lab1dStage(ready: string): void {
+    const stage = document.createElement('div')
+    stage.setAttribute('data-lab1d-stage', '')
+    stage.setAttribute('data-scene-ready', ready)
+    stage.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
+    document.body.appendChild(stage)
+  }
+
+  it('saves the stage as an SVG named after the experiment, and says so on the button', async () => {
+    useWorkbenchStore.setState({ workbench: 'lab1d' })
+    useLab1dStore.setState({ experimentId: 'ring' })
+    lab1dStage('/api/one-d/stationary?exp=ring&basis=real')
+    const tree = await header()
+    try {
+      expect(action(tree, 'save-image').getAttribute('title')).toBe('保存当前舞台为 SVG')
+      await interact(() => action(tree, 'save-image').click())
+      expect(clicked).toHaveLength(1)
+      expect(clicked[0].download).toMatch(/^quviz-1d-ring-[^:]*\.svg$/)
+      expect(clicked[0].href.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true)
+      expect(toast(tree)).toBe('图像已保存')
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('says the stage is not ready instead of saving a half-drawn picture', async () => {
+    useWorkbenchStore.setState({ workbench: 'lab1d' })
+    useLab1dStore.setState({ experimentId: 'ring' })
+    lab1dStage('')
+    const tree = await header()
+    try {
+      await interact(() => action(tree, 'save-image').click())
+      expect(clicked).toHaveLength(0)
+      expect(toast(tree)).toBe('舞台尚未就绪，无法保存')
+    } finally {
+      await tree.unmount()
+    }
+  })
+
+  it('copies the 1D link the URL writer keeps in the address bar', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    useWorkbenchStore.setState({ workbench: 'lab1d' })
+    window.history.replaceState(null, '', '#mode=lab1d&exp=ring&basis=real&level=2&view=state')
+    const tree = await header()
+    try {
+      await interact(() => action(tree, 'copy-link').click())
+      expect(String(writeText.mock.calls[0][0]).endsWith('#mode=lab1d&exp=ring&basis=real&level=2&view=state')).toBe(true)
+    } finally {
+      await tree.unmount()
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+  })
+
+  it('keeps the PNG wording on the 3D workbench', async () => {
+    const tree = await header()
+    try {
+      expect(action(tree, 'save-image').getAttribute('title')).toBe('保存当前画布为 PNG')
+    } finally {
+      await tree.unmount()
+    }
+  })
+})
+
 describe('Header links', () => {
   it('keeps the OpenAPI link in live mode and labels the runtime 实时计算', async () => {
     const tree = await header()
@@ -128,6 +202,25 @@ describe('Header links', () => {
       expect(tree.container.querySelector('.qv-pill-tag')?.textContent).toBe('教学预览')
     } finally {
       await tree.unmount()
+    }
+  })
+
+  it('puts the workbench switch right after the brand, and nothing there without one', async () => {
+    const withSwitch = await mount(
+      createElement(Header, { switcher: createElement('span', { 'data-switch-probe': '' }) }),
+    )
+    try {
+      const lead = withSwitch.container.querySelector('.qv-header-lead')
+      expect(lead?.firstElementChild?.classList.contains('qv-brand')).toBe(true)
+      expect(lead?.querySelector('.qv-header-switch [data-switch-probe]')).not.toBeNull()
+    } finally {
+      await withSwitch.unmount()
+    }
+    const without = await header()
+    try {
+      expect(without.container.querySelector('.qv-header-switch')).toBeNull()
+    } finally {
+      await without.unmount()
     }
   })
 

@@ -101,7 +101,8 @@ export const PRESET_ID = /^[a-z0-9][a-z0-9-]*$/
 const EXPERIMENT_ID = /^[a-z][a-z-]*$/
 const VERSION = /^[0-9a-f]{16}$/
 const FILE_NAME = /^files\/[0-9a-f]{24}\.(?:json|bin)$/
-const REQUEST_KEY = /^\/api\/[a-z-]+\/[a-z-]+(?:\?\S*)?$/
+/** Every manifest key: two lower-case, digit-free path segments under /api (spec D2). */
+export const REQUEST_KEY = /^\/api\/[a-z-]+\/[a-z-]+(?:\?\S*)?$/
 const HEADER_NAME = /^x-quviz-[a-z0-9-]+$/
 const HEADER_VALUE = /^[\x20-\x7e]*$/
 const CONTENT_TYPE = /^[\x21-\x7e][\x20-\x7e]*$/

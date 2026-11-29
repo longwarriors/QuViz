@@ -1,7 +1,10 @@
 import { BookOpen, Braces, CircleHelp, Download, GitBranch, Link2, Orbit } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { runtimeMode } from '../api/runtimeMode'
+import { useLab1dStore } from '../state/useLab1dStore'
+import { useWorkbenchStore } from '../state/workbench'
+import { captureLab1dStage } from './lab1dCapture'
 import { captureSceneCanvas } from './sceneCapture'
 
 export const REPOSITORY_URL = 'https://github.com/longwarriors/QuViz'
@@ -9,12 +12,15 @@ export const REPOSITORY_URL = 'https://github.com/longwarriors/QuViz'
 export const TOAST_MS = 2400
 
 /**
- * The 56 px glass header: brand, runtime pill, icon actions. No state read-out
- * -- the detail panel's title names the state on screen.
+ * The 56 px glass header: brand, runtime pill, the workbench switch (wide
+ * screens only), icon actions. No state read-out -- the detail panel's title
+ * names the state on screen.
  */
-export function Header({ onOpenGuide }: { onOpenGuide?: () => void }) {
+export function Header({ onOpenGuide, switcher = null }: { onOpenGuide?: () => void; switcher?: ReactNode }) {
   const mode = runtimeMode()
   const [toast, setToast] = useState<string | null>(null)
+  // The 1D workbench draws SVG, not a canvas: it saves its stage as an SVG file.
+  const lab1d = useWorkbenchStore((state) => state.workbench) === 'lab1d'
 
   useEffect(() => {
     if (toast === null) return undefined
@@ -33,19 +39,26 @@ export function Header({ onOpenGuide }: { onOpenGuide?: () => void }) {
   }
 
   const saveImage = (): void => {
+    if (lab1d) {
+      setToast(captureLab1dStage(useLab1dStore.getState().experimentId) ? '图像已保存' : '舞台尚未就绪，无法保存')
+      return
+    }
     setToast(captureSceneCanvas() ? '图像已保存' : '画布尚未就绪，无法保存')
   }
 
   return (
     <header className="qv-header" data-chrome="">
-      <div className="qv-brand">
-        <span className="qv-brand-mark" aria-hidden="true">
-          <Orbit size={20} strokeWidth={1.6} />
-        </span>
-        <span className="qv-brand-name">QuViz</span>
-        <span className="qv-pill-tag" data-runtime={mode}>
-          {mode === 'static' ? '教学预览' : '实时计算'}
-        </span>
+      <div className="qv-header-lead">
+        <div className="qv-brand">
+          <span className="qv-brand-mark" aria-hidden="true">
+            <Orbit size={20} strokeWidth={1.6} />
+          </span>
+          <span className="qv-brand-name">QuViz</span>
+          <span className="qv-pill-tag" data-runtime={mode}>
+            {mode === 'static' ? '教学预览' : '实时计算'}
+          </span>
+        </div>
+        {switcher === null ? null : <div className="qv-header-switch">{switcher}</div>}
       </div>
       <nav className="qv-header-actions" aria-label="页面操作">
         {mode === 'static' ? (
@@ -81,7 +94,7 @@ export function Header({ onOpenGuide }: { onOpenGuide?: () => void }) {
           className="qv-icon-button"
           data-action="save-image"
           aria-label="保存图像"
-          title="保存当前画布为 PNG"
+          title={lab1d ? '保存当前舞台为 SVG' : '保存当前画布为 PNG'}
           onClick={saveImage}
         >
           <Download size={18} aria-hidden="true" />

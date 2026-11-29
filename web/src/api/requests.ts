@@ -1,6 +1,12 @@
 import type { ScenePlan, SceneRequestInputs } from './capability'
 import { PRINCIPAL_PLANES, SLICE_OBSERVABLES } from './sliceContract'
-import type { BasisKind, OrbitalParameters, PrincipalPlane, SliceObservable } from './types'
+import type {
+  BasisKind,
+  OneDExperiment,
+  OrbitalParameters,
+  PrincipalPlane,
+  SliceObservable,
+} from './types'
 
 /**
  * Request formation, and nothing else: no I/O, no store, no transport.
@@ -188,6 +194,69 @@ export const SUPERPOSITION_CATALOG_REQUEST: ApiRequest = Object.freeze({
   route: SUPERPOSITION_CATALOG_ROUTE,
   query: null,
 })
+
+/* ------------------------------------------------------------ one-dimensional lab */
+
+export const ONE_D_CATALOG_ROUTE = '/api/one-d/catalog'
+export const ONE_D_STATIONARY_ROUTE = '/api/one-d/stationary'
+export const ONE_D_EVOLUTION_ROUTE = '/api/one-d/evolution'
+
+/** One 1D parameter value: a number on the live lattice, or a choice id. */
+export type OneDValue = number | string
+/** Every parameter of one experiment, by parameter id. */
+export type OneDValues = Readonly<Record<string, OneDValue>>
+
+export const ONE_D_CATALOG_REQUEST: ApiRequest = Object.freeze({
+  route: ONE_D_CATALOG_ROUTE,
+  query: null,
+})
+
+/**
+ * `exp` first, then EVERY parameter of the experiment in catalogue order,
+ * each spelled `String(value)` (contracts: "Shared conventions"). A missing
+ * value is a caller bug, not something to default: the server would answer
+ * 422, and the static site would miss the key and say "未预计算".
+ */
+function oneDQuery(entry: OneDExperiment, values: OneDValues): URLSearchParams {
+  const entries: QueryEntry[] = [['exp', entry.id]]
+  for (const parameter of entry.parameters) {
+    const value = values[parameter.id]
+    if (value === undefined) {
+      throw new Error(`一维实验 ${entry.id} 的请求缺少参数 ${parameter.id}。`)
+    }
+    entries.push([parameter.id, value])
+  }
+  return query(entries)
+}
+
+function kindRequest(
+  entry: OneDExperiment,
+  values: OneDValues,
+  kind: OneDExperiment['kind'],
+  route: string,
+): ApiRequest {
+  if (entry.kind !== kind) {
+    throw new Error(`一维实验 ${entry.id} 是${entry.kind === 'stationary' ? '定态' : '演化'}实验，不能请求 ${route}。`)
+  }
+  return { route, query: oneDQuery(entry, values) }
+}
+
+/** `/api/one-d/stationary?exp=<id>&<p1>=<v1>&...` for a stationary experiment. */
+export function oneDStationaryRequest(entry: OneDExperiment, values: OneDValues): ApiRequest {
+  return kindRequest(entry, values, 'stationary', ONE_D_STATIONARY_ROUTE)
+}
+
+/** `/api/one-d/evolution?exp=<id>&<p1>=<v1>&...` for an evolution experiment. */
+export function oneDEvolutionRequest(entry: OneDExperiment, values: OneDValues): ApiRequest {
+  return kindRequest(entry, values, 'evolution', ONE_D_EVOLUTION_ROUTE)
+}
+
+/** The request an experiment of either kind makes: the lab, the enumerator and the overlay all call this. */
+export function oneDRequest(entry: OneDExperiment, values: OneDValues): ApiRequest {
+  return entry.kind === 'stationary'
+    ? oneDStationaryRequest(entry, values)
+    : oneDEvolutionRequest(entry, values)
+}
 
 /* ------------------------------------------------------------ scene dispatch */
 

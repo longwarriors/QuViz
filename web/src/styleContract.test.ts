@@ -336,8 +336,10 @@ describe('workbench switch geometry', () => {
     const chipMax = /^min\((\d+)px, calc\(100vw - (\d+)px\)\)$/.exec(declaration(css, '.qv-status-chip', 'max-width'))
     expect(chipMax).not.toBeNull()
     const chipLeft = (width - Math.min(Number(chipMax![1]), width - Number(chipMax![2]))) / 2
-    expect(brandRight + pixels(css, '.qv-header', 'gap') + switchWidth + 8).toBeLessThanOrEqual(chipLeft)
-    expect(switchWidth).toBeLessThanOrEqual(132)
+    const slot = pixels(css, '.qv-header-switch', 'width')
+    expect(brandRight + pixels(css, '.qv-header-lead', 'gap') + slot + 8).toBeLessThanOrEqual(chipLeft)
+    expect(switchWidth).toBeLessThanOrEqual(slot)
+    expect(slot).toBeLessThanOrEqual(132)
     expect(segment).toBeGreaterThanOrEqual(24)
     expect(pixels(css, '.qv-workbench-switch button', 'height')).toBeGreaterThanOrEqual(24)
   })

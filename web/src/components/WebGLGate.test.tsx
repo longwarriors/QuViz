@@ -106,6 +106,27 @@ describe('WebGLGate', () => {
     }
   })
 
+  it('offers the 1D workbench, which needs no WebGL, when the shell asks it to', async () => {
+    const switchToLab1d = vi.fn()
+    const tree = await mount(
+      createElement(WebGLGate, { probe: () => false, onSwitchToLab1d: switchToLab1d, children: null }),
+    )
+    try {
+      const button = tree.container.querySelector<HTMLButtonElement>('[data-webgl-unavailable] button[data-action="switch-lab1d"]')
+      expect(button?.textContent).toBe('改看一维实验室')
+      button?.click()
+      expect(switchToLab1d).toHaveBeenCalledOnce()
+    } finally {
+      await tree.unmount()
+    }
+    const without = await mount(createElement(WebGLGate, { probe: () => false, children: null }))
+    try {
+      expect(without.container.querySelector('button[data-action="switch-lab1d"]')).toBeNull()
+    } finally {
+      await without.unmount()
+    }
+  })
+
   it('tells the shell once that no scene is coming, and never when one is', async () => {
     const refused = vi.fn()
     const off = await mount(createElement(WebGLGate, { probe: () => false, onUnavailable: refused, children: null }))
