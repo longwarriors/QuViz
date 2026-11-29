@@ -483,6 +483,11 @@
   --qv-plate-warn: var(--qv-warn);
 }
 
+[data-md-color-scheme="default"] .quviz-figure[data-kind="1d"] {
+  --qv-plate-bg: var(--qv-paper-band);
+  --qv-plate-grid: var(--qv-paper-accent-soft);
+}
+
 .md-typeset .quviz-figure {
   display: block;
   width: 100%;
@@ -629,6 +634,12 @@
 .md-typeset .quviz-figure [hidden],
 .md-typeset a[data-quviz-lab][hidden] {
   display: none !important;
+}
+
+@media screen and (min-width: 45em) {
+  figure.quviz-figure[data-kind="1d"] .quviz-figure__stage {
+    aspect-ratio: 4 / 3;
+  }
 }
 
 @media screen and (max-width: 44.9375em) {

@@ -1,0 +1,89 @@
+K11 chapter 12: infinite well, width 2 bohr
+  dx=0.25: N=7 levels=7 E1=1.217927 E2=4.686292 E1 rel err=-1.2785e-02 discrete spectrum within 1e-12: True
+  dx=0.125: N=15 levels=8 E1=1.229742 E2=4.871710 E1 rel err=-3.2086e-03 discrete spectrum within 1e-12: True
+  dx=0.0625: N=31 levels=8 E1=1.232710 E2=4.918968 E1 rel err=-8.0293e-04 discrete spectrum within 1e-12: True
+  dx=0.03125: N=63 levels=8 E1=1.233453 E2=4.930840 E1 rel err=-2.0078e-04 discrete spectrum within 1e-12: True
+  dx=0.015625: N=127 levels=8 E1=1.233639 E2=4.933811 E1 rel err=-5.0198e-05 discrete spectrum within 1e-12: True
+  dx=0.25 E=[1.217927, 4.686292, 9.877065, 16.000000, 22.122935, 27.313708, 30.782073]
+  dx=0.25 continuum=[1.233701, 4.934802, 11.103305, 19.739209, 30.842514, 44.413220, 60.451327]
+  dx=0.25 top state equals the sampled sine within 1e-12: True; all E below 2/dx^2 = 32.0: True
+  dx=0.25 points per half-wavelength=[8.05, 4.10, 2.83, 2.22, 1.89, 1.70, 1.60]
+  ladder dx=0.03125/0.015625/0.0078125: level-0 p=1.9999 true err=-2.4770e-04 Richardson estimate=-2.4770e-04; all 8 errors negative: True
+K12 chapter 13: harmonic oscillator, omega 1
+  box 10 dx 0.02: E=[0.499987, 1.499937, 2.499837, 3.499687, 4.499487, 5.499237, 6.498937, 7.498587, 8.498187, 9.497737, 10.497237, 11.496687]
+  box 10 dx 0.02: p=[2.0000, 2.0001, 2.0001, 2.0001, 2.0002, 2.0002, 2.0002, 2.0003, 2.0003, 2.0003, 2.0004, 2.0004]
+  box 10 dx 0.02: grid error law -(dx^2/32)(2n^2+2n+1) matches E - (n + 1/2) within 1 %: True
+  n=0: turning point 1.0000 forbidden lab=0.15732 closed=0.15730 <T>=0.2500 = E/2 0.2500 (-1)^n Hermite sign: True
+  n=1: turning point 1.7321 forbidden lab=0.11159 closed=0.11161 <T>=0.7500 = E/2 0.7500 (-1)^n Hermite sign: True
+  n=2: turning point 2.2361 forbidden lab=0.09505 closed=0.09507 <T>=1.2500 = E/2 1.2499 (-1)^n Hermite sign: True
+  n=3: turning point 2.6458 forbidden lab=0.08544 closed=0.08548 <T>=1.7500 = E/2 1.7498 (-1)^n Hermite sign: True
+  erfc(1)=0.157299
+  soft Coulomb -1/sqrt(x^2+1), box 400, dx 0.05, nodes 1..5: E=[-0.2749, -0.1515, -0.0927, -0.0635, -0.0455] <T>=[0.1525, 0.1007, 0.0709, 0.0505, 0.0383]
+  box 3 dx 0.02: E=[0.500379, 1.506019, 2.540952, 3.663814, 4.953318, 6.471641] actual err=[0.000379, 0.006019, 0.040952, 0.163814, 0.453318, 0.971641]
+  box 3 dx 0.4 n=0: actual=-4.5965e-03 grid=-5.0014e-03 box=+3.9192e-04 grid+box=-4.6095e-03 residual=-1.3e-05
+  box 3 dx 0.4 n=1: actual=-1.9426e-02 grid=-2.5643e-02 box=+6.0975e-03 grid+box=-1.9546e-02 residual=-1.2e-04
+  box 3 dx 0.4 n=2: actual=-3.0979e-02 grid=-7.2599e-02 box=+4.1140e-02 grid+box=-3.1460e-02 residual=-4.8e-04
+  box 3 dx 0.4 n=3: actual=-1.2302e-03 grid=-1.6631e-01 box=+1.6379e-01 grid+box=-2.5225e-03 residual=-1.3e-03
+K13 chapter 14: finite well, half-width 1 bohr, dx 0.005
+  closed V0=0.5: 1 bound: E=-0.226877 even P_out=0.32639 1/kappa=1.4845
+  closed V0=10: 3 bound: E=-9.180260 even P_out=0.01551 1/kappa=0.2334; E=-6.779060 odd P_out=0.06879 1/kappa=0.2716; E=-3.054234 even P_out=0.20008 1/kappa=0.4046
+  closed V0=20: 5 bound: E=-19.082130 even P_out=0.00639 1/kappa=0.1619; E=-16.353799 odd P_out=0.02713 1/kappa=0.1749; E=-11.907849 even P_out=0.06881 1/kappa=0.2049; E=-5.997840 odd P_out=0.15685 1/kappa=0.2887; E=-0.027417 even P_out=0.80915 1/kappa=4.2705
+  single-well width 1 depth 10 (for chapter 16): E0=-7.7050 kappa=3.9256
+  V0=10 box 8: E=[-9.180244, -6.779036, -3.054300, 0.078313, 0.102139, 0.308547] bound=3 p(bound)=[2.000, 2.000, 2.000]
+     P_out=[0.01551, 0.06880, 0.20008] err vs root=[0.0000155, 0.0000243, -0.0000667] grid est=[0.0000155, 0.0000243, -0.0000667] box flag=[False, False, False]
+  V0=0.5 box 32: E=[-0.226876, 0.004656, 0.005350, 0.018636] bound=1 p(bound)=[2.001]
+     P_out=[0.32639] err vs root=[0.0000003] grid est=[0.0000003] box flag=[False]
+  V0=0.5 box 8: E=[-0.226852, 0.068036, 0.114753, 0.278347] bound=1 p(bound)=[2.000]
+     P_out=[0.32609] err vs root=[0.0000241] grid est=[0.0000003] box flag=[True]
+  V0=20 box 8: E=[-19.082102, -16.353735, -11.907871, -5.998238, -0.023730, 0.100449, 0.169087, 0.400953] bound=5 p(bound)=[2.000, 2.000, 2.001, 2.000, 2.002]
+     P_out=[0.00639, 0.02714, 0.06882, 0.15685, 0.78065] err vs root=[0.0000275, 0.0000638, -0.0000216, -0.0003987, 0.0036868] grid est=[0.0000275, 0.0000638, -0.0000216, -0.0003987, -0.0003557] box flag=[False, False, False, False, True]
+  V0=20 box 32: E=[-19.082102, -16.353735, -11.907871, -5.998238, -0.027728, 0.005133, 0.006527, 0.020531] bound=5 p(bound)=[2.000, 2.000, 2.001, 2.000, 2.003]
+     P_out=[0.00639, 0.02714, 0.06882, 0.15685, 0.80827] err vs root=[0.0000275, 0.0000638, -0.0000216, -0.0003987, -0.0003105] grid est=[0.0000275, 0.0000638, -0.0000216, -0.0003987, -0.0003107] box flag=[False, False, False, False, False]
+  one-sided point sampling V0=10 box 8: err=[0.00331, 0.01261, 0.02456] p=[0.997, 0.995, 0.993]
+  static workload, box 32: 268791 interior points across 9 solves
+K14 chapter 15: beats, free packet, diagnostics, coherent state
+  well 1+2: <x>(0)=-0.360253 amplitude=0.360252 discrete dipole=0.360253 32/(9 pi^2)=0.360253 grid period=1.6978 continuum period=1.6977
+  well 1: density change below 1e-10: True; well 1+3: max|<x>| below 1e-10: True
+  free k=2 dx=0.2: <x>(12)=13.3359 exact=14.0 sigma(12)=3.4085 exact=3.6056 <x>(8)=5.5573 lag(8)=0.4427 k*dx=0.40 v_g=1.9471 first edge frame=None max edge=3.47e-12
+  free k=2 dx=0.1: <x>(12)=13.8328 exact=14.0 sigma(12)=3.5552 exact=3.6056 <x>(8)=5.8886 lag(8)=0.1114 k*dx=0.20 v_g=1.9867 first edge frame=None max edge=1.62e-10
+  free k=2 dx=0.05: <x>(12)=13.9581 exact=14.0 sigma(12)=3.5929 exact=3.6056 <x>(8)=5.9721 lag(8)=0.0279 k*dx=0.10 v_g=1.9967 first edge frame=None max edge=3.93e-10
+     diagnostics: norm, energy drift and continuity all below 1e-11: True
+  free k=4 dx=0.2: <x>(12)=32.9744 exact=38.0 sigma(12)=2.8602 exact=3.6056 <x>(8)=18.6583 lag(8)=3.3417 k*dx=0.80 v_g=3.5868 first edge frame=95 max edge=1.49e-01
+     same grid, exact in time (expm_multiply): lag(8)=3.3416; norm and energy below 1e-11: True
+  free k=4 dx=0.1: <x>(12)=36.1078 exact=38.0 sigma(12)=2.6964 exact=3.6056 <x>(8)=21.1435 lag(8)=0.8565 k*dx=0.40 v_g=3.8942 first edge frame=85 max edge=5.61e-01
+  free k=4 dx=0.05: <x>(12)=36.5763 exact=38.0 sigma(12)=2.5138 exact=3.6056 <x>(8)=21.7844 lag(8)=0.2156 k*dx=0.20 v_g=3.9734 first edge frame=82 max edge=6.33e-01
+  coherent CN 10 steps/frame: max|<x> - 3 cos t|=0.0067 <x>(4 pi)=3.0000
+K15 chapter 16: double well
+  b=0.5: roots=[-7.874581, -7.539651, -2.342500, -1.006891] grid=[-7.874527, -7.539588, -2.342543, -1.006954] dE root=0.3349295 grid=0.3349389 period 2 pi/dE=18.76
+  b=1.0: roots=[-7.728532, -7.681428, -2.059016, -1.592944] grid=[-7.728474, -7.681367, -2.059055, -1.592988] dE root=0.0471037 grid=0.0471069 period 2 pi/dE=133.39
+  b=1.5: roots=[-7.708316, -7.701699, -1.942058, -1.769707] grid=[-7.708256, -7.701639, -1.942097, -1.769747] dE root=0.0066167 grid=0.0066174 period 2 pi/dE=949.60
+  ratios 7.110 7.119 e^(kappa/2)=7.119 kappa=3.9256
+  b=0 is the finite well V0=10: [-9.180244, -6.779036, -3.054300] vs roots [-9.180260, -6.779060, -3.054234]
+  tunnelling b=0.5: c=-0.49322 P_R(0)=0.00678 max=0.99316 at frame 28 (t=9.3333) P_R(40)=0.16757 two-level within 1e-5: True flux identity within 1e-11: True
+     max|P_R - two-level|: CN on H - E_ref 1.2e-06, CN on H itself 7.8e-03
+  tunnelling b=1.0: c=-0.49921 P_R(0)=0.00079 max=0.65394 at frame 120 (t=40.0000) P_R(40)=0.65394 two-level within 1e-5: True flux identity within 1e-11: True
+  tunnelling b=1.5: c=-0.49989 P_R(0)=0.00011 max=0.01752 at frame 120 (t=40.0000) P_R(40)=0.01752 two-level within 1e-5: True flux identity within 1e-11: True
+K16 chapter 17: barrier scattering
+  eps0=0.5 w=0.5: k0=1.0000 T=55.0000 steps/frame=23 P_R(T)=0.78257 P_L(T)=0.21742 Phi(T)=0.78257 Tbar=0.78261 T(eps0)=0.78645 Tbar/T(eps0)-1=-0.0049 |P_R-Tbar|=3.4e-05 flux identity within 1e-11: True edge below 1e-6: True
+  eps0=0.5 w=1: k0=1.0000 T=55.0000 steps/frame=23 P_R(T)=0.41974 P_L(T)=0.58024 Phi(T)=0.41974 Tbar=0.41976 T(eps0)=0.41997 Tbar/T(eps0)-1=-0.0005 |P_R-Tbar|=1.1e-05 flux identity within 1e-11: True edge below 1e-6: True
+     t at frame 60=27.5000 half de Broglie wavelength pi/k0=3.1416
+  eps0=0.5 w=2: k0=1.0000 T=55.0000 steps/frame=23 P_R(T)=0.07597 P_L(T)=0.92403 Phi(T)=0.07597 Tbar=0.07597 T(eps0)=0.07065 Tbar/T(eps0)-1=+0.0753 |P_R-Tbar|=1.4e-06 flux identity within 1e-11: True edge below 1e-6: True
+  eps0=1 w=0.5: k0=1.4142 T=38.8909 steps/frame=17 P_R(T)=0.88749 P_L(T)=0.11251 Phi(T)=0.88749 Tbar=0.88742 T(eps0)=0.88889 Tbar/T(eps0)-1=-0.0017 |P_R-Tbar|=7.3e-05 flux identity within 1e-11: True edge below 1e-6: True
+  eps0=1 w=1: k0=1.4142 T=38.8909 steps/frame=17 P_R(T)=0.66459 P_L(T)=0.33541 Phi(T)=0.66458 Tbar=0.66447 T(eps0)=0.66667 Tbar/T(eps0)-1=-0.0033 |P_R-Tbar|=1.2e-04 flux identity within 1e-11: True edge below 1e-6: True
+  eps0=1 w=2: k0=1.4142 T=38.8909 steps/frame=17 P_R(T)=0.34695 P_L(T)=0.65305 Phi(T)=0.34695 Tbar=0.34702 T(eps0)=0.33333 Tbar/T(eps0)-1=+0.0411 |P_R-Tbar|=7.2e-05 flux identity within 1e-11: True edge below 1e-6: True
+  eps0=2 w=0.5: k0=2.0000 T=27.5000 steps/frame=12 P_R(T)=0.94953 P_L(T)=0.05047 Phi(T)=0.94953 Tbar=0.94943 T(eps0)=0.94989 Tbar/T(eps0)-1=-0.0005 |P_R-Tbar|=1.1e-04 flux identity within 1e-11: True edge below 1e-6: True
+  eps0=2 w=1: k0=2.0000 T=27.5000 steps/frame=12 P_R(T)=0.88938 P_L(T)=0.11062 Phi(T)=0.88938 Tbar=0.88923 T(eps0)=0.89130 Tbar/T(eps0)-1=-0.0023 |P_R-Tbar|=1.5e-04 flux identity within 1e-11: True edge below 1e-6: True
+  eps0=2 w=2: k0=2.0000 T=27.5000 steps/frame=12 P_R(T)=0.97370 P_L(T)=0.02630 Phi(T)=0.97370 Tbar=0.97381 T(eps0)=0.98828 Tbar/T(eps0)-1=-0.0146 |P_R-Tbar|=1.1e-04 flux identity within 1e-11: True edge below 1e-6: True
+K17 chapter 18: ring, wrap-around, CN versus split operator
+  ring N=64 m=0: E=0.000000 (m^2/2=0.0) j=0.000000 (m/2pi=0.000000)
+  ring N=64 m=1: E=0.499599 (m^2/2=0.5) j=0.158899 (m/2pi=0.159155) rel E=-0.0803% rel j=-0.161%
+  ring N=64 m=2: E=1.993583 (m^2/2=2.0) j=0.316269 (m/2pi=0.318310) rel E=-0.3209% rel j=-0.641%
+  ring N=64 m=3: E=4.467565 (m^2/2=4.5) j=0.470592 (m/2pi=0.477465) rel E=-0.7208% rel j=-1.439%
+  ring packet k=2: circular centroid(12)=14.000 linear mean=14.000 L2 to periodised Gaussian below 1e-9: True
+  ring packet k=4: circular centroid(12)=38.000 linear mean=14.073 L2 to periodised Gaussian below 1e-9: True
+  coherent CN 1 step/frame: max dev=0.4151 <x>(4 pi)=2.8883 norm and energy below 1e-13: True 3 dH dt/2=0.333
+  coherent CN 1 step/frame on H itself (no E_ref): max dev=2.4929 <x>(4 pi)=1.3070
+  coherent, same grid exact in time: max dev=0.0023
+  coherent split 1 step/frame: energy wobble=1.2335e-02 Ha relative=2.467e-03 max dev=1.5147e-02
+  coherent split 10 step/frame: energy wobble=1.2337e-04 Ha relative=2.467e-05 max dev=1.5133e-04
+  wobble ratio 1:10 steps=99.98 omega_eff(dt=pi/30)=1.000457 rel=4.575e-04 dt^2/24=4.569e-04

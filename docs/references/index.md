@@ -60,6 +60,21 @@ renders them as author-year labels.
 | **DOI** | [10.1016/0021-9991(82)90091-2](https://doi.org/10.1016/0021-9991(82)90091-2) |
 | **Keywords** | `physics`, `numerics` |
 
+<a id="goldberg1967"></a>
+### `goldberg1967` — Computer-Generated Motion Pictures of One-Dimensional Quantum-Mechanical Transmission and Reflection Phenomena
+
+| Metadata | Value |
+| --- | --- |
+| **Type** | Journal article |
+| **Authors** | Goldberg, Abraham; Schey, Harry M.; Schwartz, Judah L. |
+| **Year** | 1967 |
+| **Journal** | American Journal of Physics |
+| **Volume** | 35 |
+| **Issue** | 3 |
+| **Pages** | 177–186 |
+| **DOI** | [10.1119/1.1973991](https://doi.org/10.1119/1.1973991) |
+| **Keywords** | `physics`, `numerics`, `teaching` |
+
 <a id="griffiths2018qm"></a>
 ### `griffiths2018qm` — Introduction to Quantum Mechanics
 
@@ -71,7 +86,7 @@ renders them as author-year labels.
 | **Edition** | 3 |
 | **Publisher** | Cambridge University Press |
 | **DOI** | [10.1017/9781316995433](https://doi.org/10.1017/9781316995433) |
-| **Notes** | Chapter-level DOIs are registered and are used as citation locators: ch. 1 The Wave Function, pp. 3–24, 10.1017/9781316995433.002; ch. 4 Quantum Mechanics in Three Dimensions, pp. 131–197, 10.1017/9781316995433.005; ch. 11 Quantum Dynamics, pp. 402–445, 10.1017/9781316995433.012. QuViz cites the normalized hydrogenic wavefunction at eq. (4.89), p. 151; the virial applications at problem 3.37, p. 125 and problem 4.48, eq. (4.218), p. 187; and hydrogenic probability current at problem 4.49, eqs. (4.220)–(4.221), pp. 187–188. Page ranges and chapter metadata were checked against the Cambridge/Crossref record. |
+| **Notes** | Chapter-level DOIs are registered and are used as citation locators: ch. 1 The Wave Function, pp. 3–24, 10.1017/9781316995433.002; ch. 2 Time-Independent Schrödinger Equation, pp. 25–90, 10.1017/9781316995433.003; ch. 4 Quantum Mechanics in Three Dimensions, pp. 131–197, 10.1017/9781316995433.005; ch. 11 Quantum Dynamics, pp. 402–445, 10.1017/9781316995433.012. QuViz cites the normalized hydrogenic wavefunction at eq. (4.89), p. 151; the virial applications at problem 3.37, p. 125 and problem 4.48, eq. (4.218), p. 187; and hydrogenic probability current at problem 4.49, eqs. (4.220)–(4.221), pp. 187–188. Page ranges and chapter metadata were checked against the Cambridge/Crossref record. |
 | **Keywords** | `physics`, `foundations` |
 
 <a id="probability-current-wikipedia"></a>
