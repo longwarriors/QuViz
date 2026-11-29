@@ -17,8 +17,9 @@ fixed; unpinned, every visual regression becomes an argument about whether the
 data moved instead. ``tests/test_visual_fixtures.py`` rebuilds all of them and
 refuses any difference.
 
-**Why these eight.** Six slices and two catalogs, chosen so that between them
-they exercise every branch a slice renderer has:
+**Why these eleven.** Six slices, three catalogs and two one-dimensional
+payloads. The slices are chosen so that between them they exercise every
+branch a slice renderer has:
 
 * ``2pz-real-xz`` -- ``wavefunction_real``, the only signed field. Its two
   lobes are ``+-7.28e-2 bohr^-3/2`` about an exact nodal plane, so it is the
@@ -37,9 +38,20 @@ they exercise every branch a slice renderer has:
 * ``1s2pz`` at ``t=0`` and ``t=8.4`` -- 1s + 2p_z, beating at
   ``omega = 3/8`` hartree. The positive control, and the pair the whole
   time-evolution feature is read through.
-* the two catalogs, so the preset strip renders the same buttons in the same
-  order in every screenshot rather than tracking whatever the route returns
-  that day.
+* the two scene catalogs, so the preset strip renders the same buttons in the
+  same order in every screenshot rather than tracking whatever the route
+  returns that day.
+* ``catalog-one-d`` -- ``GET /api/one-d/catalog``, which the 1D controls, the
+  static overlay and the request enumerator read in the web unit tests.
+* ``one-d-infinite-well-dx0.25`` -- a stationary 1D payload on the coarse grid:
+  seven levels, the resolution warning and its deliberate-demo note.
+* ``one-d-free-packet-small`` -- a small evolution payload
+  (``exp=free-packet&k=2&dx=0.4``, a live-lattice request): 121 frames of 201
+  points with a resolution warning and no demo note.
+
+The two 1D payloads are written compactly (no indent): with 121 frames an
+indented dump is about 1 MB, and the spec caps the pair at 600 KB. Their
+comparison is structural anyway, so the indent bought no readable diff.
 
 **Why ``t = 8.4``.** The Bohr period of 1s + 2p_z is
 ``2*pi / 0.375 = 16.7551...`` au, so half of it is ``8.3776``. The fixture uses
@@ -82,6 +94,7 @@ from pydantic import BaseModel
 
 from quviz.api.routes import orbital_catalog, superposition_catalog
 from quviz.conventions import BasisKind, PrincipalPlane, SliceObservable
+from quviz.lab1d.builders import build_evolution, build_stationary, catalog_models
 from quviz.physics.superposition import SuperpositionState, SuperpositionTerm
 from quviz.scene.slices import build_slice, build_superposition_slice
 
@@ -187,6 +200,24 @@ def _oscillating(time: float) -> Callable[[], BaseModel]:
     return build
 
 
+def _one_d_catalog() -> list[dict[str, Any]]:
+    """``GET /api/one-d/catalog`` as the JSON document the route serves."""
+
+    return [entry.model_dump(mode="json") for entry in catalog_models()]
+
+
+def _one_d_stationary() -> BaseModel:
+    """The coarse infinite well: seven levels and a deliberate resolution warning."""
+
+    return build_stationary("infinite-well", {"width": 2.0, "dx": 0.25})
+
+
+def _one_d_evolution() -> BaseModel:
+    """A small free packet on the live lattice: 121 frames of 201 display points."""
+
+    return build_evolution("free-packet", {"k": 2.0, "dx": 0.4})
+
+
 @dataclass(frozen=True, slots=True)
 class VisualFixture:
     """One committed response: the file it lives in, why it exists, how to rebuild it."""
@@ -194,10 +225,16 @@ class VisualFixture:
     name: str
     purpose: str
     build: Callable[[], Any]
+    compact: bool = False
 
     @property
     def path(self) -> Path:
         return DIRECTORY / f"{self.name}.json"
+
+    def text(self) -> str:
+        """The exact text this fixture's file holds."""
+
+        return canonical(self.build(), compact=self.compact)
 
 
 FIXTURES: Final[tuple[VisualFixture, ...]] = (
@@ -241,6 +278,23 @@ FIXTURES: Final[tuple[VisualFixture, ...]] = (
         purpose="the superposition preset strip, likewise pinned",
         build=superposition_catalog,
     ),
+    VisualFixture(
+        name="catalog-one-d",
+        purpose="the one-dimensional experiment catalogue the 1D controls and enumerator read",
+        build=_one_d_catalog,
+    ),
+    VisualFixture(
+        name="one-d-infinite-well-dx0.25",
+        purpose="a stationary 1D payload: seven coarse-grid levels with a resolution warning",
+        build=_one_d_stationary,
+        compact=True,
+    ),
+    VisualFixture(
+        name="one-d-free-packet-small",
+        purpose="a small 1D evolution payload: 121 frames of 201 points (exp=free-packet&k=2&dx=0.4)",
+        build=_one_d_evolution,
+        compact=True,
+    ),
 )
 
 
@@ -254,7 +308,7 @@ def fixture_named(name: str) -> VisualFixture:
     raise KeyError(f"no visual fixture named {name!r}; declared fixtures are {known}")
 
 
-def canonical(value: Any) -> str:
+def canonical(value: Any, *, compact: bool = False) -> str:
     """``value`` as the exact text its fixture holds, trailing newline included.
 
     A payload arrives as a pydantic model and a catalog as the plain list the
@@ -266,7 +320,8 @@ def canonical(value: Any) -> str:
     document = value.model_dump(mode="json") if isinstance(value, BaseModel) else value
     text = json.dumps(
         document,
-        indent=2,
+        indent=None if compact else 2,
+        separators=(",", ":") if compact else None,
         sort_keys=True,
         allow_nan=False,
         ensure_ascii=False,
@@ -280,7 +335,7 @@ def main() -> None:
         # ``newline="\n"`` because the default on Windows translates to CRLF,
         # and .gitattributes checks this tree out with LF: without it every
         # regeneration on Windows would rewrite every file in full.
-        fixture.path.write_text(canonical(fixture.build()), encoding="utf-8", newline="\n")
+        fixture.path.write_text(fixture.text(), encoding="utf-8", newline="\n")
         print(f"{fixture.path} ({fixture.path.stat().st_size} bytes)")
 
 
