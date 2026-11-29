@@ -126,7 +126,7 @@ function page({ href, config, lab, figures = [], labLinks = [] }) {
     addEventListener: () => { throw new Error('readyState is complete; no listener expected') },
   }
   const window = { location: { href } }
-  vm.runInNewContext(SOURCE, { window, document, URL, JSON, String })
+  vm.runInNewContext(SOURCE, { window, document, URL, URLSearchParams, JSON, String })
   return { window, document, article }
 }
 
@@ -267,6 +267,33 @@ for (const [lab, deepLink] of [
   assert.equal(window.QuvizFigure.siteRootFrom('not json', 'https://example.test/a/b/page.html'), 'https://example.test/a/b/')
   assert.equal(window.QuvizFigure.labRoot('../', 'https://example.test/a/b/'), 'https://example.test/a/')
   assert.equal(window.QuvizFigure.labRoot('http://127.0.0.1:8000/#stale', 'https://example.test/'), 'http://127.0.0.1:8000/')
+}
+
+// 5. A 1D chart shares the loader and unload behaviour with a hydrogen figure.
+{
+  const state = 'mode=lab1d&exp=ring&basis=complex&level=1&view=state'
+  const { window, article } = page({
+    href: 'https://example.test/repo/learn/textbook/18-periodic-split-operator/',
+    config: JSON.stringify({ base: '../..' }),
+    lab: '../',
+    figures: [[state, '图 18.1'], [EIGEN, '图 1.1']],
+  })
+  const [ring, hydrogen] = article.querySelectorAll('figure.quviz-figure')
+  assert.equal(ring.getAttribute('data-kind'), '1d')
+  assert.equal(ring.querySelector('.quviz-figure__badge').textContent, '交互图 · 一维')
+  const note = ring.querySelector('.quviz-figure__note').textContent
+  assert.ok(note.includes('一维实验室') && note.includes('SVG') && !note.includes('WebGL'))
+  assert.equal(hydrogen.hasAttribute('data-kind'), false)
+  assert.equal(hydrogen.querySelector('.quviz-figure__badge').textContent, '交互图 · WebGL')
+  assert.ok(hydrogen.querySelector('.quviz-figure__note').textContent.includes('WebGL'))
+  assert.equal(ring.querySelector('.quviz-figure__open').getAttribute('href'), `https://example.test/repo/#${state}`)
+  hydrogen.querySelector('.quviz-figure__load').click()
+  ring.querySelector('.quviz-figure__load').click()
+  assert.equal(hydrogen.querySelector('iframe'), null)
+  assert.equal(ring.querySelector('iframe').getAttribute('src'), `https://example.test/repo/#embed=1&${state}`)
+  assert.equal(window.QuvizFigure.isOneD('#exp=ring&mode=lab1d'), true)
+  assert.equal(window.QuvizFigure.isOneD('mode=lab1dx'), false)
+  assert.equal(window.QuvizFigure.isOneD('exp=mode%3Dlab1d'), false)
 }
 
 console.log('quviz-figure.js: ok')

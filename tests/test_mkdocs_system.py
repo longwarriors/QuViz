@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -178,6 +179,19 @@ def test_mathjax_and_mermaid_are_exactly_pinned_and_instant_navigation_aware() -
     figure = (DOCS / "assets/javascripts/quviz-figure.js").read_text(encoding="utf-8")
     assert "document$.subscribe(enhance)" in figure
     assert "window.QuvizFigure" in figure
+
+
+def test_one_d_figure_stage_aspect_ratio_adapts_to_the_reader_width() -> None:
+    css = (DOCS / "assets/stylesheets/extra.css").read_text(encoding="utf-8")
+    for width, selector, ratio in (
+        ("min-width: 45em", 'figure.quviz-figure[data-kind="1d"] .quviz-figure__stage', "4 / 3"),
+        ("max-width: 44.9375em", ".quviz-figure__stage", "4 / 5"),
+    ):
+        assert re.search(
+            rf"@media screen and \({re.escape(width)}\)\s*{{\s*{re.escape(selector)}\s*{{\s*"
+            rf"aspect-ratio:\s*{ratio};",
+            css,
+        )
 
 
 def test_mermaid_fence_reaches_runtime_as_plain_diagram_text() -> None:

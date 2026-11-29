@@ -281,6 +281,8 @@ def test_capability_summaries_do_not_regress_to_pre_slice_status() -> None:
     for summary in (readme, home):
         assert "解析含时叠加态" in summary
         assert "平面切片" in summary
+    assert "一维 TISE/TDSE" in home
+    assert "2D/3D TISE/TDSE" in home and "1D/2D/3D TISE/TDSE" not in home
 
 
 def test_home_page_leads_into_the_textbook_and_keeps_the_browser_smoke_targets() -> None:
