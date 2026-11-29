@@ -49,11 +49,17 @@ export interface StaticSuperpositionSpec {
   frames: 'playback-lattice'
 }
 
+/** The one-dimensional experiments selected for static export. */
+export interface StaticOneDSpec {
+  experiments: readonly string[]
+}
+
 /** spec.json, with its JSON keys as they are (contract). */
 export interface StaticSpec {
-  format: 'quviz-static-spec/1'
+  format: 'quviz-static-spec/2'
   eigenstates: StaticEigenstateSpec
   superpositions: StaticSuperpositionSpec
+  one_d: StaticOneDSpec
 }
 
 export interface StaticManifestEntry {
@@ -70,7 +76,7 @@ export interface StaticManifest {
   entries: Record<string, StaticManifestEntry>
 }
 
-const SPEC_FORMAT = 'quviz-static-spec/1'
+const SPEC_FORMAT = 'quviz-static-spec/2'
 const MANIFEST_FORMAT = 'quviz-static/1'
 /** The bases a spec may list; the deep-link parser (src/state/urlState.ts) accepts the same. */
 export const BASES: readonly BasisKind[] = ['real', 'complex']
@@ -91,6 +97,8 @@ const RESOLUTION_MIN = CAPABILITY_ROUTE_CONSTRAINTS.eigenstateIsosurface.paramet
 
 /** A superposition preset id, in the manifest's spec and in a `#preset=` deep link alike. */
 export const PRESET_ID = /^[a-z0-9][a-z0-9-]*$/
+/** A one-dimensional experiment id (lowercase letters and hyphens, as in the 1D catalogue). */
+const EXPERIMENT_ID = /^[a-z][a-z-]*$/
 const VERSION = /^[0-9a-f]{16}$/
 const FILE_NAME = /^files\/[0-9a-f]{24}\.(?:json|bin)$/
 const REQUEST_KEY = /^\/api\/[a-z-]+\/[a-z-]+(?:\?\S*)?$/
@@ -152,10 +160,10 @@ function choicesAt<T extends string>(value: unknown, path: string, allowed: read
   return chosen
 }
 
-function presetIdsAt(value: unknown, path: string): readonly string[] {
+function idsAt(value: unknown, path: string, pattern: RegExp, expectation: string): readonly string[] {
   const ids: string[] = []
   nonEmptyArrayAt(value, path).forEach((item, index) => {
-    const id = stringAt(item, `${path}[${index}]`, PRESET_ID, '必须是由小写字母、数字和连字符组成的预设 id。')
+    const id = stringAt(item, `${path}[${index}]`, pattern, expectation)
     if (ids.includes(id)) fail(`${path}[${index}]`, `重复出现 ${id}。`)
     ids.push(id)
   })
@@ -167,6 +175,7 @@ function specAt(raw: unknown, path: string): StaticSpec {
   if (spec.format !== SPEC_FORMAT) fail(`${path}.format`, `必须是 "${SPEC_FORMAT}"。`)
   const eigen = objectAt(spec.eigenstates, `${path}.eigenstates`)
   const superposed = objectAt(spec.superpositions, `${path}.superpositions`)
+  const oneD = objectAt(spec.one_d, `${path}.one_d`)
   const e = (key: string): string => `${path}.eigenstates.${key}`
   const s = (key: string): string => `${path}.superpositions.${key}`
   if (superposed.frames !== 'playback-lattice') fail(s('frames'), '必须是 "playback-lattice"。')
@@ -186,7 +195,7 @@ function specAt(raw: unknown, path: string): StaticSpec {
       observables: choicesAt(eigen.observables, e('observables'), SLICE_OBSERVABLES),
     },
     superpositions: {
-      presets: presetIdsAt(superposed.presets, s('presets')),
+      presets: idsAt(superposed.presets, s('presets'), PRESET_ID, '必须是由小写字母、数字和连字符组成的预设 id。'),
       representations: choicesAt(superposed.representations, s('representations'), REPRESENTATIONS),
       resolution: resolutionAt(superposed.resolution, s('resolution')),
       probability_mass: numberAt(superposed.probability_mass, s('probability_mass'), MASS.min, MASS.max),
@@ -194,6 +203,9 @@ function specAt(raw: unknown, path: string): StaticSpec {
       planes: choicesAt(superposed.planes, s('planes'), PRINCIPAL_PLANES),
       observables: choicesAt(superposed.observables, s('observables'), SLICE_OBSERVABLES),
       frames: 'playback-lattice',
+    },
+    one_d: {
+      experiments: idsAt(oneD.experiments, `${path}.one_d.experiments`, EXPERIMENT_ID, '必须是由小写字母和连字符组成的一维实验 id。'),
     },
   }
 }
