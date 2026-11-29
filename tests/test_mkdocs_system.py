@@ -212,6 +212,7 @@ def test_phase_zero_python_api_reference_covers_public_modules() -> None:
         "quviz.scene.models",
         "quviz.scene.slices",
         "quviz.scene.streamlines",
+        "quviz.solvers.eigen",
         "quviz.solvers.grid",
         "quviz.solvers.potentials",
     }
