@@ -79,16 +79,17 @@ export function Inspector({
   const state = metadata?.state
   // An eigenstate and a superposition carry different metadata shapes on
   // purpose, but the contract panel must describe whichever one is on screen.
-  const label = metadata?.label ?? mixture?.label
+  const mixtureKet = mixture?.label.replace(/(\|\d+,\d+,-?\d+)>/g, '$1⟩')
+  const label = metadata?.label ?? mixtureKet
   const observable = metadata?.observable ?? mixture?.observable
   const representation = metadata?.representation ?? mixture?.representation
   const energy = metadata?.energy_hartree ?? mixture?.energy_expectation_hartree
   // A catalogue superposition is titled by its panel name, with the server's
-  // ket string kept verbatim on a monospace line underneath; a custom one has
+  // ket on a monospace line underneath; a custom one has
   // no name but its ket.
   const preset = mixture === undefined ? undefined : catalogueMixtureFor(mixture.terms, mixtures)
   const title = preset === undefined ? label : mixtureLabel(preset)
-  const ket = preset === undefined ? undefined : mixture?.label
+  const ket = preset === undefined ? undefined : mixtureKet
   // With nothing on screen, "waiting" is true only while a request can still
   // answer: a failed or a refused one never brings metadata.
   const noMetadata = status.error
@@ -285,7 +286,7 @@ export function Inspector({
               </div>
             ) : null}
             {status.gridResolution !== undefined ? (
-              <div>
+              <div className="qv-measure">
                 <dt>3D 网格</dt>
                 <dd>
                   {formatFinite(status.gridResolution, { kind: 'count' })}³ · Δ=
@@ -308,7 +309,7 @@ export function Inspector({
               <div><dt>切片平面</dt><dd>{status.plane}</dd></div>
             ) : null}
             {status.sliceResolution !== undefined ? (
-              <div>
+              <div className="qv-measure">
                 <dt>2D 网格</dt>
                 <dd>
                   {formatFinite(status.sliceResolution, { kind: 'count' })} ×{' '}
@@ -450,7 +451,7 @@ export function Inspector({
               </div>
             ) : null}
             {status.timeAu !== undefined ? (
-              <div>
+              <div className="qv-measure">
                 <dt>t</dt>
                 <dd>{formatFiniteUnit(status.timeAu, { kind: 'fixed', digits: 2 }, 'a.u.')}</dd>
               </div>
@@ -464,7 +465,7 @@ export function Inspector({
               </div>
             ) : null}
             {status.superposition ? (
-              <div>
+              <div className="qv-measure">
                 <dt>⟨H⟩</dt>
                 <dd>
                   {formatFiniteUnit(
@@ -480,7 +481,7 @@ export function Inspector({
               <div><dt>流线数</dt><dd>{formatFinite(status.lineCount, { kind: 'count' })}</dd></div>
             ) : null}
             {status.maxSpeed !== undefined ? (
-              <div>
+              <div className="qv-measure">
                 <dt>Max |j|/ρ</dt>
                 <dd>{formatFiniteUnit(status.maxSpeed, { kind: 'exponential', digits: 3 }, 'a.u.')}</dd>
               </div>

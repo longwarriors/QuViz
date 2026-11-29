@@ -12,6 +12,8 @@ export const LINE_HEIGHT = 16
 export const CHIP_HEIGHT = 22
 export const CHIP_GAP = 6
 export const PAD = 8
+const ANNOTATION_ROW = 15
+const ANNOTATION_FONT = 10
 /** Room the body's own axes take inside it: tick labels, titles, the right energy axis. */
 export const AXIS_MARGIN = { top: 16, right: 46, bottom: 34, left: 46, rightBare: 12 } as const
 
@@ -111,15 +113,13 @@ export interface StageLayout {
 
 function layoutWarning(content: WarningContent, plot: Rect): WarningLayout | null {
   const width = plot.width - 2 * PAD
-  const budget = Math.max(0, Math.floor((plot.height / 2 - PAD) / LINE_HEIGHT))
-  const lines = [
-    ...wrapText(`⚠ ${content.first ?? content.note ?? ''}`, width, STAGE_FONT_SIZE, 2),
-    ...(content.first === null || content.note === null ? [] : wrapText(content.note, width, STAGE_FONT_SIZE, 2)),
-    ...(content.more > 0 ? [truncateText(`另有 ${content.more} 条（见可信度卡片）`, width, STAGE_FONT_SIZE)] : []),
-  ].slice(0, budget)
+  const budget = Math.min(2, Math.floor((plot.height / 2 - 6) / LINE_HEIGHT))
+  const summary = [content.first, content.note, content.more > 0 ? `另有 ${content.more} 条（见可信度卡片）` : null]
+    .filter(Boolean).join(' · ')
+  const lines = wrapText(`⚠ ${summary}`, width, STAGE_FONT_SIZE, budget)
   if (lines.length === 0) return null
   return {
-    box: { x: plot.x, y: plot.y, width: plot.width, height: lines.length * LINE_HEIGHT + PAD },
+    box: { x: plot.x, y: plot.y, width: Math.min(plot.width, Math.max(...lines.map(line => textWidth(line, STAGE_FONT_SIZE))) + 2 * PAD), height: lines.length * LINE_HEIGHT + 6 },
     lines,
     full: content.full,
   }
@@ -206,6 +206,28 @@ export function axisFrame(body: Rect, rightAxis: boolean): Rect {
     width: Math.max(0, body.width - left - right),
     height: Math.max(0, body.height - AXIS_MARGIN.top - AXIS_MARGIN.bottom),
   }
+}
+
+/** Flow short captions across the margin above the traces. In a shallow embed
+ * the caption budget is at most half the data area; the title retains every line. */
+export function annotationLayout(frame: Rect, captions: readonly string[]) {
+  const labels: { text: string; x: number; y: number }[] = []
+  const rows = Math.floor(frame.height / (2 * ANNOTATION_ROW))
+  let row = 0
+  let offset = 0
+  for (const caption of captions) {
+    const text = truncateText(caption, frame.width, ANNOTATION_FONT)
+    const width = textWidth(text, ANNOTATION_FONT)
+    if (offset > 0 && offset + width > frame.width) {
+      row++
+      offset = 0
+    }
+    if (row >= rows) break
+    labels.push({ text, x: frame.x + offset, y: frame.y + ANNOTATION_FONT + row * ANNOTATION_ROW })
+    offset += width + 16
+  }
+  const height = Math.min(rows, row + 1) * ANNOTATION_ROW
+  return { labels, captions, plot: { ...frame, y: frame.y + height, height: frame.height - height } }
 }
 
 /** True when `inner` lies inside `outer` (to a hundredth of a pixel). */

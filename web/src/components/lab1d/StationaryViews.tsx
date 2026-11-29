@@ -16,8 +16,8 @@ import {
   type Rect,
   type StationaryModel,
 } from './model'
-import { axisFrame, gridSpacing, GRID_MIN_SPACING_PX, truncateText } from './stageLayout'
-import { boxExtent, paddedDomain, potentialPath, spatialPath, StageAxes, StageDefs, svgId, Walls } from './StageFrame'
+import { annotationLayout, axisFrame, gridSpacing, GRID_MIN_SPACING_PX, textWidth, truncateText } from './stageLayout'
+import { boxExtent, paddedDomain, PlotAnnotations, potentialPath, spatialPath, StageAxes, StageDefs, svgId, Walls } from './StageFrame'
 
 export interface StationaryViewProps {
   model: StationaryModel
@@ -31,8 +31,6 @@ export interface StationaryViewProps {
 export const CROWDED_GAP_PX = 24
 /** Level metrics the `forbidden` overlay labels its shading with (see the plan's contract questions). */
 export const FORBIDDEN_METRIC_IDS = ['forbidden_probability', 'decay_length'] as const
-
-const NOTE_FONT = 10
 
 /**
  * The smallest screen gap between level lines, counting a degenerate pair
@@ -84,10 +82,6 @@ function LevelOverlays({
   extent: [number, number]
 }) {
   const bottom = frame.y + frame.height
-  const label = FORBIDDEN_METRIC_IDS.map((id) => level.metrics.find((metric) => metric.id === id))
-    .filter((metric) => metric !== undefined)
-    .map((metric) => headlineText(metric))
-    .join(' · ')
   return (
     <g className="qv-lab1d-level-overlays">
       {overlays.includes('forbidden')
@@ -103,11 +97,6 @@ function LevelOverlays({
             />
           ))
         : null}
-      {overlays.includes('forbidden') ? (
-        <text className="qv-lab1d-note" data-forbidden-label="" x={frame.x + 14} y={frame.y + 26}>
-          {truncateText(label === '' ? '阴影：经典禁区' : `阴影：经典禁区 · ${label}`, Math.max(0, frame.width - 28), NOTE_FONT)}
-        </text>
-      ) : null}
       {overlays.includes('turning')
         ? level.turningPoints.map((point) => (
             <line key={point} className="qv-lab1d-turning" data-turning-point={point} x1={x(point)} x2={x(point)} y1={frame.y} y2={bottom} />
@@ -137,18 +126,14 @@ function GridTicks({ positions, frame, x }: { positions: readonly number[]; fram
   )
 }
 
-/** Right-aligned note rows at the top of the frame; rows that would leave the frame are dropped. */
-function Notes({ frame, lines }: { frame: Rect; lines: readonly string[] }) {
-  const fitting = lines.filter((_, index) => 12 + index * 13 <= frame.height)
-  return (
-    <g className="qv-lab1d-notes">
-      {fitting.map((line, index) => (
-        <text key={line} className="qv-lab1d-note" x={frame.x + frame.width - 14} y={frame.y + 12 + index * 13} textAnchor="end">
-          {truncateText(line, Math.max(0, frame.width - 28), NOTE_FONT)}
-        </text>
-      ))}
-    </g>
-  )
+/** The shading caption travels with the other annotations above the curves. */
+function forbiddenCaption(level: LevelModel | null, overlays: readonly string[]): string[] {
+  if (level === null || !overlays.includes('forbidden')) return []
+  const details = FORBIDDEN_METRIC_IDS.map((id) => level.metrics.find((metric) => metric.id === id))
+    .filter((metric) => metric !== undefined)
+    .map((metric) => headlineText(metric))
+    .join(' · ')
+  return [details === '' ? '阴影：经典禁区' : `阴影：经典禁区 · ${details}`]
 }
 
 /** The `levels` view. */
@@ -156,18 +141,28 @@ export function LevelsView({ model, level, overlays, rect, onSelectLevel }: Stat
   const ids = useId()
   const hatchId = svgId(ids, 'hatch')
   const clipId = svgId(ids, 'clip')
-  const frame = axisFrame(rect, false)
+  const available = axisFrame(rect, false)
   const extent = boxExtent(model)
-  const x = linearScale(extent, [frame.x, frame.x + frame.width])
   const energies = model.levels.map((entry) => entry.energy)
   const potentialMin = Math.min(...model.potential.v.filter(Number.isFinite))
   const references = overlays.includes('ref') ? model.levels.map(referenceEnergy).filter((ref) => ref !== null) : []
   const domain = paddedDomain([potentialMin, ...energies, ...references], 0.06, 0.14)
-  const y = linearScale(domain, [frame.y + frame.height, frame.y])
   const selected = selectedLevel(model, level)
   const boundCount = model.runMetrics.find((metric) => metric.id === 'bound_count')
-  const minGap = distinctGap(energies.map(y))
+  const captions = [
+    `纵向比例任意 · ${boundCount ? `束缚态 ${boundCount.value} 个` : `${model.levels.length} 个能级`}`,
+    `符号约定：${model.signConvention}`,
+    ...(overlays.includes('ref') ? ['虚线：参照能级'] : []),
+    ...forbiddenCaption(selected, overlays),
+  ]
+  const header = annotationLayout(available, captions)
+  const gapScale = linearScale(domain, [header.plot.height, 0])
+  const minGap = distinctGap(energies.map(gapScale))
   const crowded = minGap < CROWDED_GAP_PX
+  const annotations = crowded ? annotationLayout(available, [...captions, '能级拥挤：只画选中态']) : header
+  const frame = annotations.plot
+  const x = linearScale(extent, [frame.x, frame.x + frame.width])
+  const y = linearScale(domain, [frame.y + frame.height, frame.y])
   const shown = crowded ? (selected === null ? [] : [selected]) : model.levels
   const peak = Math.max(0, ...shown.flatMap((entry) => entry.psiReal.map(Math.abs))) || 1
   // One arbitrary scale for every ψ drawn: 42 % of the tightest gap, or 18 % of the frame when crowded.
@@ -178,25 +173,30 @@ export function LevelsView({ model, level, overlays, rect, onSelectLevel }: Stat
     const isSelected = entry.level === selected?.level
     const lineY = y(entry.energy)
     const kind = entry.classification === 'box' ? 'qv-lab1d-box-state' : 'qv-lab1d-level'
-    const isolated = model.levels.every((other) => other === entry || Math.abs(y(other.energy) - lineY) >= 16)
-    const showLabel = isSelected || isolated
-    const forbidden = overlays.includes('forbidden') && entry.metrics.find((metric) => metric.id === 'forbidden_probability')
     return (
       <g key={entry.level} data-level-line={entry.level} data-selected={isSelected ? 'true' : 'false'} data-classification={entry.classification}>
         <line className={`${kind} qv-lab1d-level-faint`} x1={frame.x} x2={frame.x + frame.width} y1={lineY} y2={lineY} />
         {allowedIntervals(entry, extent).map(([start, end]) => (
           <line key={start} className={kind} x1={x(Math.max(start, extent[0]))} x2={x(Math.min(end, extent[1]))} y1={lineY} y2={lineY} />
         ))}
-        {showLabel ? (
-          <>
-            <text className="qv-lab1d-level-value" x={frame.x + 14} y={lineY - 4}>
-              {`E = ${formatMetricValue(entry.energy)} Ha`}
-            </text>
-            <text className="qv-lab1d-level-label" x={frame.x + frame.width - 14} y={lineY - 4} textAnchor="end">
-              {`${entry.label}${entry.boxFlag ? ' · 盒' : ''}${entry.classification === 'box' ? ' · 盒态' : ''}${forbidden ? ` · ${forbidden.label} ${formatMetricValue(forbidden.value)}` : ''}`}
-            </text>
-          </>
-        ) : null}
+      </g>
+    )
+  })
+  // Labels are painted after all the curves so their paper halos cover crossings.
+  const labels = model.levels.map((entry) => {
+    const lineY = y(entry.energy)
+    const isSelected = entry.level === selected?.level
+    const isolated = model.levels.every((other) => other === entry || Math.abs(y(other.energy) - lineY) >= 16)
+    if (!isSelected && !isolated) return null
+    const forbidden = overlays.includes('forbidden') && entry.metrics.find((metric) => metric.id === 'forbidden_probability')
+    const energy = `E = ${formatMetricValue(entry.energy)} Ha`
+    const details = `${entry.label}${entry.boxFlag ? ' · 盒' : ''}${entry.classification === 'box' ? ' · 盒态' : ''}${forbidden ? ` · ${forbidden.label} ${formatMetricValue(forbidden.value)}` : ''}`
+    return (
+      <g key={entry.level}>
+        <text className="qv-lab1d-level-value" x={frame.x + 12} y={lineY - 4}>{energy}</text>
+        <text className="qv-lab1d-level-label" x={frame.x + frame.width - 12} y={lineY - 4} textAnchor="end">
+          {truncateText(details, frame.width - 32 - textWidth(energy, 11), 11)}
+        </text>
       </g>
     )
   })
@@ -228,6 +228,7 @@ export function LevelsView({ model, level, overlays, rect, onSelectLevel }: Stat
             d={psiPath(entry)}
           />
         ))}
+        {labels}
       </g>
       {overlays.includes('grid') ? <GridTicks positions={model.x} frame={frame} x={x} /> : null}
       <Walls frame={frame} walls={model.walls} hatchId={hatchId} />
@@ -250,15 +251,7 @@ export function LevelsView({ model, level, overlays, rect, onSelectLevel }: Stat
           />
         )
       })}
-      <Notes
-        frame={frame}
-        lines={[
-          `纵向比例任意 · ${boundCount ? `束缚态 ${boundCount.value} 个` : `${model.levels.length} 个能级`}`,
-          `符号约定：${model.signConvention}`,
-          ...(crowded ? ['能级拥挤：只画选中态'] : []),
-          ...(overlays.includes('ref') ? ['虚线：参照能级'] : []),
-        ]}
-      />
+      <PlotAnnotations layout={annotations} />
     </g>
   )
 }
@@ -271,7 +264,13 @@ export function StateView({ model, level, overlays, rect }: StationaryViewProps)
   const selected = selectedLevel(model, level)
   const complex = selected !== null && selected.psiImag !== null
   const boxState = selected?.classification === 'box'
-  const frame = axisFrame(rect, complex)
+  const annotations = annotationLayout(axisFrame(rect, complex), [
+    selected === null ? '没有能级' : `${selected.label}${boxState ? ' · 盒态' : ''} · E = ${formatMetricValue(selected.energy)} Ha`,
+    `符号约定：${model.signConvention}`,
+    ...(complex ? ['实线：|ψ|²（右轴）· 虚线：Re ψ、Im ψ'] : []),
+    ...forbiddenCaption(selected, overlays),
+  ])
+  const frame = annotations.plot
   const extent = boxExtent(model)
   const x = linearScale(extent, [frame.x, frame.x + frame.width])
   const real = selected?.psiReal ?? []
@@ -312,14 +311,7 @@ export function StateView({ model, level, overlays, rect }: StationaryViewProps)
       </g>
       {overlays.includes('grid') ? <GridTicks positions={model.x} frame={frame} x={x} /> : null}
       <Walls frame={frame} walls={model.walls} hatchId={hatchId} />
-      <Notes
-        frame={frame}
-        lines={[
-          selected === null ? '没有能级' : `${selected.label}${boxState ? ' · 盒态' : ''} · E = ${formatMetricValue(selected.energy)} Ha`,
-          `符号约定：${model.signConvention}`,
-          ...(complex ? ['实线：|ψ|²（右轴）· 虚线：Re ψ、Im ψ'] : []),
-        ]}
-      />
+      <PlotAnnotations layout={annotations} />
     </g>
   )
 }

@@ -214,6 +214,42 @@ export function SeriesPlot({
           {xTitle}
         </text>
       </g>
+      {times.length === 0 ? null : (
+        <line
+          className="qv-chart-crosshair"
+          data-frame-cursor={shown}
+          x1={x(times[shown])}
+          x2={x(times[shown])}
+          y1={plot.y}
+          y2={plot.y + plot.height}
+        />
+      )}
+      {series.map((entry, index) => (
+        <g key={entry.id} className={`qv-lab1d-series-${index % GLYPHS.length}`}>
+          {entry.reference === null ? null : (
+            <path
+              className="qv-lab1d-ref"
+              data-series-reference={entry.id}
+              d={gappedPath(entry.reference.map(point))}
+            />
+          )}
+          <path className="qv-lab1d-num" data-series={entry.id} d={gappedPath(entry.values.map(point))} />
+          {scale === 'log'
+            ? entry.values.map((value, frameIndex) =>
+                belowFloor(value) ? (
+                  <circle
+                    key={frameIndex}
+                    className="qv-lab1d-hollow"
+                    data-floor={entry.id}
+                    cx={x(times[frameIndex] ?? t0)}
+                    cy={y(LOG_FLOOR)}
+                    r={2.5}
+                  />
+                ) : null,
+              )
+            : null}
+        </g>
+      ))}
       {thresholds.map((threshold) =>
         threshold <= high ? (
           <g key={threshold} data-threshold={threshold}>
@@ -243,32 +279,6 @@ export function SeriesPlot({
           </g>
         ) : null,
       )}
-      {series.map((entry, index) => (
-        <g key={entry.id} className={`qv-lab1d-series-${index % GLYPHS.length}`}>
-          {entry.reference === null ? null : (
-            <path
-              className="qv-lab1d-ref"
-              data-series-reference={entry.id}
-              d={gappedPath(entry.reference.map(point))}
-            />
-          )}
-          <path className="qv-lab1d-num" data-series={entry.id} d={gappedPath(entry.values.map(point))} />
-          {scale === 'log'
-            ? entry.values.map((value, frameIndex) =>
-                belowFloor(value) ? (
-                  <circle
-                    key={frameIndex}
-                    className="qv-lab1d-hollow"
-                    data-floor={entry.id}
-                    cx={x(times[frameIndex] ?? t0)}
-                    cy={y(LOG_FLOOR)}
-                    r={2.5}
-                  />
-                ) : null,
-              )
-            : null}
-        </g>
-      ))}
       {floorHits ? (
         <text className="qv-lab1d-note" data-floor-note="" x={plot.x + 4} y={y(LOG_FLOOR) - 4}>
           ≤ 1e-16
@@ -277,16 +287,6 @@ export function SeriesPlot({
       {times.length > 0 ? (
         <SeriesKey box={keyBox} times={times} series={series} x={x} y={y} notes={seriesNotes} frame={showMax ? null : shown} />
       ) : null}
-      {times.length === 0 ? null : (
-        <line
-          className="qv-chart-crosshair"
-          data-frame-cursor={shown}
-          x1={x(times[shown])}
-          x2={x(times[shown])}
-          y1={plot.y}
-          y2={plot.y + plot.height}
-        />
-      )}
     </g>
   )
 }

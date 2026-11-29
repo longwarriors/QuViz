@@ -303,9 +303,6 @@ const GEOMETRY_SCALE = 1.02
  */
 const SETTLE = { timeout: 30_000 } as const
 
-/** The key the lab remembers a dismissed guide under (src/components/GuideDialog.tsx). */
-const GUIDE_SEEN_KEY = 'quviz.guide.v1'
-
 /** The WebGL surface, which is the only thing any baseline here is of. */
 const canvasOf = (page: Page): Locator => page.locator('canvas')
 
@@ -407,11 +404,6 @@ async function openApp(
   ).toBeDefined()
   const origin = baseURL as string
   const ledger = await installApiHarness(page, { origin, ...options })
-  // The guide dialog opens on a first visit and is modal. Every test here is a
-  // returning visitor, so the controls under it stay clickable.
-  await page.addInitScript((key) => {
-    window.localStorage.setItem(key, 'seen')
-  }, GUIDE_SEEN_KEY)
   await page.goto('/')
   await expect(page.locator('span[data-status]')).toHaveAttribute('data-status', 'error', SETTLE)
 

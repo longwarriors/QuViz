@@ -1,7 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import '../../lab.css'
-import '../../styles/lab.css'
 import { SeriesPlot } from '../charts/SeriesChart'
 import { BudgetPlot } from './BudgetChart'
 import { ConvergencePlot } from './ConvergenceChart'
@@ -9,6 +8,7 @@ import { DensityView } from './DensityView'
 import { diagnosticsPlot, observablePlot } from './evolutionPlots'
 import {
   clampFrame,
+  headlineText,
   headlinesFor,
   plotRect,
   resolveView,
@@ -66,24 +66,34 @@ function StageDescription({ id, model, view, frame, level, describedBy }: {
 function HeadlineChips({ chips }: { chips: readonly HeadlineLayout[] }) {
   return (
     <g className="qv-lab1d-headlines">
-      {chips.map((chip) => (
-        <g
-          key={chip.metric.id}
-          className="qv-lab1d-headline"
-          data-headline={chip.metric.id}
-          data-value={String(chip.metric.value)}
-          data-box="headline"
-        >
-          <rect x={chip.box.x} y={chip.box.y} width={chip.box.width} height={chip.box.height} rx={11} />
-          <text>
-            {chip.lines.map((line, index) => (
-              <tspan key={index} x={chip.box.x + PAD} y={chip.box.y + STAGE_FONT_SIZE + 3 + index * LINE_HEIGHT}>
-                {line}
-              </tspan>
-            ))}
-          </text>
-        </g>
-      ))}
+      {chips.map((chip) => {
+        const valueStart = chip.metric.label.length + ' = '.length
+        const valueEnd = headlineText({ ...chip.metric, reference: null }).length
+        let offset = 0
+        return (
+          <g
+            key={chip.metric.id}
+            className="qv-lab1d-headline"
+            data-headline={chip.metric.id}
+            data-value={String(chip.metric.value)}
+            data-box="headline"
+          >
+            <rect x={chip.box.x} y={chip.box.y} width={chip.box.width} height={chip.box.height} rx={5} />
+            {chip.lines.map((line, index) => {
+              const start = Math.max(0, valueStart - offset)
+              const end = Math.max(0, valueEnd - offset)
+              offset += line.length
+              return (
+                <text key={index} x={chip.box.x + PAD} y={chip.box.y + STAGE_FONT_SIZE + 3 + index * LINE_HEIGHT}>
+                  {line.slice(0, start)}
+                  <tspan className="qv-lab1d-headline-value">{line.slice(start, end)}</tspan>
+                  <tspan className="qv-lab1d-headline-reference">{line.slice(end)}</tspan>
+                </text>
+              )
+            })}
+          </g>
+        )
+      })}
     </g>
   )
 }

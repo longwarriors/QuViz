@@ -118,7 +118,7 @@ describe('Inspector title of a superposition', () => {
     // Its own line, so a narrow panel wraps the ket between terms and never
     // splits "complex basis" across lines.
     expect(markup).toContain(
-      '<h2>1s + 2p_z · Bohr 振荡</h2><p class="qv-detail-sub qv-detail-ket">0.707|1,0,0&gt; + 0.707|2,1,0&gt;</p>' +
+      '<h2>1s + 2p_z · Bohr 振荡</h2><p class="qv-detail-sub qv-detail-ket">0.707|1,0,0⟩ + 0.707|2,1,0⟩</p>' +
         '<p class="qv-detail-sub">complex basis</p>',
     )
     expect(markup).not.toContain('<h2>0.707|1,0,0')
@@ -131,14 +131,14 @@ describe('Inspector title of a superposition', () => {
     ]
     const markup = titled(arrivedMixture(custom, '0.6|1,0,0> + 0.8|2,1,0>'), [BOHR_PRESET])
 
-    expect(markup).toContain('<h2>0.6|1,0,0&gt; + 0.8|2,1,0&gt;</h2>')
+    expect(markup).toContain('<h2>0.6|1,0,0⟩ + 0.8|2,1,0⟩</h2>')
     expect(markup).toContain('<p class="qv-detail-sub">2 项叠加 · complex basis</p>')
     expect(markup).not.toContain('Bohr 振荡')
   })
 
   it('titles by the ket until a catalogue has arrived to name it', () => {
     const markup = titled(arrivedMixture(BOHR_TERMS, BOHR_KET))
-    expect(markup).toContain('<h2>0.707|1,0,0&gt; + 0.707|2,1,0&gt;</h2>')
+    expect(markup).toContain('<h2>0.707|1,0,0⟩ + 0.707|2,1,0⟩</h2>')
     expect(markup).not.toContain('qv-detail-ket')
   })
 

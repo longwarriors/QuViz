@@ -5,7 +5,7 @@ import type { SceneStatus } from './api/types'
 import { ControlPanel } from './components/ControlPanel'
 import { EmbedBar } from './components/EmbedBar'
 import { ErrorBoundary, LabFailure } from './components/ErrorBoundary'
-import { GuideDialog, shouldAutoOpenGuide } from './components/GuideDialog'
+import { GuideDialog } from './components/GuideDialog'
 import { Header } from './components/Header'
 import { Inspector } from './components/Inspector'
 import { Legend } from './components/Legend'
@@ -32,9 +32,7 @@ function LabShell() {
   const [status, setStatus] = useState<SceneStatus>({ loading: true })
   const [controlsOpen, setControlsOpen] = useState(() => !mobile)
   const [detailOpen, setDetailOpen] = useState(() => !compact)
-  const [guideOpen, setGuideOpen] = useState(
-    () => !embed && shouldAutoOpenGuide(window.location.hash),
-  )
+  const [guideOpen, setGuideOpen] = useState(false)
   // Why no scene is mounted at all (no WebGL, or the scene crashed), or null.
   // The canvas is the only source of status, so without this the shell would
   // wait for its first frame forever: a loading card over the notice, and a

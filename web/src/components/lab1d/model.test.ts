@@ -153,6 +153,10 @@ describe('headline text', () => {
       '',
     ])
     expect(VIEW_LABELS.diagnostics).toBe('守恒诊断')
+    for (const [wire, display] of [['bohr/(hbar/hartree)', 'bohr·Eₕ/ħ'], ['(hbar/hartree)^-1', 'Eₕ/ħ']]) {
+      expect(unitLabel(wire)).toBe(display)
+      expect(unitLabel(display)).toBe(display)
+    }
     expect(OVERLAY_LABELS.point).toBe('单侧逐点取样')
     expect(ATTOSECONDS_PER_AU).toBeCloseTo(24.188843, 6)
   })

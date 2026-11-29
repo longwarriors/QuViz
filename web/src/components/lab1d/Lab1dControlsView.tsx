@@ -1,9 +1,9 @@
 import { Eye, FlaskConical, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { ControlGroup } from '../controls/ControlGroup'
 import { OptionRow } from '../controls/rows'
-import { LevelList } from './LevelList'
+import { LevelList, revealListSelection } from './LevelList'
 import {
   OVERLAY_LABELS,
   snapToLattice,
@@ -209,6 +209,11 @@ export function Lab1dControlsView({
   const [active, setActive] = useState<GroupId>('experiment')
   const sections = useRef<Partial<Record<GroupId, HTMLElement | null>>>({})
 
+  useEffect(() => {
+    const list = sections.current.experiment?.querySelector<HTMLElement>('.qv-group-body')
+    revealListSelection(list, '[aria-pressed="true"]')
+  }, [open, expanded.experiment, selection.experimentId, experiments.length])
+
   if (!open) {
     return (
       <button
@@ -242,6 +247,7 @@ export function Lab1dControlsView({
               key={experiment.id}
               label={experiment.title}
               note={experiment.summary}
+              title={experiment.summary}
               pressed={experiment.id === selection.experimentId}
               tags={[{ text: experiment.kind === 'evolution' ? '演化' : '定态' }]}
               data={{ 'data-experiment': experiment.id }}
@@ -296,7 +302,7 @@ export function Lab1dControlsView({
   }
 
   return (
-    <aside className="qv-controls qv-glass" data-chrome="" data-lab1d-controls="" aria-label="控制面板">
+    <aside className="qv-controls qv-glass qv-lab1d-controls" data-chrome="" data-lab1d-controls="" aria-label="控制面板">
       <div className="qv-controls-head">
         {headSlot}
         <h2>控制</h2>

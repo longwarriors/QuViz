@@ -83,6 +83,7 @@ describe('Lab1dInspectorView', () => {
     expect(captions).toContain('第 95 帧')
     expect(captions).toContain('整次运行')
     expect(panel.querySelector('[data-metric-row="mean_x_final"]')).not.toBeNull()
+    expect(panel.querySelector('[data-metric-row="group_velocity"] td')!.textContent).toContain(' bohr·Eₕ/ħ')
     await tree.unmount()
   })
 

@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
 import type { SceneStatus, SuperpositionMetadata, SuperpositionPreset } from './api/types'
-import { GUIDE_SEEN_KEY } from './components/GuideDialog'
 import { mount, type MountedTree } from './test/mount'
 
 /**
@@ -164,7 +163,6 @@ beforeEach(() => {
   crash.shell = false
   binding.bound = 0
   catalogue.superpositions = []
-  localStorage.setItem(GUIDE_SEEN_KEY, 'seen')
 })
 
 afterEach(() => {
@@ -473,42 +471,36 @@ describe('App: embed mode and the guide', () => {
     }
   })
 
-  it('opens the guide on a first visit, from the header later, and never over a deep link', async () => {
-    localStorage.clear()
-    const first = await shell()
-    try {
-      expect(q(first, '[role="dialog"]')?.getAttribute('aria-modal')).toBe('true')
-      await interact(() => q<HTMLButtonElement>(first, 'button[aria-label="关闭指南"]')?.click())
-      expect(q(first, '[role="dialog"]')).toBeNull()
-      await interact(() => q<HTMLButtonElement>(first, 'button[data-action="open-guide"]')?.click())
-      expect(q(first, '[role="dialog"]')).not.toBeNull()
-      // While the guide is up, the page's own Escape (focus fell to the body,
-      // e.g. after a click on the dialog's text) leaves the panel under it alone...
-      await interact(() => {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
-      })
-      expect(q(first, '[data-mock-inspector]')?.dataset.open).toBe('true')
-      // ...and Escape in the guide closes the guide alone.
-      await interact(() => {
-        q(first, '[role="dialog"]')?.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
-        )
-      })
-      expect(q(first, '[role="dialog"]')).toBeNull()
-      expect(q(first, '[data-mock-inspector]')?.dataset.open).toBe('true')
-    } finally {
-      await first.unmount()
-    }
-
-    localStorage.clear()
-    window.history.replaceState(null, '', '#mode=eigenstate&n=3')
-    const linked = await shell()
-    try {
-      expect(q(linked, '[role="dialog"]')).toBeNull()
-    } finally {
-      await linked.unmount()
-    }
-  })
+  it.each(['first visit', 'returning visit', 'deep link', 'storage unavailable'])(
+    'opens the guide only when the header button is clicked (%s)',
+    async (visit) => {
+      if (visit === 'returning visit') localStorage.setItem('quviz.guide.v1', 'seen')
+      if (visit === 'deep link') window.history.replaceState(null, '', '#mode=eigenstate&n=3')
+      if (visit === 'storage unavailable') {
+        vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
+          throw new DOMException('denied', 'SecurityError')
+        })
+      }
+      const tree = await shell()
+      try {
+        expect(q(tree, '[role="dialog"]')).toBeNull()
+        const opener = q<HTMLButtonElement>(tree, 'button[data-action="open-guide"]')!
+        opener.focus()
+        await interact(() => opener.click())
+        expect(q(tree, '[role="dialog"]')?.getAttribute('aria-modal')).toBe('true')
+        expect(document.activeElement?.getAttribute('role')).toBe('tab')
+        // Escape closes the guide alone, even when focus fell back to the page.
+        await interact(() => {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+        })
+        expect(q(tree, '[role="dialog"]')).toBeNull()
+        expect(q(tree, '[data-mock-inspector]')?.dataset.open).toBe('true')
+        expect(document.activeElement).toBe(opener)
+      } finally {
+        await tree.unmount()
+      }
+    },
+  )
 
   it('leaves the URL binding to main.tsx: the shell never binds it a second time', async () => {
     // B11's bootstrap binds once per page. A second binding here would add a

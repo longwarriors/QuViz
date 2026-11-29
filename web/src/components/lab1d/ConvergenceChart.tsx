@@ -4,7 +4,8 @@ import { belowFloor, formatLogTick, LOG_FLOOR, logScale, logTicks } from '../cha
 import { gappedPath } from '../charts/SeriesChart'
 import { formatFinite } from '../format'
 import { formatMetricValue, type ConvergenceModel, type Rect } from './model'
-import { axisFrame, truncateText } from './stageLayout'
+import { PlotAnnotations } from './StageFrame'
+import { annotationLayout, axisFrame } from './stageLayout'
 
 export interface ConvergencePlotProps {
   rect: Rect
@@ -15,7 +16,6 @@ export interface ConvergencePlotProps {
 }
 
 const FIXED2 = { kind: 'fixed', digits: 2 } as const
-const KEY_FONT = 10
 
 /** An error whose magnitude sits below the 1e-16 floor (an exact 0 included). */
 const atFloor = (error: number | null): boolean => error !== null && belowFloor(Math.abs(error))
@@ -40,7 +40,6 @@ export function convergenceDomain(values: readonly (number | null)[]): [number, 
  * `point` overlay the point-sampling ladder as triangles.
  */
 export function ConvergencePlot({ rect, model, level, showPoint }: ConvergencePlotProps) {
-  const plot = axisFrame(rect, false)
   const entry = model.levels.find((candidate) => candidate.level === level) ?? model.levels[0]
   const point = showPoint ? (model.pointSampling?.find((candidate) => candidate.level === entry?.level) ?? null) : null
   if (entry === undefined || model.dx.length === 0) {
@@ -50,6 +49,14 @@ export function ConvergencePlot({ rect, model, level, showPoint }: ConvergencePl
       </text>
     )
   }
+  const annotations = annotationLayout(axisFrame(rect, false), [
+    `${entry.label} · p = ${orderText(entry.order)}`,
+    '实心：真实误差 · 空心：Richardson 估计',
+    '虚线：斜率 2',
+    ...(point === null ? [] : [`三角：单侧逐点取样 p = ${orderText(point.order)}`]),
+    ...(point?.errors[0] == null ? [] : [`逐点取样误差（Δx = ${model.dx[0]}）${formatMetricValue(point.errors[0])} Ha`]),
+  ])
+  const plot = annotations.plot
   const dxLow = Math.min(...model.dx) / 1.5
   const dxHigh = Math.max(...model.dx) * 1.5
   const x = logScale([dxLow, dxHigh], [plot.x, plot.x + plot.width])
@@ -66,7 +73,6 @@ export function ConvergencePlot({ rect, model, level, showPoint }: ConvergencePl
   const slopeFrom =
     slopeIndex < 0 ? null : { dx: model.dx[slopeIndex], error: Math.abs(entry.trueErrors[slopeIndex] as number) }
   const floorHit = errors.some(atFloor)
-  const keyWidth = Math.max(0, plot.width - 8)
 
   return (
     <g className="qv-lab1d-convergence" data-box="convergence" data-level-shown={entry.level}>
@@ -76,6 +82,7 @@ export function ConvergencePlot({ rect, model, level, showPoint }: ConvergencePl
         ))}
       </g>
       <g className="qv-chart-axis" data-axis="y">
+        <line x1={plot.x} x2={plot.x} y1={plot.y} y2={plot.y + plot.height} />
         {logTicks(low, high, 5).map((tick) => (
           <text key={tick} x={plot.x - 5} y={y(tick) + 3} textAnchor="end">
             {formatLogTick(tick)}
@@ -100,10 +107,11 @@ export function ConvergencePlot({ rect, model, level, showPoint }: ConvergencePl
         <path
           className="qv-lab1d-ref"
           data-slope-reference=""
-          d={gappedPath([
-            [x(dxHigh), y(slopeFrom.error * (dxHigh / slopeFrom.dx) ** 2)],
-            [x(dxLow), y(slopeFrom.error * (dxLow / slopeFrom.dx) ** 2)],
-          ])}
+          d={gappedPath([dxHigh, dxLow].map(step => {
+            const dx = Math.max(slopeFrom.dx * Math.sqrt(low / slopeFrom.error),
+              Math.min(step, slopeFrom.dx * Math.sqrt(high / slopeFrom.error)))
+            return [x(dx), y(slopeFrom.error * (dx / slopeFrom.dx) ** 2)]
+          }))}
         />
       )}
       <path className="qv-lab1d-num" data-convergence-line="true" d={gappedPath(trueAt)} />
@@ -129,7 +137,7 @@ export function ConvergencePlot({ rect, model, level, showPoint }: ConvergencePl
             data-floor={atFloor(entry.estimates[index]) ? 'true' : undefined}
             cx={position[0]}
             cy={position[1]}
-            r={4}
+            r={6}
           />
         ),
       )}
@@ -154,19 +162,7 @@ export function ConvergencePlot({ rect, model, level, showPoint }: ConvergencePl
           ≤ 1e-16
         </text>
       ) : null}
-      <g className="qv-lab1d-key-block">
-        {[
-          `${entry.label} · p = ${orderText(entry.order)}`,
-          '实心：真实误差 · 空心：Richardson 估计',
-          '虚线：斜率 2',
-          ...(point === null ? [] : [`三角：单侧逐点取样 p = ${orderText(point.order)}`]),
-          ...(point?.errors[0] == null ? [] : [`逐点取样误差（Δx = ${model.dx[0]}）${formatMetricValue(point.errors[0])} Ha`]),
-        ].map((line, row) => (
-          <text key={line} className="qv-lab1d-key" x={plot.x + 4} y={plot.y + 12 + row * 13}>
-            {truncateText(line, keyWidth, KEY_FONT)}
-          </text>
-        ))}
-      </g>
+      <PlotAnnotations layout={annotations} />
     </g>
   )
 }

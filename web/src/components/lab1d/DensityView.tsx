@@ -61,6 +61,7 @@ export function DensityView({ model, frame, overlays, rect }: DensityViewProps) 
   const ids = useId()
   const hatchId = svgId(ids, 'hatch')
   const clipId = svgId(ids, 'clip')
+  const gradientId = svgId(ids, 'density')
   const shown = clampFrame(model, frame)
   const box = axisFrame(rect, true)
   const extent = useMemo(() => boxExtent(model), [model])
@@ -95,6 +96,12 @@ export function DensityView({ model, frame, overlays, rect }: DensityViewProps) 
   return (
     <g className="qv-lab1d-view" data-stage-view="density" data-box="body" data-frame={shown}>
       <StageDefs hatchId={hatchId} clipId={clipId} frame={box} />
+      <defs>
+        <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor="var(--qv-paper-accent)" stopOpacity={0.18} />
+          <stop offset="100%" stopColor="var(--qv-paper-accent)" stopOpacity={0.02} />
+        </linearGradient>
+      </defs>
       <StageAxes
         rect={rect}
         frame={box}
@@ -105,7 +112,7 @@ export function DensityView({ model, frame, overlays, rect }: DensityViewProps) 
       />
       <g clipPath={`url(#${clipId})`}>
         <path className="qv-lab1d-potential" data-potential="" d={potentialPath(model.potential, extent, x, yEnergy, energy)} />
-        <path className="qv-lab1d-density-area" d={paths.area} />
+        <path className="qv-lab1d-density-area" fill={`url(#${gradientId})`} d={paths.area} />
         <path className="qv-lab1d-num" data-density={shown} d={paths.line} />
         {overlays.includes('ref') && paths.reference !== null ? (
           <path className="qv-lab1d-ref" data-reference-density={shown} d={paths.reference} />

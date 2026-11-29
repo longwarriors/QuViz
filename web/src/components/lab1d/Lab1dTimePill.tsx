@@ -19,7 +19,9 @@ export interface Lab1dTimePillProps {
 }
 
 /** The stationary headline (spec §4.4 时间胶囊). */
-export const STATIONARY_1D_TEXT = '定态：|ψ|² 不随时间变化；实部与虚部按 e^{−iEt/ħ} 转动'
+const STATIONARY_PREFIX = '定态：|ψ|² 不随时间变化；实部与虚部按 '
+const PHASE_EXPONENT = '−iEt/ħ'
+export const STATIONARY_1D_TEXT = `${STATIONARY_PREFIX}e^{${PHASE_EXPONENT}} 转动`
 
 const FIXED1 = { kind: 'fixed', digits: 1 } as const
 const FIXED2 = { kind: 'fixed', digits: 2 } as const
@@ -52,12 +54,14 @@ export function scrubberText(model: EvolutionModel, frame: number): string {
 export function Lab1dTimePill({ model, frame, playing, speed, compact, onFrame, onPlay, onPause, onReplay, onSpeed }: Lab1dTimePillProps) {
   if (model === null || model.kind === 'stationary' || model.times.length === 0) {
     return (
-      <section className="qv-time-pill qv-glass" data-chrome="" data-time-kind="stationary-1d" data-compact={compact ? 'true' : undefined} aria-label="时间演化">
+      <section className="qv-time-pill qv-glass qv-lab1d-time" data-chrome="" data-time-kind="stationary-1d" data-compact={compact ? 'true' : undefined} aria-label="时间演化">
         <div className="qv-time-row">
           <span className="qv-time-glyph" aria-hidden="true">
             <Play size={18} />
           </span>
-          <p className="qv-time-headline">{model === null ? '正在载入一维数据' : STATIONARY_1D_TEXT}</p>
+          <p className="qv-time-headline">
+            {model === null ? '正在载入一维数据' : <>{STATIONARY_PREFIX}<span className="qv-lab1d-phase">e<sup>{PHASE_EXPONENT}</sup></span> 转动</>}
+          </p>
         </div>
       </section>
     )
@@ -146,7 +150,7 @@ export function Lab1dTimePill({ model, frame, playing, speed, compact, onFrame, 
     <output className="qv-lab1d-readout" data-time-readout="">
       {compact
         ? `t = ${formatFinite(model.times[shown], FIXED2)} · 帧 ${shown}/${last}`
-        : timeReadout(model, shown)}
+        : timeReadout(model, shown).split(/(?=· )/u).map((clause, index) => <span key={index}>{clause}</span>)}
     </output>
   )
   return (

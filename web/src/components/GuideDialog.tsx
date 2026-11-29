@@ -4,8 +4,6 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { runtimeMode } from '../api/runtimeMode'
 import { nextRovingIndex } from './rovingTabs'
 
-export const GUIDE_SEEN_KEY = 'quviz.guide.v1'
-
 export interface GuideChapter {
   title: string
   /** Relative to the Pages site root, where the lab lives; the textbook is at learn/. */
@@ -32,35 +30,6 @@ export const TEXTBOOK_CHAPTERS: readonly GuideChapter[] = [
   { title: '附录 A 常见误区', path: 'learn/textbook/appendix-a-misconceptions/' },
   { title: '附录 B 符号与单位', path: 'learn/textbook/appendix-b-notation-units/' },
 ]
-
-function storage(): Storage | null {
-  try {
-    return globalThis.localStorage ?? null
-  } catch {
-    return null
-  }
-}
-
-export function guideSeen(): boolean {
-  try {
-    return storage()?.getItem(GUIDE_SEEN_KEY) === 'seen'
-  } catch {
-    return false
-  }
-}
-
-export function markGuideSeen(): void {
-  try {
-    storage()?.setItem(GUIDE_SEEN_KEY, 'seen')
-  } catch {
-    // Storage refused (private mode, policy): the guide may open again next visit.
-  }
-}
-
-/** Auto-open on a first visit without a deep link; a deep link means "show me this state". */
-export function shouldAutoOpenGuide(hash: string): boolean {
-  return hash.replace(/^#/, '') === '' && !guideSeen()
-}
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]'
 
@@ -173,7 +142,6 @@ export function GuideDialog({ open, onClose }: { open: boolean; onClose: () => v
 
   useEffect(() => {
     if (!open) return undefined
-    markGuideSeen()
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
     dialogRef.current?.querySelector<HTMLElement>('[role="tab"][tabindex="0"]')?.focus()
     return () => previous?.focus()

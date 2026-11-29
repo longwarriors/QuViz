@@ -38,7 +38,14 @@ export function budgetExtent(model: BudgetModel): number {
  * zero and says so.
  */
 export function BudgetPlot({ rect, model, level }: BudgetPlotProps) {
-  const plot = axisFrame(rect, false)
+  const available = axisFrame(rect, false)
+  const selected = model.levels.find((entry) => entry.level === level)
+  const belowPrecision = model.levels.some((entry) => entry.boxBelowPrecision)
+  const sum = selected && selected.grid !== null && selected.box !== null
+    ? `${selected.label} · 估计和 ${formatMetricValue(selected.grid + selected.box)} Ha` : null
+  const headerRows = Math.min(1 + Number(sum !== null) + Number(belowPrecision), Math.floor(available.height / 30))
+  const headerHeight = headerRows * 15
+  const plot = { ...available, y: available.y + headerHeight, height: available.height - headerHeight }
   const extent = budgetExtent(model) * 1.1
   const linthresh = Math.max(1e-15, extent * 1e-4)
   const y = symlogScale([-extent, extent], [plot.y + plot.height, plot.y], linthresh)
@@ -46,8 +53,6 @@ export function BudgetPlot({ rect, model, level }: BudgetPlotProps) {
   const band = plot.width / count
   const barWidth = Math.max(1, band * 0.22)
   const zero = y(0)
-  const belowPrecision = model.levels.some((entry) => entry.boxBelowPrecision)
-  const selected = model.levels.find((entry) => entry.level === level)
   const keySlot = Math.min(70, plot.width / 3)
   return (
     <g className="qv-lab1d-budget" data-box="budget">
@@ -57,6 +62,7 @@ export function BudgetPlot({ rect, model, level }: BudgetPlotProps) {
         ))}
       </g>
       <g className="qv-chart-axis" data-axis="y">
+        <line x1={plot.x} x2={plot.x} y1={plot.y} y2={plot.y + plot.height} />
         {symlogTicks(extent, linthresh, 2).map((tick) => (
           <text key={tick} x={plot.x - 5} y={y(tick) + 3} textAnchor="end">
             {tickText(tick)}
@@ -99,26 +105,26 @@ export function BudgetPlot({ rect, model, level }: BudgetPlotProps) {
           </g>
         )
       })}
-      <g className="qv-lab1d-key-block">
+      {headerRows >= 1 ? <g className="qv-lab1d-key-block">
         {BARS.map((kind, slot) => (
           <g key={kind} data-bar-key={kind}>
-            <rect className="qv-lab1d-bar" data-bar={kind} x={plot.x + 4 + slot * keySlot} y={plot.y + 4} width={8} height={8} />
-            <text className="qv-lab1d-key" x={plot.x + 16 + slot * keySlot} y={plot.y + 12}>
+            <rect className="qv-lab1d-bar" data-bar={kind} x={plot.x + 4 + slot * keySlot} y={available.y + 2} width={8} height={8} />
+            <text className="qv-lab1d-key" x={plot.x + 16 + slot * keySlot} y={available.y + 10}>
               {truncateText(BAR_LABELS[kind], keySlot - 16, KEY_FONT)}
             </text>
           </g>
         ))}
-      </g>
-      {selected && selected.grid !== null && selected.box !== null ? (
-        <text className="qv-lab1d-key" data-budget-sum="" x={plot.x + 4} y={plot.y + 25}>
-          {truncateText(`${selected.label} · 估计和 ${formatMetricValue(selected.grid + selected.box)} Ha`, plot.width - 8, KEY_FONT)}
+      </g> : null}
+      {sum !== null && headerRows >= 2 ? (
+        <text className="qv-lab1d-key" data-budget-sum="" x={plot.x + 4} y={available.y + 25}>
+          {truncateText(sum, plot.width - 8, KEY_FONT)}
         </text>
       ) : null}
       <text className="qv-chart-axis-title" data-budget-note="" x={plot.x + plot.width} y={rect.y + rect.height - 3} textAnchor="end">
         {truncateText(BUDGET_NOTE, Math.max(0, rect.width - 4), KEY_FONT)}
       </text>
-      {belowPrecision ? (
-        <text className="qv-lab1d-key" data-below-precision-note="" x={plot.x + 4} y={plot.y + 38}>
+      {belowPrecision && headerRows >= 2 + Number(sum !== null) ? (
+        <text className="qv-lab1d-key" data-below-precision-note="" x={plot.x + 4} y={available.y + headerHeight - 5}>
           {truncateText('盒子估计低于求解精度者按 0 画', Math.max(0, plot.width - 8), KEY_FONT)}
         </text>
       ) : null}

@@ -122,6 +122,7 @@ describe('TimePill: where a clock exists', () => {
       expect(clock(stationary)).toBeNull()
       expect(playback(stationary)).toBeNull()
       expect(stationary.container.textContent).toContain(STATIONARY_HEADLINE)
+      expect(stationary.container.querySelector('.qv-time-note sup')?.textContent).toBe('−iEt/ħ')
       expect(stationary.container.querySelector('[data-time-kind]')?.getAttribute('data-time-kind')).toBe('stationary')
       expect(stationary.container.querySelector('[data-chrome]')).not.toBeNull()
     } finally {

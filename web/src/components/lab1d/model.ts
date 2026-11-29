@@ -219,8 +219,10 @@ export function resolveView(model: Lab1dModel, view: string): string {
 /** Attoseconds per atomic unit of time ħ/Eₕ (CODATA 2018: 2.4188843265857e-17 s). */
 export const ATTOSECONDS_PER_AU = 24.188843265857
 
-/** The adapter supplies display units, including any unrecognized unit verbatim. */
+/** Preserve display units and typeset compound atomic units arriving in wire notation. */
 export function unitLabel(unit: string | null): string {
+  if (unit === 'bohr/(hbar/hartree)') return 'bohr·Eₕ/ħ'
+  if (unit === '(hbar/hartree)^-1') return 'Eₕ/ħ'
   return unit ?? ''
 }
 
