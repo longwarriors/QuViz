@@ -54,3 +54,10 @@
 .qv-lab1d-energy-label { fill: var(--qv-ok); font-size: 11px; }
 .qv-lab1d-region { fill: var(--qv-text-2); font-size: 11px; }
 .qv-lab1d-mean line { stroke: var(--qv-text); stroke-width: 1; }
+
+/* ---- 1D lab: the stage (inside .qv-stage; never chrome) ---- */
+.qv-lab1d-stage { position: absolute; inset: 0; }
+.qv-lab1d-stage > svg { display: block; width: 100%; height: 100%; font-family: var(--qv-font); }
+.qv-lab1d-stage[data-stale="true"] > svg { opacity: .45; }
+.qv-lab1d-headline rect { fill: var(--qv-glass-strong); stroke: var(--qv-border); stroke-width: 1; }
+.qv-lab1d-headline text { fill: var(--qv-text); font-size: 12px; }
