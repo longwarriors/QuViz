@@ -22,6 +22,9 @@ import {
   fetchCurrentField,
   fetchIsosurface,
   fetchMetadata,
+  fetchOneDCatalog,
+  fetchOneDEvolution,
+  fetchOneDStationary,
   fetchOrbitalMetadata,
   fetchPointCloud,
   fetchSlice,
@@ -35,11 +38,13 @@ import {
   parseSuperpositionCatalog,
   rememberSuperpositionCatalog,
 } from './client'
+import { Lab1dContractError } from './lab1dContract'
 import { parsePointCloud as parsePointCloudFromQvpc } from './qvpc'
 import { SliceContractError } from './sliceContract'
 import { requestKey, resetTransport, setTransport, type Transport } from './transport'
 import type {
   CurrentFieldPayload,
+  OneDExperiment,
   OrbitalMetadata,
   OrbitalParameters,
   SceneStatus,
@@ -1130,5 +1135,68 @@ describe('the remembered superposition catalogue', () => {
     routeFetch({ '/api/superposition/catalog': () => jsonResponse([{ id: 'bad' }]) })
     await expect(fetchSuperpositionCatalog()).rejects.toThrow('superposition catalog[0]')
     expect(lastSuperpositionCatalog()).toEqual(fetched)
+  })
+})
+
+describe('the one-dimensional fetchers', () => {
+  // Served as the committed bytes: a JSON.stringify round trip would turn the
+  // fixtures' -0.0 samples into 0 and no longer be the payload the server sent.
+  const visualText = (name: string): string =>
+    readFileSync(fileURLToPath(new URL(`../../../tests/fixtures/visual/${name}`, import.meta.url)), 'utf-8')
+  const served = (name: string): Response =>
+    new Response(visualText(name), { status: 200, headers: { 'content-type': 'application/json' } })
+  const CATALOG = JSON.parse(visualText('catalog-one-d.json')) as OneDExperiment[]
+  const STATIONARY: unknown = JSON.parse(visualText('one-d-infinite-well-dx0.25.json'))
+  const EVOLUTION: unknown = JSON.parse(visualText('one-d-free-packet-small.json'))
+  const experiment = (id: string): OneDExperiment => CATALOG.find((entry) => entry.id === id) as OneDExperiment
+
+  it('fetch the catalogue and both payload kinds by the one request spelling, validated', async () => {
+    routeFetch({
+      '/api/one-d/catalog': () => served('catalog-one-d.json'),
+      '/api/one-d/stationary': () => served('one-d-infinite-well-dx0.25.json'),
+      '/api/one-d/evolution': () => served('one-d-free-packet-small.json'),
+    })
+    const { signal } = new AbortController()
+
+    expect((await fetchOneDCatalog(signal)).map((entry) => entry.id)).toContain('barrier')
+    expect(await fetchOneDStationary(experiment('infinite-well'), { width: 2, dx: 0.25 }, signal)).toEqual(STATIONARY)
+    expect(await fetchOneDEvolution(experiment('free-packet'), { k: 2, dx: 0.4 }, signal)).toEqual(EVOLUTION)
+
+    expect(requestTo('/api/one-d/catalog').url.search).toBe('')
+    expect(requestTo('/api/one-d/stationary').url.search).toBe('?exp=infinite-well&width=2&dx=0.25')
+    expect(requestTo('/api/one-d/evolution').url.search).toBe('?exp=free-packet&k=2&dx=0.4')
+    expect(fetchMock.mock.calls.every(([, init]) => init?.signal === signal)).toBe(true)
+  })
+
+  it('surface a refusal as its FastAPI detail, and a malformed payload as a contract error', async () => {
+    routeFetch({
+      '/api/one-d/catalog': () => errorResponse('catalogue offline', 503),
+      '/api/one-d/stationary': () => errorResponse('{"detail":"跳变不在格点上：x = 1.01 bohr 不是网格节点"}', 422),
+      '/api/one-d/evolution': () => jsonResponse({ ...(EVOLUTION as object), times_au: [0] }),
+    })
+    await expect(fetchOneDCatalog()).rejects.toThrow('catalogue offline')
+    await expect(fetchOneDStationary(experiment('infinite-well'), { width: 2, dx: 0.25 })).rejects.toThrow(
+      '跳变不在格点上：x = 1.01 bohr 不是网格节点',
+    )
+    await expect(fetchOneDEvolution(experiment('free-packet'), { k: 2, dx: 0.4 })).rejects.toBeInstanceOf(
+      Lab1dContractError,
+    )
+  })
+
+  it('go through the installed transport, like every other fetcher', async () => {
+    const seen: string[] = []
+    setTransport({
+      request(route, query) {
+        seen.push(requestKey(route, query))
+        return Promise.resolve(errorResponse('{"detail":"静态教材版未预计算这一组合。"}', 404))
+      },
+    })
+    try {
+      await expect(fetchOneDStationary(experiment('ring'), { basis: 'real' })).rejects.toThrow('静态教材版未预计算这一组合。')
+    } finally {
+      resetTransport()
+    }
+    expect(seen).toEqual(['/api/one-d/stationary?exp=ring&basis=real'])
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

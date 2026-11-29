@@ -343,3 +343,20 @@ export type SliceObservable = components['schemas']['SliceObservable']
  * schema for the reason given above: an alias cannot drift from the API.
  */
 export type RadialProfile = components['schemas']['RadialProfile']
+
+/**
+ * The one-dimensional lab's wire types (`/api/one-d/*`), RE-EXPORTED from the
+ * generated schema for the same reason as the slice types above: an alias
+ * cannot say something the API does not. The element types are derived from
+ * the three payload types by indexed access, so they follow whatever the
+ * Python models name their nested classes.
+ */
+export type OneDExperiment = components['schemas']['OneDExperiment']
+export type OneDStationaryPayload = components['schemas']['OneDStationaryPayload']
+export type OneDEvolutionPayload = components['schemas']['OneDEvolutionPayload']
+export type OneDPayload = OneDStationaryPayload | OneDEvolutionPayload
+export type OneDParameter = OneDExperiment['parameters'][number]
+export type OneDLevel = OneDStationaryPayload['levels'][number]
+export type OneDMetric = OneDStationaryPayload['trust'][number]
+export type OneDWarning = OneDStationaryPayload['warnings'][number]
+export type OneDSeries = OneDEvolutionPayload['series'][number]
