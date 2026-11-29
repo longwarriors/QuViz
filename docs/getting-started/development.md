@@ -95,11 +95,11 @@ uv run --locked --no-sync python scripts/build_pages.py --skip-data --serve 4180
 npm --prefix web run test:pages
 ```
 
-它在上面的子路径下验证开场场景、表示法切换、未预计算提示、叠加态播放、深链接、嵌入模式、教材页及其手机宽度排版（教材页需要网络以加载 MathJax），然后由 `assert-pages-run.mjs` 审计报告，只有恰好 9 项测试各运行一次且全部通过才算绿。
+它在上面的子路径下验证开场场景、表示法切换、叠加态播放、深链接、嵌入模式与教材的手机排版（教材页加载 MathJax 需要网络）。一维用例还验证目录与请求隔离、视图和帧切换、未预计算提示、地址栏往返，以及第二部分每章一张嵌入图。`assert-pages-run.mjs` 要求 13 项测试各运行一次且全部通过。
 
 ## 视觉像素门禁（Docker）
 
-`web/playwright.config.ts` 在非 Linux 上直接拒绝加载：五张基线是固定镜像里 SwiftShader 的像素。本地运行需要 Docker Desktop（Linux 容器）：
+视觉门禁要求六张基线，含五张 SwiftShader 切片画布与一张无限深势阱 SVG 舞台。`web/playwright.config.ts` 只允许在 Linux 运行，所有基线均须在固定镜像内生成和比较。本地运行需要 Docker Desktop（Linux 容器）：
 
 ```powershell
 pwsh scripts/visual-docker.ps1                 # check：对照已提交基线（npm run test:visual）

@@ -8,9 +8,10 @@
  * whether the physics moved instead, and every green run silently depends on a
  * server being installed, seeded and versioned the same way on every machine.
  *
- * So the app talks to this module instead. Each of the six slice payloads and
- * both catalogs is served VERBATIM from `tests/fixtures/visual/`, the files
- * `scripts/write_visual_fixtures.py` writes and `tests/test_visual_fixtures.py`
+ * So the app talks to this module instead. The six slice payloads, the 1D
+ * stationary payload and all three catalogs come verbatim from
+ * `tests/fixtures/visual/`, the files `scripts/write_visual_fixtures.py`
+ * writes and `tests/test_visual_fixtures.py`
  * rebuilds and byte-compares. The bytes that reach the browser are therefore
  * the same bytes a reviewer reads in the diff.
  *
@@ -65,8 +66,10 @@ export const ORBITAL_CATALOG = '/api/orbitals/catalog'
 export const SUPERPOSITION_CATALOG = '/api/superposition/catalog'
 export const EIGENSTATE_SLICE = '/api/orbitals/slice'
 export const SUPERPOSITION_SLICE = '/api/superposition/slice'
+export const ONE_D_CATALOG = '/api/one-d/catalog'
+export const ONE_D_STATIONARY = '/api/one-d/stationary'
 
-/** Shorthand for the two catalog endpoints, whose queries are empty. */
+/** Fixture names shared by the 3D catalogue routes and the slice assertions. */
 export const CATALOG_ORBITALS = 'catalog-orbitals'
 export const CATALOG_SUPERPOSITION = 'catalog-superposition'
 
@@ -153,6 +156,9 @@ export const superpositionSliceQuestion = (params: Readonly<Record<string, strin
 export const VISUAL_FIXTURES: Readonly<Record<string, string>> = {
   [ORBITAL_CATALOG]: CATALOG_ORBITALS,
   [SUPERPOSITION_CATALOG]: CATALOG_SUPERPOSITION,
+  [ONE_D_CATALOG]: 'catalog-one-d',
+  [question(ONE_D_STATIONARY, { exp: 'infinite-well', width: '2', dx: '0.25' })]:
+    'one-d-infinite-well-dx0.25',
 
   // 2p_z in the real basis: the signed field, whose nodal line is the xy plane
   // and therefore runs across v = 0 -- horizontally on screen.

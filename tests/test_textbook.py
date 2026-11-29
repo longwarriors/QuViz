@@ -30,6 +30,7 @@ seeding change cannot silently falsify the prose.
 
 from __future__ import annotations
 
+import ast
 import math
 import re
 from collections.abc import Callable, Iterator, Mapping
@@ -50,7 +51,14 @@ from quviz.api.app import create_app
 from quviz.api.routes import _parse_superposition, superposition_catalog
 from quviz.conventions import BasisKind, PrincipalPlane, SliceObservable
 from quviz.export.catalog_spec import DEFAULT_SPEC
-from quviz.lab1d.catalog import EXPERIMENTS, Experiment, ParameterValue, level_count_for, spell
+from quviz.lab1d.catalog import (
+    EXPERIMENTS,
+    Experiment,
+    ParameterValue,
+    level_count_for,
+    spell,
+    static_combinations,
+)
 from quviz.physics.hydrogenic import hydrogenic_wavefunction
 from quviz.physics.superposition import SuperpositionState
 from quviz.scene.builders import (
@@ -2701,3 +2709,70 @@ def test_part_ii_prose_numbers_match_the_lab(route_payload: RoutePayload) -> Non
         if not number_matches(entry, values, literal):
             problems.append(f"{page}: {literal} ({deep_link}): the lab computes {values}")
     assert problems == [], "\n".join(problems)
+
+
+URL_STATE = ROOT / "web" / "src" / "state" / "urlState.ts"
+CONTRACT_LAB1D_FIXED_KEYS = ("embed", "mode", "exp", "level", "frame", "view", "ov")
+
+
+def ts_string_array(source: str, name: str) -> tuple[str, ...]:
+    """Read a string array literal from a named TypeScript constant."""
+
+    match = re.search(rf"\bconst\s+{re.escape(name)}\b[^=]*=\s*(\[[^\]]*\])", source)
+    assert match is not None, f"urlState.ts declares no array constant {name}"
+    keys = ast.literal_eval(match[1])
+    assert all(isinstance(key, str) for key in keys), f"{name} must contain only string keys"
+    return tuple(keys)
+
+
+def lab1d_figure_link(
+    fixed_keys: tuple[str, ...], experiment: Experiment, tail: dict[str, str]
+) -> str:
+    """Spell a figure link in the lab's order, inserting the catalogue parameters after exp."""
+
+    params = static_combinations(experiment)[0]
+    values = {"mode": "lab1d", "exp": experiment.id, **tail}
+    pairs: list[tuple[str, str]] = []
+    for key in fixed_keys:
+        if key in values:
+            pairs.append((key, values[key]))
+        if key == "exp":
+            pairs.extend((name, spell(value)) for name, value in params.items())
+    return urlencode(pairs)
+
+
+def lab1d_key_order_problems(fixed_keys: tuple[str, ...]) -> list[str]:
+    """Check a stationary and an evolution link, including every adjacent key swap."""
+
+    problems: list[str] = []
+    for kind, selection in (("stationary", {"level": "0"}), ("evolution", {"frame": "60"})):
+        experiment = next(item for item in EXPERIMENTS if item.kind == kind)
+        tail = {**selection, "view": experiment.default_view, "ov": experiment.overlays[0]}
+        link = lab1d_figure_link(fixed_keys, experiment, tail)
+        refused = deep_link_problems(link)
+        if refused:
+            problems.append(f"validator rejects {link}: {refused}")
+        if not deep_link_problems(f"embed=1&{link}"):
+            problems.append(f"validator accepts embed on figure link {link}")
+        pairs = link.split("&")
+        for index in range(len(pairs) - 1):
+            swapped = pairs.copy()
+            swapped[index], swapped[index + 1] = pairs[index + 1], pairs[index]
+            variant = "&".join(swapped)
+            if not deep_link_problems(variant):
+                problems.append(f"validator accepts keys out of order: {variant}")
+    return problems
+
+
+def test_textbook_deep_link_grammar_mirrors_url_state_ts() -> None:
+    source = URL_STATE.read_text(encoding="utf-8")
+    assert ts_string_array(source, "KEY_ORDER") == DEEP_LINK_KEY_ORDER
+    fixed = ts_string_array(source, "LAB1D_FIXED_KEYS")
+    assert fixed == CONTRACT_LAB1D_FIXED_KEYS
+    assert fixed == (*LAB1D_LEADING_KEYS, *LAB1D_TRAILING_KEYS)
+    assert lab1d_key_order_problems(fixed) == []
+
+
+def test_the_1d_key_order_check_sees_a_drifted_lab_order() -> None:
+    assert lab1d_key_order_problems(("embed", "mode", "exp", "level", "frame", "ov", "view"))
+    assert lab1d_key_order_problems(("embed", "mode", "exp", "frame", "view", "level", "ov"))

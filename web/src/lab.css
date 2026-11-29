@@ -1233,7 +1233,9 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: 0; bo
 :is(.qv-lab1d-metrics, .qv-lab1d-summary) th:first-child { text-align: left; }
 :is(.qv-lab1d-metrics, .qv-lab1d-summary) tbody th { color: var(--qv-paper-ink-2); font-weight: 400; }
 .qv-lab1d-metrics th[scope="row"] { min-width: 4.5em; }
-.qv-lab1d-metrics td, .qv-lab1d-summary td, .qv-lab1d-summary th { white-space: nowrap; }
+.qv-lab1d-metrics td:nth-child(2), .qv-lab1d-metrics td:nth-child(4),
+.qv-lab1d-summary td, .qv-lab1d-summary th { white-space: nowrap; }
+.qv-lab1d-metrics td:nth-child(3) { padding: 5px 3px; font-size: 11.5px; line-height: 1.3; white-space: normal; }
 .qv-lab1d-metrics td, .qv-lab1d-summary td { text-align: right; }
 [data-lab1d-inspector] .qv-chart { border: 1px solid var(--qv-paper-border); border-radius: 10px; }
 [data-lab1d-inspector] .contract-list div { border-color: var(--qv-paper-border); }

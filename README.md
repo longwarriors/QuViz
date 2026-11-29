@@ -16,7 +16,7 @@ Quantum state → Observable → Representation → Scene contract → GPU rende
 
 ## 当前状态
 
-当前 Alpha 基线已覆盖解析氢样轨道、实/复球谐、概率密度、相位、定态与解析含时叠加态的概率流、单一氢样本征态的分离逆 CDF 点采样，以及 $|\psi|^2$、$\operatorname{Re}\psi$、$\operatorname{Im}\psi$ 与相位平面切片；三维等值面使用自适应计算域、奇数网格和显式质量积分，API 暂时保守限制为 $n\le4$。FastAPI/QVPC/1、typed JSON Scene payload 与 React/Three.js 已端到端接线。它仍不代表通用 TISE/TDSE、一般叠加态采样或多电子求解器已经完成。
+当前 Alpha 基线已覆盖解析氢样轨道、实/复球谐、概率密度、相位、定态与解析含时叠加态的概率流、单一氢样本征态的分离逆 CDF 点采样，以及 $|\psi|^2$、$\operatorname{Re}\psi$、$\operatorname{Im}\psi$ 与相位平面切片；三维等值面使用自适应计算域、奇数网格和显式质量积分，API 暂时保守限制为 $n\le4$。FastAPI/QVPC/1、typed JSON Scene payload 与 React/Three.js 已端到端接线。M2 的一维 TISE/TDSE 工作台提供 5 个定态实验和 6 个演化实验。读者可用 Richardson 收敛阶和网格、盒子误差估计判断能级精度，也可用范数、能量与连续性诊断检查 Crank–Nicolson 或分裂算符推进的波包。二维与三维求解、一般叠加态采样和多电子求解器仍在路线图中。
 
 默认 2p_z 实基态的概率流严格为零，因此“概率流线”不会伪造一张流图；该按钮可点击查看原因，旁边的显式操作会从服务端 orbital catalog 载入 `3d, m=2, complex` 示例并切换到真实概率流。
 
@@ -26,8 +26,8 @@ Quantum state → Observable → Representation → Scene contract → GPU rende
 
 教材站发布在 <https://longwarriors.github.io/QuViz/>，由 `.github/workflows/pages.yml` 在 master 更新后部署（仓库的 GitHub Pages 构建来源为 GitHub Actions）。
 
-- 根路径是全屏 3D 实验室的**静态教学版**：只读取构建时预计算的场景数据，没有 Python 后端。预计算目录之外的组合会如实显示“未预计算”及原因；任意参数的实时计算仍需本地 `quviz serve`。
-- `learn/` 是教材：按学习顺序排列的章节、公式、引用、思考题。每章的交互图都可以一键在实验室中打开。
+- 根路径是实验室的**静态教学版**。在「氢原子」三维工作台和「一维」数值工作台之间切换即可读取预计算数据。一维目录提供 49 个组合，其他实时格点上的选择会显示未预计算的原因及最近组合。本地 `quviz serve` 可计算实时目录允许的参数。
+- `learn/` 按学习顺序组织公式、引用、思考题与交互图。第一部分讲氢原子，第二部分（第 12–18 章）讲一维数值求解。每章的交互图都可以一键在实验室中打开。
 
 仓库已于 2026-09-26 从 `Atmoic-quantum-visualization` 更名为 `QuViz`（GitHub 会把旧仓库地址重定向过来，但 Pages 站点只在新地址上）。站点内部全部使用相对路径；`site_url` 在构建时由 `git remote get-url origin` 推导，发布 workflow 中则取自 `actions/configure-pages`，所以更名不需要改动构建脚本或配置。
 
@@ -47,7 +47,8 @@ QuViz/
 ├── src/quviz/
 │   ├── physics/       # 解析态、observable、杂化
 │   ├── sampling/      # 独立采样与 CDF 工具
-│   ├── solvers/       # 数值网格与后续 TISE/TDSE 扩展点
+│   ├── solvers/       # 一维网格、势、本征求解与时间推进
+│   ├── lab1d/         # 一维实验目录、载荷模型与构建器
 │   ├── scene/         # Scene Contract、mesh、binary transport
 │   ├── api/           # FastAPI
 │   └── docs/          # MkDocs 引用扩展
@@ -168,7 +169,7 @@ npm --prefix web run test:pages
 pwsh scripts/visual-docker.ps1
 ```
 
-只有在有意改变画面时才运行 `pwsh scripts/visual-docker.ps1 -Mode update`，并在提交前逐张人工检查重写的五张基线。
+只有在有意改变画面时才运行 `pwsh scripts/visual-docker.ps1 -Mode update`，并在提交前逐张人工检查重写或新增的基线。
 
 ## 关键科学约定
 

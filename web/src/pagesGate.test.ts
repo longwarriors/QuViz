@@ -31,6 +31,10 @@ const REVIEWED_TITLES = [
   'serves the textbook under learn/ with typeset math and a figure that loads the lab',
   'reflows every textbook page at phone width, long citations included',
   'answers only under the repository sub-path, with Pages content types',
+  'opens the 1D lab from precomputed data with one 1D catalogue request and no 3D data',
+  'switches 1D views and frames without new requests and explains a missing combination',
+  'restores a 1D deep link in lab key order and writes level changes without history',
+  'embeds one 1D figure per Part II chapter with caption numbers readable on the stage',
 ]
 
 function passingSpec(title: string): PagesPlaywrightSpec {

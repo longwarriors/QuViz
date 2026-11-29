@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { act, createElement } from 'react'
@@ -239,7 +239,7 @@ describe('GuideDialog', () => {
 })
 
 describe('TEXTBOOK_CHAPTERS', () => {
-  it('points only at chapters Part C actually wrote', () => {
+  it('points only at existing textbook pages', () => {
     // Resolved from the vitest root (web/), NOT from import.meta.url: under
     // the jsdom environment that URL is an http:// one and node:fs rejects it
     // ("The URL must be of scheme file"), so existsSync would always be false
@@ -252,7 +252,7 @@ describe('TEXTBOOK_CHAPTERS', () => {
     }
   })
 
-  it('lists the fourteen chapters in the textbook nav order', () => {
+  it('lists the twenty-one chapters and appendices in the textbook nav order', () => {
     expect(TEXTBOOK_CHAPTERS.map((chapter) => chapter.path)).toEqual([
       'learn/textbook/00-how-to-use/',
       'learn/textbook/01-wavefunction/',
@@ -266,8 +266,31 @@ describe('TEXTBOOK_CHAPTERS', () => {
       'learn/textbook/09-superposition-time/',
       'learn/textbook/10-experiment/',
       'learn/textbook/11-symmetry-hybridization/',
+      'learn/textbook/12-grid-infinite-well/',
+      'learn/textbook/13-harmonic-oscillator/',
+      'learn/textbook/14-finite-well/',
+      'learn/textbook/15-wave-packets/',
+      'learn/textbook/16-double-well/',
+      'learn/textbook/17-barrier-scattering/',
+      'learn/textbook/18-periodic-split-operator/',
       'learn/textbook/appendix-a-misconceptions/',
       'learn/textbook/appendix-b-notation-units/',
     ])
+  })
+
+  it('copies the mkdocs.yml 教材 nav title for title', () => {
+    const lines = readFileSync(resolve(process.cwd(), '..', 'mkdocs.yml'), 'utf8').split(/\r?\n/)
+    const start = lines.findIndex((line) => line.trimEnd() === '  - 教材:')
+    expect(start).toBeGreaterThan(-1)
+    const end = lines.findIndex((line, index) => index > start && /^  - /.test(line))
+    const nav = lines.slice(start + 1, end === -1 ? undefined : end)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#') && line !== '- textbook/index.md')
+      .map((line) => {
+        const entry = /^- (.+): textbook\/([a-z0-9-]+)\.md$/.exec(line)
+        if (!entry) throw new Error(`Unexpected 教材 nav entry: ${line}`)
+        return { title: entry[1], path: `learn/textbook/${entry[2]}/` }
+      })
+    expect(TEXTBOOK_CHAPTERS).toEqual(nav)
   })
 })

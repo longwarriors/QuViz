@@ -351,16 +351,15 @@ def test_api_reference_does_not_call_the_high_n_slice_floor_a_validity_proof() -
 
 
 def test_status_names_the_checkpoint_the_roadmap_names_and_records_open_follow_ups() -> None:
-    """The status page is the project's source of truth: it must not open by
-    calling Phase 0 the current pause point while the roadmap says the textbook
-    checkpoint is current, and the final review's open items stay recorded."""
+    """The status and roadmap name the same M2 checkpoint and retain open follow-ups."""
 
     status = (ROOT / "docs/project/status.md").read_text(encoding="utf-8")
     roadmap = (ROOT / "docs/project/roadmap.md").read_text(encoding="utf-8")
 
-    assert "当前 checkpoint：教材站（2026-09-25）" in roadmap  # noqa: RUF001
+    assert "当前 checkpoint：M2 一维数值实验室（2026-11-29）" in roadmap  # noqa: RUF001
     assert "当前开发暂停点已定义为 **Phase 0 checkpoint**" not in status
-    assert "当前 checkpoint 是教材站 checkpoint（2026-09-25）" in status  # noqa: RUF001
+    assert "当前 checkpoint 是 M2 一维数值实验室 checkpoint（2026-11-29）" in status  # noqa: RUF001
+    assert "现在 M2 是下一步" not in status
     assert "三个 Playwright 入口" in status
     assert "`assert-pages-run`" in status
     remaining = status.split("## 剩余限制", 1)[1].split("\n### ", 1)[0]

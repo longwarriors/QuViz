@@ -11,8 +11,8 @@ export interface GuideChapter {
 }
 
 /**
- * Part C's textbook nav (mkdocs.yml `教材`), in reading order, with the nav
- * titles verbatim. GuideDialog.test.tsx checks each file exists under docs/.
+ * Chapters 0–18 and both appendices, in the reading order of mkdocs.yml's 教材 nav.
+ * GuideDialog.test.tsx checks the titles, links and source pages against the textbook.
  */
 export const TEXTBOOK_CHAPTERS: readonly GuideChapter[] = [
   { title: '0 如何使用本书与实验室', path: 'learn/textbook/00-how-to-use/' },
@@ -27,6 +27,13 @@ export const TEXTBOOK_CHAPTERS: readonly GuideChapter[] = [
   { title: '9 叠加态与时间演化', path: 'learn/textbook/09-superposition-time/' },
   { title: '10 从密度到实验图样', path: 'learn/textbook/10-experiment/' },
   { title: '11 对称性与杂化', path: 'learn/textbook/11-symmetry-hybridization/' },
+  { title: '12 网格上的薛定谔方程：无限深势阱', path: 'learn/textbook/12-grid-infinite-well/' },
+  { title: '13 谐振子：网格误差与盒子误差', path: 'learn/textbook/13-harmonic-oscillator/' },
+  { title: '14 有限深势阱：禁区、盒态与跳变势', path: 'learn/textbook/14-finite-well/' },
+  { title: '15 从定态到波包：拍频与 Crank–Nicolson', path: 'learn/textbook/15-wave-packets/' },
+  { title: '16 双势阱：隧穿就是拍频', path: 'learn/textbook/16-double-well/' },
+  { title: '17 势垒散射：隧穿与动量平均', path: 'learn/textbook/17-barrier-scattering/' },
+  { title: '18 周期边界与分裂算符：怎样判断结果可信', path: 'learn/textbook/18-periodic-split-operator/' },
   { title: '附录 A 常见误区', path: 'learn/textbook/appendix-a-misconceptions/' },
   { title: '附录 B 符号与单位', path: 'learn/textbook/appendix-b-notation-units/' },
 ]

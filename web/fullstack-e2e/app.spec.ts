@@ -11,10 +11,12 @@ import {
   expect,
   test,
   type APIResponse,
+  type FrameLocator,
   type Page,
   type Request,
   type Response,
 } from '@playwright/test'
+import type { OneDEvolutionPayload, OneDStationaryPayload } from '../src/api/types'
 
 type SceneMode = 'eigenstate' | 'superposition'
 type Representation = 'point_cloud' | 'isosurface' | 'slice' | 'streamlines'
@@ -23,6 +25,9 @@ const STATUS = 'span[data-status]'
 const API_TIMEOUT = 90_000
 const QUIET_WINDOW_MS = 500
 const DOCS_ORIGIN = 'http://127.0.0.1:8766'
+const LAB1D_REQUEST_BUDGET_MS = 2_000
+const STATIONARY = '/api/one-d/stationary'
+const EVOLUTION = '/api/one-d/evolution'
 const DEFAULT_ORBITAL = {
   n: '2',
   l: '1',
@@ -104,6 +109,54 @@ async function chooseRepresentation(
   await expectSettled(page, 'eigenstate', representation, visibleLabel)
 }
 
+async function expectLiveLab1d(
+  lab: Page | FrameLocator,
+  response: Response,
+  query: Readonly<Record<string, string>>,
+  view: string,
+  { reportTiming = false } = {},
+): Promise<void> {
+  await expectApiSuccessful(response, query)
+  expect(response.headers()['content-type']).toContain('application/json')
+  await response.finished()
+  const elapsed = response.request().timing().responseEnd
+  const endpoint = responsePath(response)
+  if (reportTiming) {
+    console.log(`fullstack 1D: GET ${endpoint} (${query.exp}) answered in ${elapsed.toFixed(0)} ms`)
+  }
+  expect(elapsed, 'Chromium recorded no response-end time').toBeGreaterThan(0)
+  expect(elapsed, `${endpoint} for ${query.exp}`).toBeLessThanOrEqual(LAB1D_REQUEST_BUDGET_MS)
+
+  const stage = lab.locator('[data-lab1d-stage]')
+  await expect(stage).toHaveAttribute('data-scene-ready', `${endpoint}?${new URLSearchParams(query)}`)
+  await expect(stage).toHaveAttribute('data-view', view)
+  await expect(stage.locator(`[data-stage-view="${view}"]`)).toBeVisible()
+  await expect(lab.locator('canvas')).toHaveCount(0)
+  // Tie the displayed headline to the bytes delivered for this query.
+  if (endpoint === STATIONARY) {
+    const payload: OneDStationaryPayload = await response.json()
+    expect(payload.metadata.experiment).toBe(query.exp)
+    await expect(stage.locator('[data-headline="energy"]')).toHaveAttribute(
+      'data-value', String(payload.levels[0].energy_hartree),
+    )
+  } else {
+    const payload: OneDEvolutionPayload = await response.json()
+    expect(payload.metadata.experiment).toBe(query.exp)
+    expect(payload.times_au).toHaveLength(121)
+    const right = payload.series.find((series) => series.id === 'p_right')
+    expect(right, 'the barrier response lacks its transmission probability series').toBeDefined()
+    await expect(stage.locator('[data-headline="p_right"]')).toHaveAttribute(
+      'data-value', String(right!.values[0]),
+    )
+  }
+}
+
+async function revealLab1dControls(page: Page, group: '参数' | '显示'): Promise<void> {
+  const adjust = page.getByRole('button', { name: '调节', exact: true })
+  if (await adjust.isVisible()) await adjust.click()
+  await page.getByRole('navigation', { name: '控制上下文' }).getByRole('button', { name: group }).click()
+}
+
 test('serves the built product and completes every core scene path against FastAPI', async ({
   page,
   request,
@@ -114,11 +167,18 @@ test('serves the built product and completes every core scene path against FastA
   const failedApiResponses: string[] = []
   const failedLocalRequests: string[] = []
   const pendingApiRequests = new Set<Request>()
+  const apiPaths: string[] = []
   let lastObservedActivityAt = Date.now()
 
   const markObservedActivity = () => {
     lastObservedActivityAt = Date.now()
   }
+  const waitForQuiet = () => expect
+    .poll(
+      () => pendingApiRequests.size === 0 && Date.now() - lastObservedActivityAt >= QUIET_WINDOW_MS,
+      { intervals: [100], timeout: API_TIMEOUT },
+    )
+    .toBe(true)
 
   page.on('console', (message) => {
     if (message.type() === 'error') {
@@ -131,7 +191,9 @@ test('serves the built product and completes every core scene path against FastA
     pageErrors.push(error.stack ?? error.message)
   })
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.startsWith('/api/')) {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith('/api/')) {
+      apiPaths.push(path)
       pendingApiRequests.add(request)
       markObservedActivity()
     }
@@ -256,14 +318,39 @@ test('serves the built product and completes every core scene path against FastA
   await expect(page.locator('button[data-mixture="1s-2pz"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.energy-pill')).toHaveText('-0.312500 Ha')
 
-  await expect
-    .poll(
-      () =>
-        pendingApiRequests.size === 0 &&
-        Date.now() - lastObservedActivityAt >= QUIET_WINDOW_MS,
-      { intervals: [100], timeout: API_TIMEOUT },
-    )
-    .toBe(true)
+  await waitForQuiet()
+  expect(apiPaths.splice(0).filter((path) => path.startsWith('/api/one-d/'))).toEqual([])
+
+  // Force a fresh document for each workbench load. Changing just the fragment
+  // would reuse the previous lab's catalogue and its in-memory selection.
+  const liveOrigin = new URL(page.url()).origin
+  const well = { exp: 'finite-well', depth: '20', halfwidth: '1', box: '32', dx: '0.005' }
+  await page.goto('about:blank')
+  const stationary = waitForApi(page, STATIONARY)
+  await page.goto(`/#mode=lab1d&${new URLSearchParams(well)}&level=0&view=levels`)
+  await expectLiveLab1d(page, await stationary, well, 'levels', { reportTiming: true })
+  await expect(page.locator(STATUS)).toHaveAttribute('data-status', 'ready')
+
+  await revealLab1dControls(page, '参数')
+  const coarser = waitForApi(page, STATIONARY)
+  await page.locator('[data-lab1d-parameter="dx"] [data-choice-value="0.025"]').click()
+  await expectLiveLab1d(page, await coarser, { ...well, dx: '0.025' }, 'levels')
+  await revealLab1dControls(page, '显示')
+  await page.locator('button[data-view-choice="state"]').click()
+  await expect(page.locator('[data-lab1d-stage] [data-stage-view="state"]')).toBeVisible()
+  await expect(page).toHaveURL(/&dx=0\.025&level=0&view=state(?:&|$)/)
+  await waitForQuiet()
+  expect(apiPaths.splice(0)).toEqual(['/api/one-d/catalog', STATIONARY, STATIONARY])
+
+  const barrier = { exp: 'barrier', height: '1', energy: '0.5', width: '2' }
+  await page.goto('about:blank')
+  const evolution = waitForApi(page, EVOLUTION)
+  await page.goto(`/#mode=lab1d&${new URLSearchParams(barrier)}&view=density`)
+  await expectLiveLab1d(page, await evolution, barrier, 'density', { reportTiming: true })
+  await expect(page.locator(STATUS)).toHaveAttribute('data-status', 'ready')
+  await expect(page.locator('[data-time-kind="finite"]')).toBeVisible()
+  await waitForQuiet()
+  expect(apiPaths.splice(0)).toEqual(['/api/one-d/catalog', EVOLUTION])
 
   const docsHome = await page.goto(DOCS_ORIGIN)
   expect(docsHome, 'MkDocs returned no main-document response').not.toBeNull()
@@ -348,6 +435,36 @@ test('serves the built product and completes every core scene path against FastA
     'http://127.0.0.1:8000/#mode=eigenstate&n=1&l=0&m=0&basis=real&rep=point_cloud',
   )
   await expect(page.locator('figure.quviz-figure iframe')).toHaveCount(0)
+
+  // This MkDocs build advertises the development API on 8000 (asserted above).
+  // Give the next chapter the suite's isolated FastAPI origin through the
+  // figure enhancer's public meta setting before it reads the document.
+  const textbookChapter = `${DOCS_ORIGIN}/textbook/12-grid-infinite-well/`
+  await page.addInitScript(({ chapter, origin }) => {
+    if (location.href !== chapter) return
+    const observer = new MutationObserver(() => {
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="quviz-lab"]')
+      if (meta !== null) {
+        observer.disconnect()
+        if (meta.content === 'http://127.0.0.1:8000/') meta.content = origin
+      }
+    })
+    observer.observe(document, { childList: true, subtree: true })
+  }, { chapter: textbookChapter, origin: liveOrigin })
+  await page.goto(textbookChapter)
+  const firstWell = page.locator('figure.quviz-figure[data-kind="1d"]').first()
+  const wellFigureLink = 'mode=lab1d&exp=infinite-well&width=2&dx=0.015625&level=0&view=levels&ov=ref'
+  await expect(firstWell.locator('.quviz-figure__open')).toHaveAttribute('href', `${liveOrigin}/#${wellFigureLink}`)
+  await expect(firstWell.locator('iframe')).toHaveCount(0)
+  const embeddedResponse = waitForApi(page, STATIONARY)
+  await firstWell.locator('.quviz-figure__load').click()
+  await expect(firstWell.locator('iframe')).toHaveAttribute('src', `${liveOrigin}/#embed=1&${wellFigureLink}`)
+  await expectLiveLab1d(
+    firstWell.frameLocator('iframe'), await embeddedResponse,
+    { exp: 'infinite-well', width: '2', dx: '0.015625' }, 'levels',
+  )
+  await waitForQuiet()
+  expect(apiPaths).toEqual(['/api/one-d/catalog', STATIONARY])
 
   expect(failedApiRequests, 'an API fetch failed before receiving an HTTP response').toEqual([])
   expect(failedApiResponses, 'an API endpoint returned a non-2xx response').toEqual([])

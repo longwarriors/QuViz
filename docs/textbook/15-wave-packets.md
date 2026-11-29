@@ -87,7 +87,11 @@ $j=\operatorname{Im}(\psi^*\partial_x\psi)$，单位为 $(\hbar/E_h)^{-1}$。
 ## Crank–Nicolson {#crank-nicolson}
 
 有了空间网格，含时方程变成 $i\,d\boldsymbol\psi/dt=H\boldsymbol\psi$。把一步两端的波函数取平均，用来算这一步的变化，得到
-$(I+iH\Delta t/2)\boldsymbol\psi^{\,\mathrm{新}}=(I-iH\Delta t/2)\boldsymbol\psi^{\,\mathrm{旧}}$。
+
+$$
+(I+iH\Delta t/2)\boldsymbol\psi^{\,\mathrm{新}}=(I-iH\Delta t/2)\boldsymbol\psi^{\,\mathrm{旧}}.
+$$
+
 每走一步只需求解一个三对角线性方程组。这种时间离散格式最初用于热传导方程 [@crank1947]。
 
 为什么无论步长多大，范数都能保持？把一步的算符 $U$ 放进 $H$ 的本征基，只需看三行：

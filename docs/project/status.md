@@ -6,14 +6,52 @@
 
 !!! success "Phase 0 文档 checkpoint 收口（2026-08-30）"
 
-    2026-08-30 的开发暂停点定义为 **Phase 0 checkpoint**；当前 checkpoint 是教材站 checkpoint（2026-09-25），
-    建在它之上，见下一节与[开发路线图](roadmap.md)。当时这一轮重新从干净源码路径复现安装和启动，
+    2026-08-30 的开发暂停点定义为 **Phase 0 checkpoint**；当前 checkpoint 是 M2 一维数值实验室 checkpoint（2026-11-29），
+    建在 Phase 0 和教材站 checkpoint（2026-09-25）之上，见下两节与[开发路线图](roadmap.md)。当时这一轮重新从干净源码路径复现安装和启动，
     把首选入口改为“构建前端后由 FastAPI 单服务托管”，开发模式统一为从仓库根执行的双终端命令；
     Node 的真实依赖范围、uv 默认依赖组、Swagger UI / OpenAPI JSON、源码 checkout 与 wheel 的边界均已写清。
     科学文档纠正了 measurement model 层次、概率流中的 $\hbar$、复波函数等值面维数、Stark
     实验映射适用范围及未实现的 benchmark / 点群门禁。MkDocs 现在对漏页与坏锚点 fail-closed，
     MathJax 和 Mermaid 在 `navigation.instant` 后由真实 Chromium 验证，行内引用可跳到完整的类型化
-    参考文献记录；HTTP 参数页由 live OpenAPI 生成。M2–M6 当时保持暂停；现在 M2 是下一步，M2–M6 均未交付，不得从本页推断为已交付。
+    参考文献记录；HTTP 参数页由 live OpenAPI 生成。M2–M6 当时保持暂停。M2 的实现与教材现已交付，M3–M6 仍待开发。
+
+## M2 一维数值实验室 checkpoint（2026-11-29）
+
+一维 TISE/TDSE 工作台与教材第二部分已在集成分支合并。求解、静态回放、单位和诊断量的设计取舍见 [ADR-0006](../adr/0006-one-dimensional-lab.md)。
+
+**数值核心**
+
+- `quviz.solvers` 提供网格权重、内积、范数与 Dirichlet、周期三点 Laplacian。$\Delta x$ 必须整除盒长。不连续势采用格平均，跳变与盒边须在格点上，另保留单侧逐点取样作收敛对照。
+- Dirichlet 能级编号等于节点数。细化网格得到 Richardson 观测阶，扩展计算盒得到可与网格项相加的盒子误差估计。环上的 $\pm m$ 简并对按动量或宇称定标。
+- Crank–Nicolson 推进 $H-E_{\mathrm{ref}}$，周期 Strang 分裂在 FFT 空间处理动能。每帧汇总各步的范数误差、能量漂移、连续性残差与计算盒壁带概率峰值。CN 的分区概率变化还可与通过切割点的累积通量互校。
+- `quviz.physics.one_dimensional` 提供独立参照，包括无限深势阱的连续与离散谱、谐振子、有限深势阱与双势阱束缚根、方势垒透射及其动量平均、环态、高斯波包与两能级拍频。
+
+**实验与导出**
+
+`quviz.lab1d` 定义 5 个定态和 6 个演化实验。`/api/one-d/catalog` 公布参数，`/api/one-d/stationary` 和 `/api/one-d/evolution` 返回数值、来源、参照和判定。参数缺失、多余、越出格点或超过工作量上限的请求返回 422。载荷中没有运行耗时，实时界面在客户端测量往返时间。
+
+`quviz-static-spec/2` 的 `one_d` 节列出一维静态取值。`catalog-one-d.json` 供请求枚举器使用，预期从 1242 个静态键增加到 1292 个（49 个一维组合加 1 个目录）。完整构建写入 `data/inputs.json`，`--skip-data` 在复用数据前核对输入指纹。
+
+**工作台与教材**
+
+「氢原子 / 一维」切换决定加载哪个目录。一维 SVG 舞台按实验提供能级、状态、收敛和误差账本，或密度、可观测量与诊断视图。演化初始暂停，121 帧可逐帧查看。`mode=lab1d` 深链接保存所选状态，嵌入图也显示可信度警告。
+
+第 12–18 章经过物理审校，以 30 张交互图串起无限深势阱、谐振子、有限深势阱、波包与 Crank–Nicolson、双势阱、势垒、周期边界与分裂算符。`tests/test_textbook.py` 注册并按链接参数、能级与帧复算题注数值。浏览器门禁另外检查每章一张图的可读数值、遮挡情况及链接。
+
+**F7 本地最终实测（2026-11-29）**
+
+全部六项门禁在同一 `feat/m2-1d-lab` 工作树按规格顺序依次通过；一维基线 `lab1d-infinite-well-levels.png` 已在固定 Docker Playwright 镜像中生成并经人工视觉复核（既有五张 3D 基线零变更）。
+
+| 门禁 | 实测结果 | 墙钟耗时 |
+|---|---|---|
+| `scripts/check.ps1` | Ruff 静态与格式（185 文件）、Mypy 严格检查（48 文件）、Python **2,240 项全过**（覆盖率 **95.13%**，0 skipped）、OpenAPI 与引用索引检查、严格 MkDocs（4.69 s）、前端 **2,003 项全过**（95 规范文件 / 96 覆盖率模块全达标，0 skipped）、生产构建（794 ms） | 320.82 s |
+| `npm run typecheck` | 通过（退出码 0） | 5.47 s |
+| `build_pages.py` 完整构建 | **1,292 个请求**（1,291 × 200、1 × 422；一维 50/50 全 200，占 38.25 MB）；整站 336.69 MB（1,427 文件）；紧随其后的 `--skip-data` 输入指纹复用通过（13.03 s） | 96.91 s |
+| `npm run test:pages` | **13/13 必需标题全过**（`assert-pages-run` 确认，0 skipped；含 22 页教材 390 px 零溢出、第 12–18 章全部 7 张嵌入图可读性与警告带） | 66.26 s |
+| `npm run test:fullstack` | **1/1 旅程全过**（`assert-fullstack-run` 确认）；实时一维 `finite-well`（`dx=0.005`）**562 ms**、`barrier` 演化 **536 ms** | 35.36 s |
+| `scripts/visual-docker.ps1` | Docker 真比较 **9/9 项全过**（6 张基线，`assert-visual-run` 确认，`updateSnapshots = none`；既有 5 张 3D 基线零变更） | 34.52 s |
+
+**对外动作（未执行，需维护者确认）**：推送分支、合并到 master、发布教材站。
 
 ## 教材站 checkpoint（2026-09-25）
 
@@ -73,17 +111,17 @@
 | 能力 | 实现与验证 | 当前边界 |
 |---|---|---|
 | 氢与类氢解析波函数 | [质量门禁](../reference/quality-gates.md)覆盖归一化、正交性、通式节点数、尺度化 $H\psi-E\psi$、$L^2$/$L_z$、高阶径向矩、约化质量、角度范围与 Condon–Shortley | 解析 Coulomb 单电子态 |
-| 概率密度、相位与定态概率流 | 概率流对照 $\operatorname{Im}(\psi^*\nabla\psi)$、定态连续性残差、$\pm m$ 反向性及 $Z/a_\mu$ 尺度协变测试通过；速度逐值保留 12 位有效数字，$10^{-12}$ 弱相干仍非零 | 含时概率流已随 M1 叠加态交付（见下）；数值 TDSE 的概率流属 M2 |
+| 概率密度、相位与定态概率流 | 概率流对照 $\operatorname{Im}(\psi^*\nabla\psi)$、定态连续性残差、$\pm m$ 反向性及 $Z/a_\mu$ 尺度协变测试通过；速度逐值保留 12 位有效数字，$10^{-12}$ 弱相干仍非零 | 含时概率流已随 M1 叠加态交付（见下）；一维数值 TDSE 的连续性与通量见 M2 实验室，二维与三维求解属 M3 |
 | 分离逆 CDF 点采样 | 径向/极角/方位角 KS 检验、三维矩、seed 重现测试通过；marker 统一权重 | 单一可分离氢样态，不是一般线性组合 sampler |
 | 概率流线 representation | RK4 弧长积分器：柱半径/高度守恒、解析周期闭合、$\pm m$ 镜像、轴上遮罩及批次拆分/重排不变性测试通过；弧长、播种 cutoff、连续性探针和差分步长均按 $n/Z/a_\mu$ 尺度化；API 按真实 RK4 五阶段与输出点双预算预检，seed 上限为本征 96 / 叠加 40；`/api/orbitals/current-field` 与前端 Probability flow 视图 | 定态播种仍利用方位对称性；叠加态按三维网格密度排序；scene 连续性审计最多接收 8 个 active terms，并采用每个不同能隙四相位采样而非完整 Fourier 分解 |
 | 解析含时叠加态（M1） | 单态退化一致性、范数/$\langle H\rangle$ 守恒、1s–2p 偶极闭式、简并 negative control、转折点非空洞连续性审计、有限盒/网格 alias 分离及激发 s 多网格拓扑门禁通过；`/api/superposition/*` 与前端时间轴 | 叠加态点云采样属 M5；等值面仍限 $n\le4$；不含激发 s 的一般多项态尚无拓扑证书 |
 | 固定目标质量等值面 | 径向 CDF 计算域、奇数网格、Simpson 质量、节点连通性、按面计数的绕向一致率和法向朝外测试通过；含节点单一 s 态使用径向 topology oracle；含非零激发 s 的多项态要求最细 129/137 两级的逐分量 Euler 特征、level 与质量稳定 | API 保守限制为 $n\le4$；单态内部解析 cap 129，多项通用收敛 cap 137；无法在上限解析就明确拒绝，其他一般多项态仍无拓扑证明 |
 | $\psi$/相位平面切片 representation | 逐位反对称采样轴（换回 `np.linspace` 即变红）、右手 $(u,v,n)$ 标架含 `xz` 的 $-\hat y$、行主序布局、导出并报告的 extent、参照 $L_{\mathrm{ref}}^{-3/2}$ 的相位遮罩六项报告、精确径向节点特征下限、逐字节黄金 payload 与 OpenAPI→TS 生成链测试通过；`/api/orbitals/slice`、`/api/superposition/slice` | 相位遮罩是低振幅 / 相位未定义区域，**不是节点证书**；没有节面几何；`resolution` 上限 513，路由 $n\le12$ 但 12s 等无法解析的状态会 fail-closed |
 | $sp^3$ 系数与四面体方向 | 正交性与方向测试通过 | 尚不是完整点群/SALC 系统，未接入 UI |
-| 1D 网格契约 | 坐标、间距和边界测试通过 | 还没有 TISE/TDSE 求解器 |
+| 一维 TISE/TDSE 数值实验室（M2） | 解析参照与独立积分检验格平均、节点数、Richardson 阶与误差账本、环的简并定标、两种推进法的时间阶、逐步最大守恒误差与通量。路由测试对全部 49 个静态组合核对 HTTP 200 与预期警告。一维工作台有组件测试、Pages 与全栈用例及一张 SVG 截图门禁 | 参数限目录与工作量预算，静态站提供 49 个组合。吸收边界、二维、三维与径向 Coulomb 求解留待后续 |
 | HTTP API 与 QVPC/1 | API、二进制与 OpenAPI schema 测试通过；QVPC float32 边界、科学数值失败统一 422 与意外编程错误仍为 500 均有负控 | 点云 binary 与 metadata 使用同参数 sidecar 请求；极端正尺度仍受各 representation 的可表示域约束 |
-| React/Three.js 场景 | 生产构建通过；QVPC/1 parser（含 body 逐样本校验）、HTTP client、能力矩阵、zustand store、React/three 组件与测试套件自检的 vitest 单测（数量见教材站 checkpoint 的实测表）带强制覆盖率门槛，运行结果经 `assert-no-skips` 核对为零 skip、经 `assert-coverage-scope` 核对本次运行**解析后**的覆盖率配置、本次运行写出的报告所列的文件集与 `coverage-scope.json` 完全一致、且各模块重算出的覆盖率均达标；`web/e2e/` 在本地锁定 Linux/SwiftShader 容器中实测 8/8，`web/fullstack-e2e/` 另以真实 `quviz serve`、FastAPI `web/dist` 挂载和未拦截 `/api` 走通点云→等值面→切片→3d complex 概率流→叠加态，完整 query、2xx、科学语义与浏览器零错误均受检；三个 Playwright 入口（`web/e2e/`、`web/fullstack-e2e/`、`web/pages-e2e/`）都有 JSON 运行后审计（`assert-visual-run`、`assert-fullstack-run`、`assert-pages-run`），两个 CI job 均由 `tests/test_check_script.py` 钉住 | 视觉门禁改在按 digest 固定的 Linux 镜像中本地运行（`scripts/visual-docker.ps1`），本地结果即判据，CI job 只作复核；全栈 smoke 只证明源码 checkout 的生产挂载，不证明 wheel 静态资产打包；截图仍只覆盖切片与固定 Linux/Chromium/SwiftShader，不代表真实 GPU、多浏览器或移动视口；主 bundle 尚待拆分（体积见实测表） |
-| 静态实验室（GitHub Pages） | 导出器单测（ASGI 回放与 TestClient 逐字节相同、422 照录、文件名哈希、manifest 结构）；前端静态传输、静态目录、能力覆盖层与 URL 状态单测；`npm run test:pages` 的 9 项浏览器测试：零 `/api`、零离站请求、只在仓库子路径下访问 | 只包含 `StaticCatalogSpec` 列出的组合：$n\le4$、$Z=1$，采样数、种子、分辨率、包围概率、种子线数固定，叠加态只有四个预设及其播放帧；任意参数仍需本地 `quviz serve`；预计算数据在构建时生成，不入库 |
+| React/Three.js 场景 | 生产构建通过；QVPC/1 parser（含 body 逐样本校验）、HTTP client、能力矩阵、zustand store、React/three 组件与测试套件自检的 vitest 单测（M2 数量待本轮实测）带强制覆盖率门槛，运行结果经 `assert-no-skips` 核对为零 skip、经 `assert-coverage-scope` 核对本次运行**解析后**的覆盖率配置、本次运行写出的报告所列的文件集与 `coverage-scope.json` 完全一致、且各模块重算出的覆盖率均达标；`web/e2e/` 要求固定容器内 9 项通过（教材站 checkpoint 实测为 8/8，M2 结果待填），`web/fullstack-e2e/` 另以真实 `quviz serve`、FastAPI `web/dist` 挂载和未拦截 `/api` 走通点云→等值面→切片→3d complex 概率流→叠加态，完整 query、2xx、科学语义与浏览器零错误均受检；三个 Playwright 入口（`web/e2e/`、`web/fullstack-e2e/`、`web/pages-e2e/`）都有 JSON 运行后审计（`assert-visual-run`、`assert-fullstack-run`、`assert-pages-run`），两个 CI job 均由 `tests/test_check_script.py` 钉住 | 视觉门禁改在按 digest 固定的 Linux 镜像中本地运行（`scripts/visual-docker.ps1`），本地结果即判据，CI job 只作复核；全栈 smoke 只证明源码 checkout 的生产挂载，不证明 wheel 静态资产打包；截图只覆盖切片与一维能级图在固定 Linux/Chromium/SwiftShader 的渲染，不代表真实 GPU、多浏览器或移动视口；主 bundle 尚待拆分（体积见实测表） |
+| 静态实验室（GitHub Pages） | 导出器单测（ASGI 回放与 TestClient 逐字节相同、422 照录、文件名哈希、manifest 结构）；前端静态传输、静态目录、能力覆盖层与 URL 状态单测；`npm run test:pages` 的 13 项浏览器测试覆盖一维工作台与第二部分每章一张嵌入图，静态实验室只访问仓库子路径，零 `/api`、零离站请求 | 只包含 `StaticCatalogSpec` 列出的组合（一维为目录列出的 49 个组合）。三维限 $n\le4$、$Z=1$，采样数、种子、分辨率、包围概率、种子线数固定，叠加态只有四个预设及其播放帧；任意参数仍需本地 `quviz serve`；预计算数据在构建时生成，不入库 |
 | 教材（`learn/`） | MkDocs strict、全页入 nav 与引用门禁；`test:pages` 验证公式排版，以及嵌入图 iframe 到达 `data-scene-ready` | 章节的物理审校是人工门禁；MathJax 与 Mermaid 仍来自 jsDelivr；本地预览（非 80 端口）中 instant navigation 退化为整页跳转 |
 | 构建与发布 | `tests/test_build_pages.py`、`tests/test_pages_workflow.py`；Node 版本由 `tests/test_declared_versions.py` 对所有 workflow 统一钉住；`scripts/visual-docker.ps1` 由 `tests/test_visual_docker.py` 以桩 `docker` 验证 | Pages 尚未启用；发布 workflow 是发布器而不是门禁；`build` 使用 `pages: read` 调用 `actions/configure-pages`，首次部署时才能实测 |
 | 引用与 MkDocs | 引用键、orphan 条目、条目类型必填字段、`source-audit` 的 commit/SHA/URL 一致性、完整类型化索引、Markdown 字节完整性、全页面唯一入 nav、显式链接/锚点 validation 与 strict build 受门禁保护；HTTP 参数页与 live OpenAPI 逐字同步；真实全栈 Chromium 另检查直达/instant-nav MathJax、Mermaid SVG、Phase 0 Python API 和引用跳转；新增链接由 CI 在每次 pull request 与 push 上探测 | MathJax/Mermaid runtime 使用精确版本 CDN，浏览文档时仍需要可访问该 CDN；外链探测需要网络，本地 `check.ps1` / `make check` 不含；已存在外链的腐烂由每周扫描发现；引用内容是否真正支持具体科学声明仍需人工同行复核 |
@@ -182,13 +220,16 @@ P0 解析门禁、概率流 representation、M1 解析叠加态、引用系统�
 
 ## 剩余限制
 
-1. 源码 checkout 的真实全栈门禁已覆盖核心表示法切换，但五张像素基线仍只覆盖固定 Linux/Chromium/SwiftShader 的切片主路径；真实 GPU、多浏览器、移动视口和响应式/无障碍浏览器矩阵仍未覆盖，wheel 的静态资产打包与安装后启动也尚未验证；全栈 JSON 后审计会拒绝空跑与错误运行身份，但尚未像视觉门禁那样用 AST/content manifest 钉住固定标题测试体内的六段旅程与关键断言；
+1. 源码 checkout 的真实全栈门禁已覆盖核心表示法切换，像素门禁的五张三维切片画布与一张一维舞台均限固定 Linux/Chromium/SwiftShader；真实 GPU、多浏览器、移动视口和响应式/无障碍浏览器矩阵仍未覆盖，wheel 的静态资产打包与安装后启动也尚未验证；全栈 JSON 后审计会拒绝空跑与错误运行身份，但尚未像视觉门禁那样用 AST/content manifest 钉住固定标题测试体内的七段旅程与关键断言；
 2. 拆分 Three.js/后处理 bundle，并测量帧时、显存与大资产传输；
 3. 将等值面验证扩展到更高 $n$ 前，先设计随节点数增长的收敛策略；
 4. 原计划在进入解析含时叠加前先实现切片和节点面 representation，实际顺序没有遵守：概率流先交付，M1 叠加态先于切片完成，$\psi$/相位切片与相位遮罩到 PR-8B 才落地；真正的**节面 representation**（节点几何本身）仍未实现——切片报告的是低振幅 / 相位未定义遮罩，不是节面；
 5. 清理 FastAPI/TestClient 与 scikit-image 上游弃用警告；
 6. 旧版教材站的 53 个叠加态等密度面预计算帧中有 8 个把分立曲面连在一起。修复后的构建器在网格 65 上通过了全部 53 帧的独立子午面拓扑检查。$1s+2p_z$ 在 $t=0,8.4,16.2$ 恢复为两个球面；$1s+3d_{z^2}$ 在 $t=0,0.6,13.6$ 恢复为一个环面和一个球面，在 $t=7.0,7.6$ 恢复为三个球面。球坐标求积给出 90% 质量阈值，渲染网格仍单独报告 Simpson 积分。仅在旋转后的实部零面处密度严格低于阈值时才按实部正负分别提取带符号曲面，相邻的连通帧仍为单个球面。部署时仍须重新导出静态数据，并在上线后复核这两个预设的首帧和拓扑转变帧。
 7. 预览服务器在 Windows 上对子路径之后的各段不区分大小写（NTFS 本身不区分），也接受 `index.html.`、`index.html/` 这类写法，而 GitHub Pages 对它们返回 404；`/` 跳转到子路径也不是 Pages 的行为。所以大小写写错的链接可能在 `test:pages` 中通过、部署后 404。后续：让预览逐段按大小写精确匹配，并拒绝尾随的点、空格与指向文件的尾斜杠。
+8. 一维像素门禁只比较无限深势阱 $\Delta x=0.25$ 的能级视图。演化、其他实验与移动视口的布局依靠 SVG 几何与浏览器用例检查。
+9. 全栈的 2 s 预算只测两个实时请求，分别为有限深势阱细网格和势垒演化。其他格点组合的主要证据是服务端参数测试与工作量边界测试。
+10. 一维求解器没有吸收边界。势垒与自由波包依靠足够大的计算盒，波包接近盒壁时由盒壁带概率提示。
 
 ### PR-7 科学正确性：八项 P1 已实现
 
