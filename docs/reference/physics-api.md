@@ -1,6 +1,6 @@
 # Python API
 
-本页列出 已公开并由测试覆盖的科学内核、一维数值求解、采样与 Scene Contract 模块。
+本页列出已公开并由测试覆盖的科学内核、一维数值求解、采样与 Scene Contract 模块。
 HTTP 端点及其可服务参数另见 [HTTP API](api.md) 和[生成的 HTTP Schema](http-schema.md)。
 
 ## Shared conventions
@@ -76,6 +76,8 @@ HTTP 端点及其可服务参数另见 [HTTP API](api.md) 和[生成的 HTTP Sch
 ::: quviz.solvers.eigen
 
 ## One-dimensional time evolution
+
+Crank–Nicolson 和 Strang 分裂算符都以初态能量为参考能量，并在输出帧补回相位。读取切割点的累计通量时，前者使用半步态在相邻两条边上的平均流，后者使用切割节点的谱流。
 
 ::: quviz.solvers.propagate
 

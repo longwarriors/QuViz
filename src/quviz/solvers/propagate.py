@@ -9,6 +9,11 @@ Every scheme runs through one driver and one diagnostic ledger:
   restored analytically on the output frames only. Its `<H>` uses the three-point
   Laplacian and its current `J_{i+½} = Im(conj ψ̄_i ψ̄_{i+1}) / dx` makes the
   continuity residual vanish identically.
+- `split_operator` is Strang splitting `V/2 - T - V/2` on a periodic grid, with the
+  kinetic step exact in FFT space; it propagates `V - E_ref` the same way. Its
+  `<H>` uses the spectral kinetic energy and its current is spectral, so its
+  continuity residual is O(Δt²) rather than zero; the flux through a cut is the
+  spectral current at the cut node.
 
 Every run has exactly 121 frames at `t_f = f * duration / 120`. The diagnostics of
 frame `f >= 1` are the maximum over every step in `((f-1)s, fs]`, so a spike between
@@ -414,6 +419,74 @@ def crank_nicolson(
         energy0=energy0,
         energy_spread=spread,
         edge=edge,
+        regions=regions,
+        cuts=cuts,
+        max_display_points=int(max_display_points),
+    )
+
+
+def split_operator(
+    grid: PeriodicGrid1D,
+    potential: FloatArray,
+    psi0: ComplexArray,
+    *,
+    dt: float,
+    substeps: int,
+    regions: Iterable[Region] = (),
+    cuts: Mapping[str, float] = _NO_CUTS,
+    max_display_points: int = 1024,
+) -> EvolutionResult:
+    """Propagate `psi0` for `120 * substeps` Strang steps `V/2 - T - V/2` of `dt` on a ring.
+
+    The kinetic step is exact in FFT space, so with `V = 0` the scheme is exact
+    in time. `<H>` uses the spectral kinetic energy; the flux through a cut is
+    the spectral current at that node.
+
+    Raises:
+        ValueError: `grid` is not periodic, mismatched shapes, a non-finite input,
+            a cut that is not a grid node, or duplicate region ids.
+    """
+
+    if not isinstance(grid, PeriodicGrid1D):
+        raise ValueError("split_operator needs a PeriodicGrid1D")
+    values, state, step_size, count = _validated_inputs(
+        grid, potential, psi0, dt, substeps, max_display_points
+    )
+    dx = grid.dx
+    k = grid.wavenumbers()
+    kinetic_symbol = 0.5 * k**2
+
+    def kinetic(psi: ComplexArray) -> ComplexArray:
+        return np.asarray(np.fft.ifft(kinetic_symbol * np.fft.fft(psi)), dtype=np.complex128)
+
+    energy0, spread = _initial_energy(grid, state, kinetic(state) + values * state)
+    half_potential = np.exp(-0.5j * step_size * (values - energy0))
+    kinetic_step = np.exp(-1j * step_size * kinetic_symbol)
+
+    def step(psi: ComplexArray) -> ComplexArray:
+        inner = np.fft.ifft(kinetic_step * np.fft.fft(half_potential * psi))
+        return np.asarray(half_potential * inner, dtype=np.complex128)
+
+    def energy(psi: ComplexArray) -> float:
+        return float(np.real(np.vdot(psi, kinetic(psi) + values * psi))) * dx
+
+    def current(bar: ComplexArray) -> tuple[FloatArray, FloatArray]:
+        gradient = np.fft.ifft(1j * k * np.fft.fft(bar))
+        flow = np.imag(np.conj(bar) * gradient)
+        divergence = np.real(np.fft.ifft(1j * k * np.fft.fft(flow)))
+        return np.asarray(divergence, dtype=np.float64), np.asarray(flow, dtype=np.float64)
+
+    return _evolve(
+        grid,
+        state,
+        dt=step_size,
+        substeps=count,
+        step=step,
+        energy=energy,
+        current=current,
+        energy0=energy0,
+        energy_spread=spread,
+        edge=None,
         regions=regions,
         cuts=cuts,
         max_display_points=int(max_display_points),
