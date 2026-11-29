@@ -294,6 +294,25 @@ describe('the detail panel leaves room for the legend pill', () => {
   })
 })
 
+describe('workbench switch geometry', () => {
+  // The measured Chromium right edge of the brand in the 1181px+ header.
+  const brandRight = 191
+
+  it.each([1181, 1280, 1600])('leaves the status chip clear at %ipx', (width) => {
+    const css = labCss() + read('./styles/lab.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    const segment = pixels(css, '.qv-workbench-switch button', 'width')
+    const frame = '.qv-workbench-switch'
+    const switchWidth = 2 * segment + pixels(css, frame, 'gap') + 2 * pixels(css, frame, 'padding') + 2
+    const chipMax = /^min\((\d+)px, calc\(100vw - (\d+)px\)\)$/.exec(declaration(css, '.qv-status-chip', 'max-width'))
+    expect(chipMax).not.toBeNull()
+    const chipLeft = (width - Math.min(Number(chipMax![1]), width - Number(chipMax![2]))) / 2
+    expect(brandRight + pixels(css, '.qv-header', 'gap') + switchWidth + 8).toBeLessThanOrEqual(chipLeft)
+    expect(switchWidth).toBeLessThanOrEqual(132)
+    expect(segment).toBeGreaterThanOrEqual(24)
+    expect(pixels(css, '.qv-workbench-switch button', 'height')).toBeGreaterThanOrEqual(24)
+  })
+})
+
 describe('self-hosted Google Sans Flex', () => {
   const FONT_DIRECTORY = new URL('../public/fonts/', import.meta.url)
 
