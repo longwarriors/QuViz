@@ -141,3 +141,28 @@ payload 体积是主要工程约束之一，但不是有效性的判据。实测
 - `arc_step`：可选，窗口同为 $1/4096$–$1/8$，但相对的是**最紧凑的活跃 support length**（而非 $n^2/Z$），越界返回 422；即使位于窗口内，仍受 RK4 work 与序列化点数双预算约束。
 
 返回 `SuperpositionCurrentPayload`：在单态流场字段之外，`continuity_residual` 是完整的 $\partial\rho/\partial t+\nabla\cdot\mathbf j=0$；`continuity_scale_kind` 多出 `transition_coherence` 一种，`continuity_phase_count` 报告每个不同能隙审计的相位数，`density_rate_scale` 只作透明度参考，不作非定态的归一化分母。
+
+## `GET /api/one-d/catalog`
+
+无参数。返回一维实验室的 11 个实验（`OneDExperiment` 列表，目录顺序即 `infinite-well`、`harmonic-oscillator`、`finite-well`、`double-well`、`ring`、`well-superposition`、`free-packet`、`ring-packet`、`coherent-state`、`barrier`、`double-well-tunnelling`）。每个实验给出：
+
+- `parameters`：按目录顺序排列，这一顺序同时是查询串顺序与深链接顺序。数值参数给出实时格点 `live_min + i·live_step`（`live_choices` 为 `null`），网格间距 `dx`、`substeps` 与字符串参数只给 `live_choices`；`static_values` 指定静态导出取值，逐实验展开共 49 个请求。当前导出器会写出一维目录；静态站的请求枚举仍覆盖三维场景；
+- `views`、`default_view`、`overlays`，以及按视图给出的至多 3 个题注指标 `headline_metric_ids`；
+- `level_count`（定态实验的能级数上界；有限深势阱为 `null`，实际能级数以载荷的 `levels` 为准）与 `frame_count`（演化实验恒为 121）；
+- `deliberate_demos`：故意演示的静态组合、它们触发的警告 id 与中文说明。
+
+实时格点保证每个跳变与盒边都落在网格节点上，并且每个格点组合都在下述工作量上限之内。
+
+## `GET /api/one-d/stationary`
+
+参数全部是可选字符串，规范查询串以 `exp` 开头，后接该实验的全部参数（按目录顺序），例如 `?exp=harmonic-oscillator&omega=1&box=3&dx=0.4`。服务端按目录校验：声明的参数必须齐全且落在实时格点上，未声明的参数（包括未知参数与重复参数）必须缺席；演化实验请求本端点、未知实验、格点外取值都返回 422，`detail` 为中文原因字符串，从不返回 404。
+
+工作量在任何求解之前检查：本请求全部三对角本征求解（基网格、$\Delta x$、$\Delta x/2$、$\Delta x/4$ 阶梯，计算盒壁实验另有盒长加倍后的 $\Delta x$、$\Delta x/2$ 两级，有限深势阱另有单侧逐点取样阶梯）的内点数之和不得超过 400,000；静态组合中最大的是有限深势阱盒 32，为 268,791。相邻能级间隙小于 $10^{-8}$ Ha 时无法按能量顺序命名，返回 422。
+
+返回 `OneDStationaryPayload`：显示网格 `x_bohr`（Dirichlet 含两端边界节点，周期网格为半开区间，显示步长 $s=\lceil M/1023\rceil$），显示点处的精确势与台阶 `potential_knots`，`levels`（能级、波函数、节点数、转折点、束缚态/盒态分类、盒旗标与逐能级指标），`convergence`（Richardson 阶梯与观测阶；环为 `null`），`box`（$E_R(X)-E_R(2X)$；物理墙与周期网格为 `null`），`trust` 与 `warnings`。
+
+## `GET /api/one-d/evolution`
+
+参数规则与定态端点相同，例如 `?exp=barrier&height=1&energy=0.5&width=1`；定态实验请求本端点返回 422。工作量在推进之前检查：Crank–Nicolson 为网格点数 × 时间步数 ≤ 25,000,000，分裂算符为网格点数 ≤ 4096 且时间步数 ≤ 20,000。
+
+返回 `OneDEvolutionPayload`：一次带全部 121 帧（`times_au[f] = f·T/120`）的 $\psi$ 实部与虚部，逐帧序列 `series`（守恒诊断取帧间各步的最大误差，位置、展宽与区域概率取该帧的值），`first_edge_frame`，运行级指标 `metrics`、`trust` 与 `warnings`；有闭式参照的实验另带 `reference_density`。Crank–Nicolson 与分裂算符均推进 $H-E_{\mathrm{ref}}$（$E_{\mathrm{ref}}$ 为初态 $\langle H\rangle$，写在 `metadata.e_ref_hartree`），相位只在输出帧上补回。载荷逐字节确定：同一请求两次构建完全相同，不含计算耗时。

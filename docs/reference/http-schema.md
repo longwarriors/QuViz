@@ -12,6 +12,58 @@
 
 成功响应媒体类型: `application/json`。
 
+## `GET /api/one-d/catalog`
+
+无查询参数。
+
+成功响应媒体类型: `application/json`。
+
+## `GET /api/one-d/evolution`
+
+| 查询参数 | 类型 / 枚举 | 必填 | 默认值 | OpenAPI 外层约束 |
+|---|---|---:|---|---|
+| `exp` | string / `null` | 否 | — | — |
+| `width` | string / `null` | 否 | — | — |
+| `dx` | string / `null` | 否 | — | — |
+| `omega` | string / `null` | 否 | — | — |
+| `box` | string / `null` | 否 | — | — |
+| `depth` | string / `null` | 否 | — | — |
+| `halfwidth` | string / `null` | 否 | — | — |
+| `sep` | string / `null` | 否 | — | — |
+| `basis` | string / `null` | 否 | — | — |
+| `states` | string / `null` | 否 | — | — |
+| `k` | string / `null` | 否 | — | — |
+| `x0` | string / `null` | 否 | — | — |
+| `scheme` | string / `null` | 否 | — | — |
+| `substeps` | string / `null` | 否 | — | — |
+| `height` | string / `null` | 否 | — | — |
+| `energy` | string / `null` | 否 | — | — |
+
+成功响应媒体类型: `application/json`。
+
+## `GET /api/one-d/stationary`
+
+| 查询参数 | 类型 / 枚举 | 必填 | 默认值 | OpenAPI 外层约束 |
+|---|---|---:|---|---|
+| `exp` | string / `null` | 否 | — | — |
+| `width` | string / `null` | 否 | — | — |
+| `dx` | string / `null` | 否 | — | — |
+| `omega` | string / `null` | 否 | — | — |
+| `box` | string / `null` | 否 | — | — |
+| `depth` | string / `null` | 否 | — | — |
+| `halfwidth` | string / `null` | 否 | — | — |
+| `sep` | string / `null` | 否 | — | — |
+| `basis` | string / `null` | 否 | — | — |
+| `states` | string / `null` | 否 | — | — |
+| `k` | string / `null` | 否 | — | — |
+| `x0` | string / `null` | 否 | — | — |
+| `scheme` | string / `null` | 否 | — | — |
+| `substeps` | string / `null` | 否 | — | — |
+| `height` | string / `null` | 否 | — | — |
+| `energy` | string / `null` | 否 | — | — |
+
+成功响应媒体类型: `application/json`。
+
 ## `GET /api/orbitals/catalog`
 
 无查询参数。
