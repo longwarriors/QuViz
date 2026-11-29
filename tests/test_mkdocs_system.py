@@ -215,6 +215,7 @@ def test_phase_zero_python_api_reference_covers_public_modules() -> None:
         "quviz.solvers.eigen",
         "quviz.solvers.grid",
         "quviz.solvers.potentials",
+        "quviz.solvers.propagate",
     }
     documented = {
         line.removeprefix("::: ").strip()
