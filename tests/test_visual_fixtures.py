@@ -1,8 +1,9 @@
 """The committed visual fixtures must be what the builders produce.
 
-``tests/fixtures/visual/`` holds the eight canned server responses the front-end
-screenshot suite renders: six slice payloads at ``resolution=65`` and the two
-preset catalogs. They are committed for the same reason
+``tests/fixtures/visual/`` holds the eleven canned server responses the front-end
+screenshot suite and the web unit tests render: six slice payloads at
+``resolution=65``, three catalogs and two one-dimensional payloads (see
+``ONE_D_NAMES``). They are committed for the same reason
 ``tests/fixtures/slice_golden.json`` is -- so a change to the numbers a client
 receives arrives as a diff someone reads rather than as a re-derivation every
 test recomputes and therefore agrees with -- and for one reason of their own: a
@@ -18,7 +19,7 @@ with mutated-copy negative controls proving the comparison can fail, and a
 directory census proving no stale fixture survives a rename to go on feeding a
 screenshot nothing rebuilds.
 
-The two catalogs are compared byte-for-byte: their route-owned strings and
+The three catalogs are compared byte-for-byte: their route-owned strings and
 scalars are deterministic, including the superposition periods derived from
 fixed hydrogenic energy gaps, so every difference in them is a real contract
 change. The six slices are compared *structurally* --
@@ -107,21 +108,29 @@ FIXTURE_NAMES: Final[tuple[str, ...]] = tuple(
     sorted(fixture.name for fixture in write_visual_fixtures.FIXTURES)
 )
 
-#: The fixtures held to their exact bytes: the two preset catalogs. Their data
+#: The fixtures held to their exact bytes: the three catalogs. Their data
 #: is route-owned and deterministic. In particular, superposition ``period_au``
 #: is intentionally derived from fixed hydrogenic energies and ``math.tau``;
 #: it does not traverse the platform-sensitive libm chain used by slice samples.
 #: Any byte difference is therefore a real catalog-contract change.
 #: Their non-ASCII labels (``2pₓ``, ``3d_z²``) also make them the fixtures that
 #: pin ``ensure_ascii=False``, which only a comparison on the text can see.
-CATALOG_NAMES: Final[tuple[str, ...]] = ("catalog-orbitals", "catalog-superposition")
+CATALOG_NAMES: Final[tuple[str, ...]] = (
+    "catalog-orbitals",
+    "catalog-superposition",
+    "catalog-one-d",
+)
+
+#: The one-dimensional payloads (contracts file, "Static export, fixtures, BD-1"):
+#: solver output, so compared structurally like the slices, and written compactly.
+ONE_D_NAMES: Final[tuple[str, ...]] = ("one-d-free-packet-small", "one-d-infinite-well-dx0.25")
 
 #: Everything else: the computed slice payloads, compared structurally. Derived
 #: as the complement rather than listed, so a fixture added to the script and
 #: not to this module lands in the structural gate instead of in neither. The
 #: census below asserts the two lists still cover the declared set.
 SLICE_NAMES: Final[tuple[str, ...]] = tuple(
-    name for name in FIXTURE_NAMES if name not in CATALOG_NAMES
+    name for name in FIXTURE_NAMES if name not in CATALOG_NAMES and name not in ONE_D_NAMES
 )
 
 #: The stationary pair. Same shell, same energy, so only ``time_au`` may differ.
@@ -289,11 +298,12 @@ def _compare_samples(
     committed: NDArray[np.float64],
     path: str,
     report: list[str],
+    peak_tolerance: float,
 ) -> None:
     """Append the worst sample difference exceeding the allowance, if any."""
 
     peak = float(np.max(np.abs(committed)))
-    allowed = SAMPLE_PEAK_TOLERANCE * peak + FLOAT_RELATIVE_TOLERANCE * np.abs(committed)
+    allowed = peak_tolerance * peak + FLOAT_RELATIVE_TOLERANCE * np.abs(committed)
     excess = np.abs(rebuilt - committed) - allowed
     over = int(np.count_nonzero(excess > 0.0))
     if over == 0:
@@ -308,7 +318,9 @@ def _compare_samples(
     )
 
 
-def _compare(rebuilt: Any, committed: Any, path: str, report: list[str]) -> None:
+def _compare(
+    rebuilt: Any, committed: Any, path: str, report: list[str], peak_tolerance: float
+) -> None:
     """Walk two parsed payloads together, appending every difference found.
 
     Exact on everything a renderer branches on -- key sets, types, list
@@ -335,7 +347,7 @@ def _compare(rebuilt: Any, committed: Any, path: str, report: list[str]) -> None
             report.append(f"{path}: key set differs -- missing {missing}, unexpected {unexpected}")
             return
         for key in sorted(committed):
-            _compare(rebuilt[key], committed[key], f"{path}.{key}", report)
+            _compare(rebuilt[key], committed[key], f"{path}.{key}", report, peak_tolerance)
         return
 
     if isinstance(committed, list):
@@ -347,10 +359,10 @@ def _compare(rebuilt: Any, committed: Any, path: str, report: list[str]) -> None
             return
         stored, produced = _sample_array(committed), _sample_array(rebuilt)
         if stored is not None and produced is not None:
-            _compare_samples(produced, stored, path, report)
+            _compare_samples(produced, stored, path, report, peak_tolerance)
             return
         for index, (left, right) in enumerate(zip(rebuilt, committed, strict=True)):
-            _compare(left, right, f"{path}[{index}]", report)
+            _compare(left, right, f"{path}[{index}]", report, peak_tolerance)
         return
 
     if isinstance(committed, float):
@@ -375,7 +387,8 @@ def _mismatch(name: str, rebuilt: str) -> str | None:
     if name in CATALOG_NAMES:
         return None if rebuilt == committed else _locate_difference(rebuilt, committed)
     report: list[str] = []
-    _compare(json.loads(rebuilt), json.loads(committed), name, report)
+    peak_tolerance = SAMPLE_PEAK_TOLERANCE if name in SLICE_NAMES else 0.0
+    _compare(json.loads(rebuilt), json.loads(committed), name, report, peak_tolerance)
     return None if not report else "\n".join(report)
 
 
@@ -650,7 +663,7 @@ def test_an_undeclared_fixture_name_is_refused_and_the_refusal_names_the_set() -
 
 
 def test_main_writes_every_declared_fixture_with_unix_line_endings(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, one_d_payload: Callable[..., Any]
 ) -> None:
     """``main`` must write the whole declared set, as LF, byte-identical to the gate.
 
@@ -667,6 +680,8 @@ def test_main_writes_every_declared_fixture_with_unix_line_endings(
     """
 
     monkeypatch.setattr(write_visual_fixtures, "DIRECTORY", tmp_path / "visual")
+    monkeypatch.setattr(write_visual_fixtures, "build_stationary", one_d_payload)
+    monkeypatch.setattr(write_visual_fixtures, "build_evolution", one_d_payload)
     write_visual_fixtures.main()
 
     written = sorted(path.stem for path in (tmp_path / "visual").glob("*.json"))
@@ -685,9 +700,7 @@ def test_main_writes_every_declared_fixture_with_unix_line_endings(
         # parses both sides, so a ``main`` that dumped at a different indent, or
         # with ``ensure_ascii=True``, would sail through it while writing files
         # the reviewer's diff no longer matches.
-        assert written == write_visual_fixtures.canonical(
-            write_visual_fixtures.fixture_named(name).build()
-        ), (
+        assert written == write_visual_fixtures.fixture_named(name).text(), (
             f"main() wrote a {name}.json that is not what canonical() produces, so the script "
             "serialises through something other than the gate's own serialiser"
         )
@@ -719,9 +732,12 @@ def test_the_fixture_directory_holds_exactly_the_declared_set() -> None:
     # And the same census over the two gates, which is the hole the split into
     # a byte comparison and a structural one opened: a fixture in neither list
     # is declared, present on disk, and compared by nothing.
-    assert sorted([*CATALOG_NAMES, *SLICE_NAMES]) == sorted(FIXTURE_NAMES)
+    assert sorted([*CATALOG_NAMES, *SLICE_NAMES, *ONE_D_NAMES]) == sorted(FIXTURE_NAMES)
     assert not set(CATALOG_NAMES) & set(SLICE_NAMES)
-    assert CATALOG_NAMES and SLICE_NAMES, "a gate parametrised over nothing asserts nothing"
+    assert not set(ONE_D_NAMES) & (set(CATALOG_NAMES) | set(SLICE_NAMES))
+    assert CATALOG_NAMES and SLICE_NAMES and ONE_D_NAMES, (
+        "a gate parametrised over nothing asserts nothing"
+    )
 
 
 def test_the_degenerate_pair_is_the_same_field_at_two_times() -> None:
@@ -860,3 +876,54 @@ def test_no_fixture_carries_a_token_a_strict_json_parser_would_reject(name: str)
         )
 
     json.loads(_committed_text(name), parse_constant=reject)
+
+
+@pytest.mark.parametrize("name", ONE_D_NAMES)
+def test_the_builders_reproduce_the_committed_one_d_payloads(
+    name: str, monkeypatch: pytest.MonkeyPatch, one_d_payload: Callable[..., Any]
+) -> None:
+    """The 1D payloads are solver output: exact structure, floats within ``1e-12``."""
+
+    _assert_fixture_is_where_the_script_puts_it(name)
+    monkeypatch.setattr(write_visual_fixtures, "build_stationary", one_d_payload)
+    monkeypatch.setattr(write_visual_fixtures, "build_evolution", one_d_payload)
+    mismatch = _mismatch(name, write_visual_fixtures.fixture_named(name).text())
+    if mismatch is not None:
+        pytest.fail(
+            f"tests/fixtures/visual/{name}.json is not what the 1D builders produce. Regenerate "
+            "with `uv run python scripts/write_visual_fixtures.py` and review the diff.\n"
+            f"{mismatch}"
+        )
+
+
+def test_one_d_array_tolerance_is_relative_to_each_sample() -> None:
+    name = "one-d-infinite-well-dx0.25"
+    payload = _document(name)
+    psi = payload["levels"][0]["psi_real"]
+    assert psi[0] == 0.0
+    psi[0] = 1e-14
+    assert _mismatch(name, json.dumps(payload)) is not None
+
+
+def test_the_one_d_fixtures_are_what_the_routes_serve_and_stay_small() -> None:
+    """The catalogue is the route's document; the payloads are routable and under 600 KB."""
+
+    from fastapi.testclient import TestClient
+
+    from quviz.api.app import create_app
+    from quviz.lab1d.catalog import experiment, parse_values
+
+    live = TestClient(create_app(mount_frontend=False))
+    response = live.get("/api/one-d/catalog")
+    assert response.status_code == 200
+    assert _committed_text("catalog-one-d") == write_visual_fixtures.canonical(response.json())
+    assert parse_values(experiment("free-packet"), {"k": "2", "dx": "0.4"}) == {"k": 2.0, "dx": 0.4}
+    stationary = _document("one-d-infinite-well-dx0.25")
+    assert len(stationary["levels"]) == 7
+    assert [warning["id"] for warning in stationary["warnings"]] == ["resolution"]
+    evolution = _document("one-d-free-packet-small")
+    assert len(evolution["times_au"]) == 121 and len(evolution["x_bohr"]) == 201
+    assert evolution["metadata"]["deliberate_demo"] is None
+    assert [warning["id"] for warning in evolution["warnings"]] == ["resolution"]
+    size = sum((DIRECTORY / f"{name}.json").stat().st_size for name in ONE_D_NAMES)
+    assert size <= 600_000, f"the two 1D payload fixtures hold {size} bytes, above 600 KB"

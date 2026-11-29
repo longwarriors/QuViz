@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 from math import tau
 
 import numpy as np
@@ -96,47 +97,67 @@ def test_tiny_common_scale_with_representable_current_is_not_rejected() -> None:
 
 
 @pytest.mark.parametrize(
-    ("path", "params", "builder_name"),
+    ("module", "path", "params", "builder_name"),
     [
         (
+            "quviz.api.routes",
             "/api/orbitals/point-cloud",
             {"n": 1, "l": 0, "m": 0, "samples": 1_000},
             "_point_cloud_bytes",
         ),
         (
+            "quviz.api.routes",
             "/api/orbitals/isosurface",
             {"n": 1, "l": 0, "m": 0, "resolution": 49},
             "_cached_isosurface",
         ),
         (
+            "quviz.api.routes",
             "/api/orbitals/current-field",
             {"n": 1, "l": 0, "m": 0, "seed_count": 1},
             "_cached_current_field",
         ),
         (
+            "quviz.api.routes",
             "/api/orbitals/slice",
             {"n": 1, "l": 0, "m": 0, "resolution": 65},
             "build_slice",
         ),
         (
+            "quviz.api.routes",
             "/api/superposition/isosurface",
             {"terms": "1,0,0,1", "resolution": 49},
             "_cached_superposition_isosurface",
         ),
         (
+            "quviz.api.routes",
             "/api/superposition/current-field",
             {"terms": "1,0,0,1", "seed_count": 1},
             "_cached_superposition_current",
         ),
         (
+            "quviz.api.routes",
             "/api/superposition/slice",
             {"terms": "1,0,0,1", "resolution": 65},
             "build_superposition_slice",
+        ),
+        (
+            "quviz.api.one_d",
+            "/api/one-d/stationary",
+            {"exp": "infinite-well", "width": "2", "dx": "0.25"},
+            "build_stationary",
+        ),
+        (
+            "quviz.api.one_d",
+            "/api/one-d/evolution",
+            {"exp": "ring-packet", "k": "2"},
+            "build_evolution",
         ),
     ],
 )
 def test_scientific_floating_point_failures_are_explained_as_422(
     monkeypatch: pytest.MonkeyPatch,
+    module: str,
     path: str,
     params: dict[str, object],
     builder_name: str,
@@ -144,11 +165,12 @@ def test_scientific_floating_point_failures_are_explained_as_422(
     def failed_builder(*args: object, **kwargs: object) -> None:
         raise FloatingPointError("numeric sentinel")
 
-    monkeypatch.setattr(routes_module, builder_name, failed_builder)
+    monkeypatch.setattr(importlib.import_module(module), builder_name, failed_builder)
     response = client.get(path, params=params)
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "numeric sentinel"
+    prefix = "一维计算被拒绝：" if module == "quviz.api.one_d" else ""  # noqa: RUF001
+    assert response.json()["detail"] == prefix + "numeric sentinel"
 
 
 def test_unexpected_programming_errors_are_not_relabelled_as_scientific_422(

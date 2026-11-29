@@ -81,6 +81,16 @@ Crank–Nicolson 和 Strang 分裂算符都以初态能量为参考能量，并�
 
 ::: quviz.solvers.propagate
 
+## One-dimensional lab
+
+一维实验室的目录、载荷模型与构建器。目录是唯一的真值源；构建器把校验过的参数变成逐字节确定的载荷，并在服务端给出全部判定与警告。
+
+::: quviz.lab1d.catalog
+
+::: quviz.lab1d.models
+
+::: quviz.lab1d.builders
+
 ## Static export
 
 教材站（GitHub Pages）没有 Python 后端。`quviz export-static plan|render` 在构建时把前端将要发出的每个字面请求经进程内 ASGI 逐字回放成内容寻址文件与 `manifest.json`；请求键由前端自己的请求构造枚举，Python 不重新拼写查询串。

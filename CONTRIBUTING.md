@@ -30,7 +30,7 @@ make check
 
 在此之上，按改动选最小而足够的验证（本项目不依赖 CI，本地结果即最终验证）：
 
-- **完整数据构建**只在预计算数据会变时需要：改动了导出器、目录规格、请求枚举器（`web/tools/`）、前端的请求构造（`web/src/api/`），或会改变这些请求答案的服务端场景构建与路由。先完整构建，再跑静态站门禁：
+- **完整数据构建**的输入包括 Python 模块（`src/quviz/**/*.py`，含导出器、目录规格、场景构建与路由）、请求枚举器目录（`web/tools/**`）、前端请求构造目录（`web/src/api/**`）及两份锁文件（`uv.lock`、`web/package-lock.json`）。这些文件的路径或内容变化都会改变输入指纹。先完整构建，再跑静态站门禁：
 
   ```bash
   uv run --locked --no-sync python scripts/build_pages.py

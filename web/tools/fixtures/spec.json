@@ -1,5 +1,5 @@
 {
-  "format": "quviz-static-spec/1",
+  "format": "quviz-static-spec/2",
   "eigenstates": {
     "n_max": 4,
     "bases": [
@@ -55,5 +55,20 @@
       "phase"
     ],
     "frames": "playback-lattice"
+  },
+  "one_d": {
+    "experiments": [
+      "infinite-well",
+      "harmonic-oscillator",
+      "finite-well",
+      "double-well",
+      "ring",
+      "well-superposition",
+      "free-packet",
+      "ring-packet",
+      "coherent-state",
+      "barrier",
+      "double-well-tunnelling"
+    ]
   }
 }

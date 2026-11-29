@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from quviz import __version__
+from quviz.api.one_d import router as one_d_router
 from quviz.api.routes import router
 
 
@@ -31,6 +32,7 @@ def create_app(*, mount_frontend: bool = True) -> FastAPI:
         expose_headers=["X-QuViz-Format", "X-QuViz-Radial-Mass", "X-QuViz-Extent-Bohr"],
     )
     app.include_router(router)
+    app.include_router(one_d_router)
 
     web_dist = _repository_root() / "web" / "dist"
     if mount_frontend and web_dist.is_dir():
