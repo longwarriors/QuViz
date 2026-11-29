@@ -136,7 +136,7 @@
     - `site_url` 由 ssh/https 形式的 GitHub remote 推导；`<owner>.github.io` 用户站点落在根路径；非 GitHub remote 直接拒绝并要求 `--site-url`，而不是猜测。
     - 生成的 `build/mkdocs.pages.yml` 由 MkDocs 自己的 `load_config` 校验通过。负控：只含 `INHERIT`、`site_url`、`extra` 的最小写法会失败，因为继承来的相对路径改为相对 `build/` 解析（MkDocs 先报 `theme.custom_dir`，`docs_dir` 同理）；`theme.name` 与 `theme.custom_dir` 与 `mkdocs.yml` 的声明互校。
     - 预览服务器只在仓库子路径下应答：`/` 302 到子路径，子路径外 404，目录补斜杠 301，`..` 与反斜杠拒绝；`.bin` 为 `application/octet-stream`，`.json` 为 `application/json`。
-    - 编排按固定顺序调用导出、枚举、渲染、`build:pages` 与 MkDocs；`--skip-data` 复用上次数据，缺少 `manifest.json` 时在任何步骤之前失败；导出器写出其他格式的 manifest 时停在构建实验室之前。构建记录 `build/pages-build.json` 只在整站通过体积上限后写出，失败的构建（含超限）不留下上一次的记录。
+    - 编排按固定顺序调用导出、枚举、渲染、`build:pages` 与 MkDocs；`--skip-data` 复用上次数据，缺少 `manifest.json` 时在任何步骤之前失败。完整构建把输入指纹（`src/quviz/**/*.py`、`web/tools/**`、`web/src/api/**`、`uv.lock`、`web/package-lock.json` 的排序后“相对路径 + SHA-256”行再取 SHA-256）写入 `build/pages/data/inputs.json`，两种构建都把它写进 `build/pages-build.json`；`--skip-data` 在删除任何东西之前重算指纹，与记录不符或没有记录即拒绝，所以改了会改变预计算答案的输入却只跑 `--skip-data` 不会在旧数据上变绿；连续两次 `--skip-data`、以及一次在 `build:pages` 失败的 `--skip-data` 之后，指纹仍可比对；导出器写出其他格式的 manifest 时停在构建实验室之前。指纹检查失败时保留旧站与旧构建记录。通过预检后，构建器在更新输出前移除旧记录，整站通过体积上限后才写入新的 `build/pages-build.json`。
     - `--workers` 默认取 CPU 数且最多 8，与导出器自己的默认相同；超出导出器接受的 1–32 时在任何步骤之前拒绝。二者都与 `quviz.export.static_site` 的 `default_worker_count()`、`MAXIMUM_WORKERS` 互校。
     - 实验室构建若会覆盖 `data/`、`learn/` 或带 sourcemap 即失败；整站超过 GitHub Pages 1 GB 上限时构建失败；
 - ✅ 发布 workflow 的结构 — `tests/test_pages_workflow.py` 钉住 `.github/workflows/pages.yml` 的以下各项，每类篡改都有负控：

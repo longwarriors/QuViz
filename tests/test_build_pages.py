@@ -9,6 +9,7 @@ order of its build steps and the size gate.
 
 from __future__ import annotations
 
+import hashlib
 import http.client
 import importlib.util
 import json
@@ -403,6 +404,7 @@ def _write_previous_data(layout: Any) -> None:
     (layout.data / "files").mkdir(parents=True)
     (layout.data / "files" / "kept.bin").write_bytes(b"kept")
     (layout.data / "manifest.json").write_text(json.dumps(MANIFEST), encoding="utf-8")
+    build_pages.write_input_fingerprint(layout.data, build_pages.input_fingerprint(layout.root))
 
 
 def test_a_full_build_runs_every_step_in_order_and_assembles_the_site(
@@ -428,7 +430,11 @@ def test_a_full_build_runs_every_step_in_order_and_assembles_the_site(
         "site_url": PAGES_URL,
         "base_path": PREFIX,
         "data_version": "0123456789abcdef",
+        "input_fingerprint": build_pages.input_fingerprint(layout.root),
     }
+    assert build_pages.read_input_fingerprint(layout.data) == build_pages.input_fingerprint(
+        layout.root
+    )
     assert f'site_url: "{PAGES_URL}learn/"' in layout.mkdocs_config.read_text(encoding="utf-8")
     assert report.total == sum(p.stat().st_size for p in layout.pages.rglob("*") if p.is_file())
     assert "site size:" in capsys.readouterr().out
@@ -604,3 +610,154 @@ def test_the_preview_server_answers_like_pages(site: Path) -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=10)
+
+
+# --- BD-1: the data must come from the current inputs --------------------------------
+
+
+def _write_inputs(root: Path) -> Path:
+    """A miniature checkout holding one file of each fingerprinted kind and one that is not."""
+
+    files = {
+        "src/quviz/a.py": b"A = 1\n",
+        "src/quviz/sub/b.py": b"B = 2\n",
+        "src/quviz/notes.txt": b"not a module\n",
+        "web/tools/static-requests.ts": b"export {}\n",
+        "web/tools/fixtures/spec.json": b"{}\n",
+        "web/src/api/requests.ts": b"export {}\n",
+        "web/src/state/store.ts": b"export {}\n",
+        "uv.lock": b"lock\n",
+        "web/package-lock.json": b"{}\n",
+    }
+    for relative, content in files.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    return root / "src/quviz/sub/b.py"
+
+
+def test_the_input_fingerprint_hashes_sorted_paths_and_contents_of_the_inputs(
+    tmp_path: Path,
+) -> None:
+    module = _write_inputs(tmp_path)
+    counted = sorted(
+        [
+            "src/quviz/a.py",
+            "src/quviz/sub/b.py",
+            "uv.lock",
+            "web/package-lock.json",
+            "web/src/api/requests.ts",
+            "web/tools/fixtures/spec.json",
+            "web/tools/static-requests.ts",
+        ]
+    )
+    lines = "".join(
+        f"{relative}\t{hashlib.sha256((tmp_path / relative).read_bytes()).hexdigest()}\n"
+        for relative in counted
+    )
+    expected = hashlib.sha256(lines.encode("utf-8")).hexdigest()
+    assert build_pages.input_fingerprint(tmp_path) == expected
+
+    (tmp_path / "src/quviz/notes.txt").write_bytes(b"edited\n")
+    (tmp_path / "web/src/state/store.ts").write_bytes(b"edited\n")
+    assert build_pages.input_fingerprint(tmp_path) == expected, "only the inputs count"
+    module.write_bytes(b"B = 3\n")
+    assert build_pages.input_fingerprint(tmp_path) != expected
+
+
+def test_a_full_build_records_the_fingerprint_and_skip_data_accepts_it_twice(
+    tmp_path: Path,
+) -> None:
+    layout = _layout(tmp_path)
+    _write_inputs(layout.root)
+    build_pages.build_site(
+        layout, build_pages.BuildOptions(PAGES_URL, 3, False), TOOLS, FakeRunner()
+    )
+    fingerprint = build_pages.input_fingerprint(layout.root)
+    assert json.loads((layout.data / "inputs.json").read_text(encoding="utf-8")) == {
+        "format": "quviz-pages-inputs/1",
+        "input_fingerprint": fingerprint,
+    }
+    for _ in range(2):
+        runner = FakeRunner()
+        build_pages.build_site(layout, build_pages.BuildOptions(PAGES_URL, 3, True), TOOLS, runner)
+        assert runner.calls == _expected_commands(layout, 3)[3:]
+        build_info = json.loads(layout.build_info.read_text(encoding="utf-8"))
+        assert build_info["input_fingerprint"] == fingerprint
+
+
+def test_skip_data_refuses_data_rendered_from_other_inputs_before_deleting_anything(
+    tmp_path: Path,
+) -> None:
+    layout = _layout(tmp_path)
+    module = _write_inputs(layout.root)
+    build_pages.build_site(
+        layout, build_pages.BuildOptions(PAGES_URL, 3, False), TOOLS, FakeRunner()
+    )
+    recorded = build_pages.input_fingerprint(layout.root)
+    module.write_bytes(b"B = 4\n")
+    runner = FakeRunner()
+    with pytest.raises(build_pages.BuildError, match="静态数据来自不同的输入") as refused:
+        build_pages.build_site(layout, build_pages.BuildOptions(PAGES_URL, 3, True), TOOLS, runner)
+    assert recorded in str(refused.value)
+    assert build_pages.input_fingerprint(layout.root) in str(refused.value)
+    assert "请先运行完整构建" in str(refused.value)
+    assert runner.calls == []
+    assert (layout.pages / "index.html").is_file(), "a refusal must not delete the previous site"
+    assert layout.build_info.is_file()
+
+
+def test_skip_data_refuses_data_that_records_no_fingerprint(tmp_path: Path) -> None:
+    layout = _layout(tmp_path)
+    _write_previous_data(layout)
+    (layout.data / "inputs.json").unlink()
+    with pytest.raises(build_pages.BuildError, match="指纹 缺失"):
+        build_pages.build_site(
+            layout, build_pages.BuildOptions(PAGES_URL, 3, True), TOOLS, FakeRunner()
+        )
+
+
+class _FailingLabBuild(FakeRunner):
+    def __call__(self, label: str, argv: Sequence[str], cwd: Path) -> None:
+        if "build:pages" in argv:
+            self.calls.append((list(argv), cwd))
+            raise build_pages.BuildError("step 'build the lab' failed with exit code 2")
+        super().__call__(label, argv, cwd)
+
+
+def test_a_skip_data_build_that_fails_leaves_a_fingerprint_the_next_one_can_compare(
+    tmp_path: Path,
+) -> None:
+    layout = _layout(tmp_path)
+    _write_inputs(layout.root)
+    build_pages.build_site(
+        layout, build_pages.BuildOptions(PAGES_URL, 3, False), TOOLS, FakeRunner()
+    )
+    with pytest.raises(build_pages.BuildError, match="exit code 2"):
+        build_pages.build_site(
+            layout, build_pages.BuildOptions(PAGES_URL, 3, True), TOOLS, _FailingLabBuild()
+        )
+    assert not layout.build_info.exists()
+    runner = FakeRunner()
+    build_pages.build_site(layout, build_pages.BuildOptions(PAGES_URL, 3, True), TOOLS, runner)
+    assert runner.calls == _expected_commands(layout, 3)[3:]
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        b"invalid json",
+        b"[]",
+        b'{"format":"unknown"}',
+        b'{"format":"quviz-pages-inputs/1","input_fingerprint":"abc"}',
+    ],
+)
+def test_skip_data_refuses_a_malformed_fingerprint_record(tmp_path: Path, record: bytes) -> None:
+    layout = _layout(tmp_path)
+    _write_previous_data(layout)
+    (layout.data / "inputs.json").write_bytes(record)
+    with pytest.raises(build_pages.BuildError, match="指纹 缺失"):
+        build_pages.build_site(
+            layout, build_pages.BuildOptions(PAGES_URL, 3, True), TOOLS, FakeRunner()
+        )
+    assert (layout.data / "inputs.json").read_bytes() == record
