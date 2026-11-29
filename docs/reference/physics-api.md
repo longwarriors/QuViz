@@ -1,6 +1,6 @@
 # Python API
 
-本页列出 Phase 0 已公开并由测试覆盖的科学内核、采样与 Scene Contract 模块。
+本页列出 已公开并由测试覆盖的科学内核、一维数值求解、采样与 Scene Contract 模块。
 HTTP 端点及其可服务参数另见 [HTTP API](api.md) 和[生成的 HTTP Schema](http-schema.md)。
 
 ## Shared conventions
@@ -62,6 +62,10 @@ HTTP 端点及其可服务参数另见 [HTTP API](api.md) 和[生成的 HTTP Sch
 ## Grid contracts
 
 ::: quviz.solvers.grid
+
+## One-dimensional closed-form references
+
+::: quviz.physics.one_dimensional
 
 ## Static export
 

@@ -202,6 +202,7 @@ def test_phase_zero_python_api_reference_covers_public_modules() -> None:
         "quviz.physics.hybridization",
         "quviz.physics.hydrogenic",
         "quviz.physics.observables",
+        "quviz.physics.one_dimensional",
         "quviz.physics.planes",
         "quviz.physics.superposition",
         "quviz.sampling.inverse_cdf",
