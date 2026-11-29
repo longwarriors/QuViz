@@ -220,20 +220,6 @@ renders them as author-year labels.
 | **Notes** | 私有链接：该 claude.ai artifact 只有项目维护者登录后可见，公开读者无法打开；这里仅作为开发审计留痕引用，其中的结论已在 docs/project/status.md 逐条复核。 |
 | **Keywords** | `source-audit`, `software`, `project-audit` |
 
-<a id="comenius2025-quantum-theory-ps03"></a>
-### `comenius2025-quantum-theory-ps03` — Príklady na domácu úlohu z kvantovej teórie: Sada č. 3 (Quantum Theory Homework Problems: Set No. 3)
-
-| Metadata | Value |
-| --- | --- |
-| **Type** | Online resource |
-| **Authors** | Comenius University Bratislava |
-| **Organization** | Faculty of Mathematics, Physics and Informatics |
-| **Year** | 2025 |
-| **Accessed** | 2026-08-25 |
-| **Source URL** | [https://davinci.fmph.uniba.sk/~blazek1/QM/QM_2526/PS03.pdf](https://davinci.fmph.uniba.sk/~blazek1/QM/QM_2526/PS03.pdf) |
-| **Notes** | Problem 5 on PDF p. 4 asks students to explain why the FloatHeadPhysics video's 08:46–10:00 account is incorrect. It is cited only as independent audit corroboration, not as the source of the corrected probability measure. |
-| **Keywords** | `source-audit`, `physics`, `teaching` |
-
 <a id="evanescence"></a>
 ### `evanescence` — Evanescence: An Exploration in the Visualization of Hydrogenic Orbitals
 

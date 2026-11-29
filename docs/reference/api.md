@@ -79,7 +79,7 @@ payload 体积是主要工程约束之一，但不是有效性的判据。实测
 预检还在进入缓存和 builder 之前执行两类端点约束：
 
 - 最大主量子数与对应单态能力一致：等值面 $n\le4$、概率流 $n\le6$、切片 $n\le12$；结合 $0\le\ell<n$ 与 $|m|\le\ell$，这也使返回的 term 一定能由 OpenAPI 中的 `SuperpositionTermSpec` 表达；
-- 组合工作量按实际 active terms 估算：普通等值面的每次完整网格成本为 `active_terms × resolution³`，预检同时计入 mesh 构建与最终有限网格质量诊断两次，上限 2,500,000 term-voxel evaluations；单项激发 s 态另计入可能的选定 level 重建和最终 129 诊断，含激发 s 的多项态只把实际构建并参与判决的最细两个拓扑网格以及最终诊断网格逐次相加，二者使用 16,000,000 的自适应上限。典型 129/137 门禁的两项态成本为 14,578,790，仍可进入 builder；三个及以上 active terms 至少为 21,868,185，必在 builder 前拒绝。这里界定的是请求参数可预见的完整网格 term evaluation，不声称精确涵盖 marching-cubes 顶点数量等数据相关工作。切片为 `active_terms × resolution²`，上限 1,500,000 term-pixel evaluations；
+- 组合工作量按实际 active terms 估算：普通等值面的每次完整网格成本为 `active_terms × resolution³`，预检按冷缓存计费。不含激发 s 的两项 $m=0$ 组合在 mesh 构建与质量诊断之间复用同一组轨道网格，计一次；其余普通请求计两次，上限 2,500,000 term-voxel evaluations；单项激发 s 态另计入可能的选定 level 重建和最终 129 诊断，含激发 s 的多项态只把实际构建并参与判决的最细两个拓扑网格以及最终诊断网格逐次相加，二者使用 16,000,000 的自适应上限。典型 129/137 门禁的两项态成本为 14,578,790，仍可进入 builder；三个及以上 active terms 至少为 21,868,185，必在 builder 前拒绝。这里界定的是请求参数可预见的完整网格 term evaluation，球坐标的可分离求积与 marching-cubes 顶点处求值另行执行。切片为 `active_terms × resolution²`，上限 1,500,000 term-pixel evaluations；
 - 概率流使用与积分器相同的 `max_points` 上界：`active_terms × [seed_filter_evaluations_per_term + seed_count × (1 + 5(max_points − 1))]` 不得超过 2,000,000 term-velocity evaluations，`seed_count × max_points` 不得超过 100,000 serialized path samples。数值积分的叠加态先在 $21^3$ 候选 lattice 上逐项求速度并剔除严格零速种子，因此 `seed_filter_evaluations_per_term = 21³`；本征态与解析零流早退为 0，本征态另取 `active_terms=1`。这里的 `seed_count` 是**请求值**，payload 同名字段是实际返回流线数，不能用来反算预检。
 
 任一超限都在 builder 前返回 422，`detail` 同时报告实际 cost 与 limit。可归因于请求的物理域、float32/float64 可表示性、收敛或有限数失败同样以可解释的 422 返回；非预期编程错误不会被 blanket catch 改写，仍是 500。
@@ -130,7 +130,7 @@ payload 体积是主要工程约束之一，但不是有效性的判据。实测
 - `resolution`：49–81，默认 65，必须为奇数；最低值随最大 $n$ 增长为 $\max(49,16n+17)$；
 - `probability_mass`：0.50–0.99，默认 0.90。
 
-与单态等值面同样保守限制为 $n\le4$（超出返回 422），组合工作量上限见通用预检。单项 s 态使用径向解析 oracle；含非零激发 s 分量的多项态使用上述最细双网格门禁并把实际分辨率写入 `grid_resolution`。其他一般多项态仍只有质量/alias 诊断，不能据此宣称拓扑已证明。返回 `SuperpositionIsosurfacePayload`：在 `SuperpositionMetadata` 之外，几何字段与单态一致，另加有限盒/渲染网格诊断 `finite_box_tail_mass_upper_bound`、`finite_box_mass_variation_upper_bound`、`finite_grid_phase_variation_bound`、`finite_grid_aliasing_variation_lower_bound`、`finite_grid_mass_error_lower_bound`、`finite_grid_reporting_tolerance` 与 `finite_grid_mass_status`。
+与单态等值面同样保守限制为 $n\le4$（超出返回 422），组合工作量上限见通用预检。单项 s 态使用径向解析 oracle；含非零激发 s 分量的多项态使用上述最细双网格门禁并把实际分辨率写入 `grid_resolution`。不含激发 s 分量的多项态通过球坐标求积选取密度阈值，并保留渲染网格的 Simpson 质量诊断。对于 $1s$ 加上实值、无径向节点的轨道，若可证明实部零面上的密度处处低于阈值，构建器分别提取实部两侧的曲面。其他一般多项态仍只有质量/alias 诊断，不能据此宣称拓扑已证明。返回 `SuperpositionIsosurfacePayload`：在 `SuperpositionMetadata` 之外，几何字段与单态一致，另加有限盒/渲染网格诊断 `finite_box_tail_mass_upper_bound`、`finite_box_mass_variation_upper_bound`、`finite_grid_phase_variation_bound`、`finite_grid_aliasing_variation_lower_bound`、`finite_grid_mass_error_lower_bound`、`finite_grid_reporting_tolerance` 与 `finite_grid_mass_status`。
 
 ## `GET /api/superposition/current-field`
 
