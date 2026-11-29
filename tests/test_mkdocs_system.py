@@ -213,6 +213,7 @@ def test_phase_zero_python_api_reference_covers_public_modules() -> None:
         "quviz.scene.slices",
         "quviz.scene.streamlines",
         "quviz.solvers.grid",
+        "quviz.solvers.potentials",
     }
     documented = {
         line.removeprefix("::: ").strip()
