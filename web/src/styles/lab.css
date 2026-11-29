@@ -48,3 +48,9 @@
 .qv-lab1d-wall-computational { fill: var(--qv-text-3); }
 .qv-lab1d-wall-periodic line { stroke: var(--qv-text-2); stroke-width: 1; }
 .qv-lab1d-wall-label { fill: var(--qv-text-3); font-size: 10px; }
+
+/* ---- 1D lab: evolution density view ---- */
+.qv-lab1d-density-area { fill: rgba(138,180,248,.18); stroke: none; }
+.qv-lab1d-energy-label { fill: var(--qv-ok); font-size: 11px; }
+.qv-lab1d-region { fill: var(--qv-text-2); font-size: 11px; }
+.qv-lab1d-mean line { stroke: var(--qv-text); stroke-width: 1; }
