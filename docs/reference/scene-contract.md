@@ -62,8 +62,8 @@ Little-endian：
 ## 等值面质量字段
 
 - `requested_probability_mass`：用户要求的绝对 superlevel-set 质量；
-- `captured_probability_mass`：离散阈值实际包含的 Simpson 加权质量；
-- `finite_grid_density_integral`：有限网格上的数值 $\int\rho dV$，可能因求积误差略高于 1；
+- `captured_probability_mass` 是用于选择 `density_level` 的求积规则在该阈值以上实际包含的质量。单项态和含激发 s 分量的多项态使用笛卡尔 Simpson 求积。其余多项态在半径 `extent_bohr` 内独立做球坐标求积，并在 `integration_rule` 报告 `spherical_gauss_legendre_level_cartesian_simpson_integral`。轴对称的 $m=0$ 组合用 512 个径向、192 个极角余弦 Gauss–Legendre 节点并解析积掉方位角，其他组合用 256 × 64 个节点与 48 个等距方位角。
+- `finite_grid_density_integral` 始终是笛卡尔渲染网格上 $\int\rho\,dV$ 的 Simpson 估计，保留核尖点欠采样造成的误差。
 - `grid_resolution` / `grid_spacing_bohr` / `integration_rule`：复现阈值与质量估计所需的离散化参数；
 - 叠加态另报告 `finite_box_tail_mass_upper_bound` 与 `finite_box_mass_variation_upper_bound`：前者把有限阶 Laguerre 多项式平方后用整数阶不完全 Gamma 的终止级数求球外径向尾部解析上界，后者再用奇偶性、全空间正交性和 Cauchy–Schwarz 限制真实有限盒质量的时间变化；
 - `finite_grid_phase_variation_bound` 是离散 Simpson Gram matrix 的相位变化上包络；相同能隙的交叉项必须先作复数相干求和。`finite_grid_aliasing_variation_lower_bound` 用反三角不等式扣除有限盒允许的真实变化，只有这个**下界**超过 `finite_grid_reporting_tolerance` 时才能标为 `phase_dependent_quadrature_error`；

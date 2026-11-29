@@ -66,7 +66,7 @@ Gelessus 特征标表可作为未来数据输入，但不能人工复制后直�
 - The Science Asylum 的视频发布于 2020-11-08，直接以跃迁和概率流守恒为视觉主题；
 - FloatHeadPhysics 的视频发布于 2025-01-30；2026-08-25 实际打开 watch 页并成功导出一条英语自动字幕。13:29--24:08 的“驻波—节点—轨道形状”叙事适合教学，但 05:05--10:00 与 21:58--30:18 的物理边界必须按[纠错账本](corrections.md)处理 [@floatheadphysics2025-orbitals, 05:05--30:18]；
 - 三段视频都只承担教学入口，不承担逐式验证——理由是信源层级（非同行评审的科普媒体），与字幕是否可导出无关 [@minutephysics2021atoms; @science-asylum2020-orbitals; @floatheadphysics2025-orbitals]；
-- FloatHeadPhysics 说明区未列论文、教材或大学讲义；外链是 Patreon、Brilliant 赞助和商品。Comenius University 2025/26 的量子理论作业还专门要求学生解释该视频 08:46--10:00 为何错误；这只是独立审计旁证，正确概率测度仍由教材公式与 QuViz 测试承担 [@comenius2025-quantum-theory-ps03, problem 5 (PDF p. 4)]；
+- FloatHeadPhysics 说明区未列论文、教材或大学讲义；外链是 Patreon、Brilliant 赞助和商品。视频在 08:46--10:00 混淆了局域概率密度与径向概率分布，QuViz 依据教材公式区分两者，并用测试验证相应的概率测度 [@griffiths2018qm, ch. 4 (pp. 131--197)]；
 - Wikipedia 只保留为概率流术语入口，连续性方程与电流公式引用量子力学教材 [@probability-current-wikipedia; @griffiths2018qm]；
 - TDS 文中约 300 倍来自 2D 热方程、切片向量化和作者自己的 `timeit`；NumPy 官方文档还提醒 sliding-window 方法可能比专用算法慢，必须按问题 benchmark [@mocquin2022-fdm; @numpy-sliding-window]；
 - 知乎页面显示的 2016-03-08 是**问题**的创建与编辑时间，不是所引回答的日期；该回答本身不显示发布或更新日期，因此参考条目明确记为日期未知，不再从 answer id 推断年份。当前页面作者匿名化为“知乎用户”。其“通过编程计算和作图加深理解”的建议与项目愿景一致，但不能替代量子化学教材 [@zhihu-molecular-orbital]。

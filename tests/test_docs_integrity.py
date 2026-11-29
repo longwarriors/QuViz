@@ -362,10 +362,12 @@ def test_status_names_the_checkpoint_the_roadmap_names_and_records_open_follow_u
     assert "三个 Playwright 入口" in status
     assert "`assert-pages-run`" in status
     remaining = status.split("## 剩余限制", 1)[1].split("\n### ", 1)[0]
-    # PY-2: fused lobes in precomputed default isosurfaces; a builder limit.
-    assert "53 个叠加态等密度面预计算帧中有 8 个" in remaining
+    # PY-2 is fixed in the builder. Re-export and live verification are still due.
+    for page in (remaining, roadmap):
+        assert "53 个叠加态等密度面预计算帧中有 8 个" in page
+        assert "重新导出静态数据" in page and "上线" in page
+    assert "全部 53 帧的独立子午面拓扑检查" in remaining
     assert "带符号" in remaining
-    assert "53 个叠加态等密度面预计算帧中有 8 个" in roadmap
     # BD-1 and the preview server's case-insensitive paths stay open follow-ups.
     assert "输入指纹" in remaining
     assert "大小写" in remaining
