@@ -36,6 +36,7 @@
     "src/components/controls/StateSection.tsx",
     "src/components/controls/rows.tsx",
     "src/components/format.ts",
+    "src/components/lab1d/model.ts",
     "src/components/rovingTabs.ts",
     "src/components/sceneCapture.ts",
     "src/components/sceneRequest.ts",
@@ -63,6 +64,7 @@
     "src/state/catalogs.ts",
     "src/state/urlState.ts",
     "src/state/useSceneStore.ts",
+    "src/test/lab1dFixtures.ts",
     "src/test/mount.tsx"
   ],
   "pragmaScanned": [
@@ -103,6 +105,7 @@
     "src/components/controls/StateSection.tsx",
     "src/components/controls/rows.tsx",
     "src/components/format.ts",
+    "src/components/lab1d/model.ts",
     "src/components/rovingTabs.ts",
     "src/components/sceneCapture.ts",
     "src/components/sceneRequest.ts",
@@ -130,6 +133,7 @@
     "src/state/catalogs.ts",
     "src/state/urlState.ts",
     "src/state/useSceneStore.ts",
+    "src/test/lab1dFixtures.ts",
     "src/test/mount.tsx"
   ],
   "thresholds": {
