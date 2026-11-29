@@ -75,3 +75,9 @@
 .qv-trust-row[data-state="warn"] .qv-trust-state { color: var(--qv-warn); }
 .qv-trust-row[data-state="error"] .qv-trust-state { color: var(--qv-danger); }
 .qv-trust-row[data-state="info"] .qv-trust-state { color: var(--qv-text-2); }
+
+/* ---- 1D lab: level list (in the 参数 group) ---- */
+.qv-lab1d-levels { max-height: 180px; margin: 4px 0 0; padding: 4px; overflow-y: auto; list-style: none; border-radius: 10px; background: rgba(0,0,0,.25); scrollbar-width: thin; }
+.qv-lab1d-level-option { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.qv-lab1d-level-option[aria-selected="true"] { background: rgba(138,180,248,.16); color: var(--qv-accent); }
+.qv-lab1d-level-energy { margin-left: auto; color: var(--qv-text-2); font-size: 12px; }
