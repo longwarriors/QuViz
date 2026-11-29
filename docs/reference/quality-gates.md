@@ -38,12 +38,12 @@
 
 ## 数值求解
 
-- ✅ 网格坐标、`dx` 和边界条件来自同一 Grid 对象 — `tests/test_grid.py`；`DirichletGrid1D` 的 `coordinates`、`dx` 与 `laplacian()` 共用同一间距（`dx` 计入两个被省略的边界节点），`PeriodicGrid1D` 的坐标是半开区间，测试对二者各断言一次；
-- 🕒 积分权重和内积**尚未**由 Grid 提供：`quviz.solvers.grid` 当前只有坐标、`dx` 和 Dirichlet Laplacian，没有求积权重，也没有内积，`tests/test_grid.py` 因此也没有相应断言；完整的数值契约（权重、内积、范数与能量的一致定义）随[路线图](../project/roadmap.md) M2 的 1D TISE/TDSE 求解器一并落地；
-- 🕒 报告盒长和网格收敛；
+- ✅ 网格坐标、`dx` 和边界条件来自同一 Grid 对象 — `tests/test_grid.py`；`DirichletGrid1D` 的 `nodes`、`coordinates`、`dx` 与 `laplacian()` 共用同一间距（`dx` 计入两个被省略的边界节点），`PeriodicGrid1D` 的坐标是半开区间，它的三点循环 `laplacian()` 与 `wavenumbers()` 在 Fourier 模上一致；构造时拒绝非有限或非实数的边界、`x_max <= x_min`、非整数（含布尔值）或过少的点数；
+- ✅ 积分权重和内积由 Grid 提供。两种网格的权重都是 $\Delta x$。Dirichlet 零边界上的正弦模与周期网格上的 Fourier 模验证了求积、内积与范数，复值测试验证对第一个参数取共轭。见 `tests/test_grid.py` 中的 `test_dirichlet_weights_integrate_a_sine_mode_exactly`、`test_periodic_weights_integrate_resolved_fourier_modes_exactly`、`test_inner_product_conjugates_the_first_argument`。
+- ✅ 报告盒长和网格收敛。三层网格检验格平均的二阶收敛和单侧取样的一阶收敛，差分换号、为零或低于分辨阈值时省略观测阶。两盒的 Richardson 外推值之差与网格误差可加，盒子误差低于两盒四张网格中最大的 $100\varepsilon\lVert H\rVert_1$ 时记零。见 `tests/test_one_d_eigen.py` 中的 `test_richardson_value_grid_estimate_and_order_follow_their_formulas`、`test_cell_average_converges_at_second_order_and_point_sampling_at_first`、`test_grid_and_box_estimates_add_up_to_the_actual_error`、`test_box_precision_uses_each_grid_in_the_two_richardson_estimates`。
 - 🕒 Coulomb 原点不能用任意深势阱硬截断；
-- 🕒 简并子空间不能只按“第几个本征向量”命名；
-- 🕒 TDSE 检查范数、能量和连续性残差（定态退化情形 $\nabla\cdot\mathbf j=0$ 已门禁，见下）。
+- ✅ 简并子空间按对称性命名。Dirichlet 态的节点数必须等于能量序号，相邻能级间隙小于 $10^{-8}$ Ha 时拒绝命名。环上在每个简并对中对角化动量或宇称，以固定相位输出 $+m,-m$ 或余弦、正弦。见 `tests/test_one_d_eigen.py` 中的 `test_near_degenerate_levels_are_refused_rather_than_named_by_index`、`test_complex_ring_states_are_plane_waves_with_psi_at_zero_real_and_positive`、`test_real_ring_states_are_cos_and_sin_with_the_phase_convention`、`test_ring_current_is_the_discrete_edge_current_of_each_state`。
+- ✅ TDSE 逐步检查范数、能量与连续性，按帧记录步间最大值。CN 对未补相位的半步态计算边流，范数误差、相对能量漂移、连续性残差与逐帧切割通量误差均不超过 $10^{-11}$。Strang 分裂使用谱动能与谱流，时间误差和能量起伏均为二阶。见 `tests/test_one_d_propagate.py` 中的 `test_cn_conserves_norm_energy_and_continuity_to_round_off`、`test_diagnostics_take_the_max_over_every_step_in_a_frame_interval`、`test_flux_through_a_node_cut_equals_the_change_of_the_right_probability`、`test_split_operator_is_second_order_in_time_against_exact_spectral_propagation`、`test_split_flux_and_continuity_use_shifted_midpoint_spectral_current`、`test_split_energy_wobble_is_spectral_and_scales_as_dt_squared`。
 
 ## 采样
 
