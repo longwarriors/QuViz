@@ -1,3 +1,23 @@
 /* ---- 1D lab: warning strip (spec §4.4; drawn inside the stage svg) ---- */
 .qv-lab1d-warning rect { fill: rgba(253,214,99,.12); stroke: rgba(253,214,99,.5); stroke-width: 1; }
 .qv-lab1d-warning text { fill: var(--qv-warn); font-size: 12px; }
+
+/* ---- 1D lab: line-style semantics (spec §4.4): numeric solid, reference
+   dashed 6 4, box state dotted 1 3, <H> dash-dot; and the series charts ---- */
+.qv-lab1d-num { fill: none; stroke: var(--qv-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.qv-lab1d-ref { fill: none; stroke: var(--qv-text-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.qv-lab1d-box-state { fill: none; stroke: var(--qv-text-2); stroke-width: 1.5; stroke-dasharray: 1 3; stroke-linecap: round; }
+.qv-lab1d-energy { fill: none; stroke: var(--qv-ok); stroke-width: 1.5; stroke-dasharray: 8 3 2 3; }
+.qv-lab1d-threshold { stroke: var(--qv-warn); stroke-width: 1; stroke-opacity: .7; }
+.qv-lab1d-hollow { fill: none; stroke: currentColor; stroke-width: 1.25; }
+.qv-lab1d-dot { fill: var(--qv-accent); stroke: none; }
+.qv-lab1d-glyph { fill: currentColor; stroke: none; }
+.qv-lab1d-note { fill: var(--qv-text-3); font-size: 10px; }
+.qv-lab1d-key { fill: var(--qv-text-2); font-size: 10px; }
+.qv-lab1d-series-plot { color: var(--qv-text); }
+.qv-lab1d-series-0 { color: var(--qv-accent); }
+.qv-lab1d-series-1 { color: var(--qv-ok); }
+.qv-lab1d-series-2 { color: var(--qv-text); }
+.qv-lab1d-series-3 { color: var(--qv-danger); }
+[class*="qv-lab1d-series-"] > .qv-lab1d-num,
+.qv-lab1d-num[class*="qv-lab1d-series-"] { stroke: currentColor; }
