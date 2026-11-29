@@ -139,3 +139,8 @@
 .qv-lab1d-summary td { padding: 4px 6px; border-top: 1px solid rgba(255,255,255,.08); text-align: right; }
 .qv-lab1d-metrics th,
 .qv-lab1d-summary th { color: var(--qv-text-2); font-weight: 400; text-align: left; }
+
+/* ---- 1D lab: workbench switch (header at >= 1181px, panel head at <= 1180px) ---- */
+.qv-workbench-switch { display: inline-flex; flex: 0 0 auto; gap: 2px; padding: 2px; border: 1px solid var(--qv-border); border-radius: var(--qv-radius-pill); }
+.qv-workbench-switch button { width: 56px; height: 28px; padding: 0; border: 0; border-radius: var(--qv-radius-pill); background: transparent; color: var(--qv-text-2); font-size: 12px; font-weight: 500; cursor: pointer; }
+.qv-workbench-switch button[aria-checked="true"] { background: rgba(138,180,248,.16); color: var(--qv-accent); }
