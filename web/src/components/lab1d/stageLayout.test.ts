@@ -147,6 +147,7 @@ describe('WarningStrip', () => {
     const model = freePacketModel()
     const plot = plotRect(686, 429, { top: 106, right: 12, bottom: 80, left: 12 })
     const layout = layoutStage(model, plot, [])
+    expect(layout.warning!.lines.length).toBeLessThanOrEqual(2)
     // Inside an <svg>, as on the stage: outside one, React 19 hoists <title> to the document head.
     const markup = unescape(
       renderToStaticMarkup(createElement('svg', null, createElement(WarningStrip, { layout: layout.warning }))),

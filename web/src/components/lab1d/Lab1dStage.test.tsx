@@ -108,7 +108,7 @@ function strays(svg: Element, plot: Rect): string[] {
       const d = element.getAttribute('d') ?? ''
       const points = [...d.matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)].map((match): [number, number] => [Number(match[1]), Number(match[2])])
       check(element, points)
-    } else if (element.getAttribute('x') !== null && element.children.length === 0) {
+    } else if (element.hasAttribute('x') && !element.querySelector('tspan[x]')) {
       const x = numberAttribute(element, 'x')
       const y = numberAttribute(element, 'y')
       const width = textWidth(element.textContent ?? '', fontSize(element))
@@ -138,7 +138,12 @@ describe('StageSvg geometry: everything lands inside plotRect at every spec §7 
             overlays: ['ref', 'grid', 'turning', 'forbidden', 'point', 're', 'im', 'mean'],
           })
           expect(markup, `${model.title} ${view}`).not.toMatch(/NaN|Infinity/)
-          expect(strays(parse(markup), plot), `${model.title} ${view} @ ${viewport.name}`).toEqual([])
+          const svg = parse(markup)
+          expect(strays(svg, plot), `${model.title} ${view} @ ${viewport.name}`).toEqual([])
+          for (const caption of svg.querySelectorAll('.qv-lab1d-annotations text')) {
+            const axis = svg.querySelector('[data-axis="y"] line')!
+            expect(numberAttribute(caption, 'y') + 2).toBeLessThanOrEqual(numberAttribute(axis, 'y1'))
+          }
         }
       }
     })
@@ -164,10 +169,14 @@ describe('StageSvg content', () => {
     const well = infiniteWellModel()
     const markup = svgMarkup({ model: well, ...size, level: 6 })
     expect(markup).toContain(`data-headline="energy" data-value="${String(well.levels[6].energy)}"`)
-    expect(markup).toContain('E = 30.7821 Ha（解析解 60.4513）')
+    const energy = parse(markup).querySelector('[data-headline="energy"]')!
+    expect(energy.textContent).toBe('E = 30.7821 Ha（解析解 60.4513）')
+    expect(energy.querySelector('.qv-lab1d-headline-value')?.textContent).toBe('30.7821 Ha')
+    expect(energy.querySelector('.qv-lab1d-headline-reference')?.textContent).toBe('（解析解 60.4513）')
     const packet = freePacketModel()
     const observable = svgMarkup({ model: packet, ...size, view: 'observable' })
-    expect(observable).toContain('⟨x⟩ = 33.0414 bohr（解析解 38.0000） · 截至 t = 12.00 ħ/Eₕ')
+    expect(parse(observable).querySelector('.qv-lab1d-headlines')?.textContent)
+      .toContain('⟨x⟩ = 33.0414 bohr（解析解 38.0000） · 截至 t = 12.00 ħ/Eₕ')
   })
 
   it('shows the warning strip on the stage, verbatim, only when there is something to say', () => {
@@ -188,7 +197,7 @@ describe('StageSvg content', () => {
   })
 
   it('says so instead of squeezing a view into a body too small for its axes', () => {
-    const markup = svgMarkup({ model: freePacketModel(), width: 400, height: 150, insets: NO_INSETS })
+    const markup = svgMarkup({ model: freePacketModel(), width: 400, height: 125, insets: NO_INSETS })
     expect(markup).toContain('可绘区太小')
     expect(markup).not.toContain('data-stage-view')
   })

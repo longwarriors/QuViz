@@ -15,18 +15,23 @@ const PAINT = [
   'stroke-opacity',
   'stroke-linecap',
   'stroke-linejoin',
+  'paint-order',
+  'filter',
   'opacity',
   'color',
   'font-family',
   'font-size',
   'font-weight',
   'font-style',
+  'font-variant-numeric',
+  'stop-color',
+  'stop-opacity',
 ] as const
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
 /** The stage background in the standalone document. */
-const BACKGROUND = '#0e0f11'
+const PAPER_BACKGROUND = '#faf8f4'
 
 /**
  * `value` with every var(--name[, fallback]) replaced by the root's custom
@@ -52,7 +57,7 @@ export function stageSvgFileName(experimentId: string, now: Date = new Date()): 
 /**
  * A standalone SVG document of the stage: every visible element carries its
  * computed paint and font as attributes (no var(--…) survives), pointer-only
- * layers (`[data-export-omit]`) are dropped, a `#0e0f11` background rect is
+ * layers (`[data-export-omit]`) are dropped, the paper background rect is
  * the first child, and the root has xmlns and pixel width / height.
  */
 export function serializeStageSvg(svg: SVGSVGElement): string {
@@ -98,7 +103,10 @@ export function serializeStageSvg(svg: SVGSVGElement): string {
   const background = svg.ownerDocument.createElementNS(SVG_NS, 'rect')
   background.setAttribute('width', '100%')
   background.setAttribute('height', '100%')
-  background.setAttribute('fill', BACKGROUND)
+  const stage = svg.closest('.qv-lab1d-stage') ?? svg
+  const paper = view?.getComputedStyle(stage).backgroundColor
+  const fallback = root?.getPropertyValue('--qv-paper-bg').trim() || PAPER_BACKGROUND
+  background.setAttribute('fill', paper && paper !== 'transparent' && paper !== 'rgba(0, 0, 0, 0)' ? paper : fallback)
   clone.insertBefore(background, clone.firstChild)
   return new XMLSerializer().serializeToString(clone)
 }

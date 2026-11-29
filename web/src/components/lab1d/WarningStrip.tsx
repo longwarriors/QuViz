@@ -14,6 +14,7 @@ export function WarningStrip({ layout }: { layout: WarningLayout | null }) {
     <g className="qv-lab1d-warning" data-lab1d-warning="" data-box="warning">
       <title>{full}</title>
       <rect x={box.x} y={box.y} width={box.width} height={box.height} rx={6} />
+      <rect className="qv-lab1d-warning-accent" x={box.x} y={box.y + 3} width={3} height={box.height - 6} rx={1.5} />
       <text>
         {lines.map((line, index) => (
           <tspan

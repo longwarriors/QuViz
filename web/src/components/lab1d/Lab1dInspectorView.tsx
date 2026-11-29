@@ -12,6 +12,7 @@ import {
   formatMetricValue,
   frameMetric,
   selectedLevel,
+  unitLabel,
   type EvolutionModel,
   type Lab1dModel,
   type MetricModel,
@@ -53,34 +54,37 @@ const FIXED6 = { kind: 'fixed', digits: 6 } as const
 
 const withUnit = (value: number, unit: string | null): string => {
   const text = formatMetricValue(value)
-  return unit === null || text === '—' ? text : `${text} ${unit}`
+  const label = unitLabel(unit)
+  return label === '' || text === '—' ? text : `${text} ${label}`
 }
 
 /** Metrics as a four-column table: quantity, value, reference, error. */
 function MetricTable({ metrics, caption }: { metrics: readonly MetricModel[]; caption: string }) {
   if (metrics.length === 0) return null
   return (
-    <table className="qv-lab1d-metrics">
-      <caption>{caption}</caption>
-      <thead>
-        <tr>
-          <th scope="col">量</th>
-          <th scope="col">数值</th>
-          <th scope="col">参照</th>
-          <th scope="col">误差</th>
-        </tr>
-      </thead>
-      <tbody>
-        {metrics.map((metric) => (
-          <tr key={metric.id} data-metric-row={metric.id}>
-            <th scope="row">{metric.label}</th>
-            <td>{withUnit(metric.value, metric.unit)}</td>
-            <td>{metric.reference === null ? '—' : `${metric.referenceKind} ${formatMetricValue(metric.reference)}`}</td>
-            <td>{metric.error === null ? '—' : formatMetricValue(metric.error)}</td>
+    <div className="qv-lab1d-table-scroll">
+      <table className="qv-lab1d-metrics">
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">量</th>
+            <th scope="col">数值</th>
+            <th scope="col">参照</th>
+            <th scope="col">误差</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {metrics.map((metric) => (
+            <tr key={metric.id} data-metric-row={metric.id}>
+              <th scope="row">{metric.label}</th>
+              <td>{withUnit(metric.value, metric.unit)}</td>
+              <td>{metric.reference === null ? '—' : `${metric.referenceKind} ${formatMetricValue(metric.reference)}`}</td>
+              <td>{metric.error === null ? '—' : formatMetricValue(metric.error)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -289,15 +293,17 @@ export function Lab1dInspectorView({
               )}
             </div>
           ) : null}
-          {model === null ? (
-            <p className="inspector-empty" id={describedBy}>
-              暂无数据表。
-            </p>
-          ) : model.kind === 'stationary' ? (
-            <StationarySummary model={model} id={describedBy} />
-          ) : (
-            <EvolutionSummary model={model} id={describedBy} />
-          )}
+          <div className="qv-lab1d-table-scroll">
+            {model === null ? (
+              <p className="inspector-empty" id={describedBy}>
+                暂无数据表。
+              </p>
+            ) : model.kind === 'stationary' ? (
+              <StationarySummary model={model} id={describedBy} />
+            ) : (
+              <EvolutionSummary model={model} id={describedBy} />
+            )}
+          </div>
         </section>
         <section id={panelId('contract')} className="inspector-tab-panel contract-panel" role="tabpanel" aria-labelledby={tabId('contract')} hidden={active !== 'contract'}>
           <dl className="contract-list">

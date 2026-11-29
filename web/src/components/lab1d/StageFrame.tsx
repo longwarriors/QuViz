@@ -7,6 +7,7 @@
  */
 import { formatTick, linearScale, linePath, niceTicks, type Scale } from '../charts/axes'
 import type { Lab1dModel, PotentialModel, Rect, WallKind } from './model'
+import type { annotationLayout } from './stageLayout'
 
 const WALL_LABELS: Readonly<Record<WallKind, string>> = {
   physical: '无限高墙',
@@ -65,6 +66,18 @@ export interface AxisSpec {
   title: string
 }
 
+/** Specification notes occupy their own header above the data rectangle. */
+export function PlotAnnotations({ layout }: { layout: ReturnType<typeof annotationLayout> }) {
+  return (
+    <g className="qv-lab1d-annotations">
+      <title>{layout.captions.join('\n')}</title>
+      {layout.labels.map(({ text, x, y }, index) => (
+        <text key={index} className="qv-lab1d-key" x={x} y={y}>{text}</text>
+      ))}
+    </g>
+  )
+}
+
 /** The x axis, the left y axis and (for the density view) the right energy axis, all inside `rect`. */
 export function StageAxes({
   rect,
@@ -104,6 +117,7 @@ export function StageAxes({
         </text>
       </g>
       <g className="qv-chart-axis" data-axis="y">
+        <line x1={frame.x} x2={frame.x} y1={frame.y} y2={bottom} />
         {niceTicks(left.domain[0], left.domain[1], 4).map((tick) => (
           <text key={tick} x={frame.x - 5} y={yLeft(tick) + 3} textAnchor="end">
             {formatTick(tick)}
@@ -115,6 +129,7 @@ export function StageAxes({
       </g>
       {right === undefined || yRight === null ? null : (
         <g className="qv-chart-axis" data-axis="energy">
+          <line x1={frame.x + frame.width} x2={frame.x + frame.width} y1={frame.y} y2={bottom} />
           {niceTicks(right.domain[0], right.domain[1], 4).map((tick) => (
             <text key={tick} x={frame.x + frame.width + 5} y={yRight(tick) + 3} textAnchor="start">
               {formatTick(tick)}

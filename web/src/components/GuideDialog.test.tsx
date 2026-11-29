@@ -8,11 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type MountedTree } from '../test/mount'
 import {
   focusableWithin,
-  GUIDE_SEEN_KEY,
   GuideDialog,
-  guideSeen,
-  markGuideSeen,
-  shouldAutoOpenGuide,
   TEXTBOOK_CHAPTERS,
 } from './GuideDialog'
 
@@ -49,41 +45,6 @@ async function dialog(onClose = vi.fn()): Promise<MountedTree> {
   return mount(createElement(GuideDialog, { open: true, onClose }))
 }
 
-describe('first-visit memory', () => {
-  it('opens once, then remembers, and never over a deep link', () => {
-    expect(shouldAutoOpenGuide('')).toBe(true)
-    expect(shouldAutoOpenGuide('#')).toBe(true)
-    expect(shouldAutoOpenGuide('#mode=eigenstate&n=2')).toBe(false)
-    markGuideSeen()
-    expect(localStorage.getItem(GUIDE_SEEN_KEY)).toBe('seen')
-    expect(guideSeen()).toBe(true)
-    expect(shouldAutoOpenGuide('')).toBe(false)
-  })
-
-  it('stays silent when storage is refused', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new DOMException('denied', 'SecurityError')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('denied', 'SecurityError')
-    })
-    expect(guideSeen()).toBe(false)
-    expect(() => markGuideSeen()).not.toThrow()
-    expect(shouldAutoOpenGuide('')).toBe(true)
-  })
-
-  it('stays silent when even reading window.localStorage throws', () => {
-    // Browsers that block site data throw on the property access itself,
-    // before any getItem/setItem call could.
-    vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
-      throw new DOMException('denied', 'SecurityError')
-    })
-    expect(guideSeen()).toBe(false)
-    expect(() => markGuideSeen()).not.toThrow()
-    expect(shouldAutoOpenGuide('')).toBe(true)
-  })
-})
-
 describe('GuideDialog', () => {
   it('renders nothing while closed', async () => {
     const tree = await mount(createElement(GuideDialog, { open: false, onClose: vi.fn() }))
@@ -94,18 +55,21 @@ describe('GuideDialog', () => {
     }
   })
 
-  it('is a labelled modal dialog that takes focus and marks the guide as seen', async () => {
+  it('leaves focus on the opener until requested, then focuses the active tab', async () => {
     const opener = document.createElement('button')
     document.body.appendChild(opener)
     opener.focus()
-    const tree = await dialog()
+    const onClose = vi.fn()
+    const tree = await mount(createElement(GuideDialog, { open: false, onClose }))
     try {
+      expect(tree.container.querySelector('[role="dialog"]')).toBeNull()
+      expect(document.activeElement).toBe(opener)
+      await tree.update(createElement(GuideDialog, { open: true, onClose }))
       const node = tree.container.querySelector('[role="dialog"]')
       expect(node?.getAttribute('aria-modal')).toBe('true')
       expect(document.getElementById(node?.getAttribute('aria-labelledby') ?? '')?.textContent).toBe('关于 QuViz 实验室')
       expect(tree.container.querySelector('.qv-dialog-backdrop')?.hasAttribute('data-chrome')).toBe(true)
       expect(document.activeElement?.getAttribute('role')).toBe('tab')
-      expect(guideSeen()).toBe(true)
     } finally {
       await tree.unmount()
       // Focus goes back where it came from.

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { infiniteWellModel, oscillatorModel, ringModel } from '../../test/lab1dFixtures'
 import { mount } from '../../test/mount'
-import { LevelList, levelOrder } from './LevelList'
+import { LevelList, levelOrder, revealListSelection } from './LevelList'
 
 /** Run `body` in act with React's act flag on (the pattern of Inspector.test.tsx and rows.test.tsx). */
 async function interact(body: () => void | Promise<void>): Promise<void> {
@@ -38,6 +38,23 @@ describe('levelOrder', () => {
 })
 
 describe('LevelList', () => {
+  it('reveals a selected row in its own scrollport without scrolling the panel', () => {
+    const panel = document.createElement('aside')
+    const list = panel.appendChild(document.createElement('ul'))
+    const row = list.appendChild(document.createElement('li'))
+    panel.scrollTop = 80
+    list.scrollTop = 40
+    Object.defineProperty(list, 'clientHeight', { value: 100 })
+    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 200, 140, 100))
+    const bounds = vi.spyOn(row, 'getBoundingClientRect')
+    for (const [y, scrollTop] of [[180, 20], [210, 20], [294, 34]]) {
+      bounds.mockReturnValue(new DOMRect(0, y, 140, 20))
+      revealListSelection(list, 'li')
+      expect(list.scrollTop).toBe(scrollTop)
+      expect(panel.scrollTop).toBe(80)
+    }
+  })
+
   it('is a focusable listbox whose options name the level, its energy and its box tags', async () => {
     const tree = await mount(createElement(LevelList, { levels: oscillatorModel().levels, selected: 2, onSelect: () => {} }))
     const list = tree.container.querySelector('[role="listbox"]')!

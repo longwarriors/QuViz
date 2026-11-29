@@ -38,6 +38,11 @@ describe('DensityView', () => {
     expect(leftAxis(early)).toBe(leftAxis(late))
     expect(early).not.toBe(late)
     expect(early).toContain('data-density="0"')
+    const gradient = early.match(/<linearGradient id="([^"]+)"/)?.[1]
+    expect(gradient).toBeTruthy()
+    expect(early).toContain(`class="qv-lab1d-density-area" fill="url(#${gradient})"`)
+    expect(early).toContain('stop-opacity="0.18"')
+    expect(early).toContain('stop-opacity="0.02"')
     expect(late).toContain('data-density="120"')
     expect(early).toContain('⟨H⟩ = 8.0313 Ha')
     expect(early).toContain('data-energy-expectation=""')

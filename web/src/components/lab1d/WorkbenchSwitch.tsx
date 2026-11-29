@@ -1,7 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 
 import '../../lab.css'
-import '../../styles/lab.css'
 
 /** The two workbenches (the same union Part D's state/workbench.ts holds). */
 export type WorkbenchId = 'hydrogen' | 'lab1d'

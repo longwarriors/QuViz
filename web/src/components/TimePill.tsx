@@ -41,7 +41,7 @@ export function TimePill({ status }: { status: SceneStatus }) {
           <p className="qv-time-headline">{STATIONARY_HEADLINE}</p>
         </div>
         <p className="qv-time-note">
-          本征态的时间因子只是整体相位 e^(−iEt/ħ)，概率密度不变，因此没有可播放的演化。
+          时间只改变整体相位 e<sup>−iEt/ħ</sup>，概率密度保持不变。
         </p>
         {progress}
       </section>

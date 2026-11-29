@@ -1,6 +1,6 @@
 import { AlertTriangle, Info } from 'lucide-react'
 
-import { formatMetricValue, type MetricModel, type MetricState, type WarningModel } from './model'
+import { formatMetricValue, unitLabel, type MetricModel, type MetricState, type WarningModel } from './model'
 
 const STATE_LABELS: Readonly<Record<MetricState, string>> = {
   ok: '通过',
@@ -33,7 +33,7 @@ export function TrustCard({ trust, warnings, deliberateDemo }: TrustCardProps) {
             return (
               <li key={metric.id} className="qv-trust-row" data-metric={metric.id} data-state={metric.state}>
                 <span className="qv-trust-label">{metric.label}</span>
-                <span className="qv-trust-value">{formatMetricValue(metric.value)}{metric.unit && ` ${metric.unit}`}</span>
+                <span className="qv-trust-value">{formatMetricValue(metric.value)}{metric.unit && ` ${unitLabel(metric.unit)}`}</span>
                 <span className="qv-trust-threshold">
                   {metric.threshold === null ? '—' : `阈值 ${formatMetricValue(metric.threshold)}`}
                 </span>

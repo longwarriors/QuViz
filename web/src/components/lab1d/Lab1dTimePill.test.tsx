@@ -71,7 +71,9 @@ describe('Lab1dTimePill', () => {
     const stationary = renderToStaticMarkup(createElement(Lab1dTimePill, props({ model: infiniteWellModel() })))
     expect(stationary).toContain('data-time-kind="stationary-1d"')
     expect(stationary).toContain('data-chrome=""')
-    expect(stationary).toContain(STATIONARY_1D_TEXT)
+    const headline = new DOMParser().parseFromString(stationary, 'text/html').querySelector('.qv-time-headline')!
+    expect(headline.querySelector('sup')!.textContent).toBe('−iEt/ħ')
+    expect(headline.textContent).toBe(STATIONARY_1D_TEXT.replace('^{', '').replace('}', ''))
     expect(stationary).not.toContain('data-time-scrubber')
     expect(STATIONARY_1D_TEXT).toBe('定态：|ψ|² 不随时间变化；实部与虚部按 e^{−iEt/ħ} 转动')
     const loading = renderToStaticMarkup(createElement(Lab1dTimePill, props({ model: null, compact: true })))
@@ -84,7 +86,11 @@ describe('Lab1dTimePill', () => {
   it('is a finite clock: readout, native range 0…120, three speeds, and the amber 「触墙」 tick', () => {
     const markup = renderToStaticMarkup(createElement(Lab1dTimePill, props({ frame: 95 })))
     expect(markup).toContain('data-time-kind="finite"')
-    expect(markup).toContain('<output class="qv-lab1d-readout" data-time-readout="">t = 9.50 ħ/Eₕ（≈ 229.8 as）')
+    const readout = new DOMParser().parseFromString(markup, 'text/html').querySelector('output[data-time-readout]')!
+    expect(readout.textContent).toBe(timeReadout(freePacketModel(), 95))
+    expect([...readout.children].map((part) => part.textContent)).toEqual([
+      't = 9.50 ħ/Eₕ（≈ 229.8 as）', '· 帧 95 / 120（共 121 帧）', '· 每帧 20 步',
+    ])
     expect(markup).toMatch(/<input type="range"[^>]*data-time-scrubber=""[^>]*min="0" max="120" step="1" value="95"/)
     expect(markup).toContain('aria-valuetext="t = 9.50 ħ/Eₕ，帧 95 / 120；第 95 帧起波包触及盒壁"')
     expect(markup).toContain('data-edge-frame="95" style="left:79.16666666666666%"')

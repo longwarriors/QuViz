@@ -165,11 +165,6 @@ test('serves the built product and completes every core scene path against FastA
   await expectSuccessful(health)
   await expect(health.json()).resolves.toMatchObject({ status: 'ok', version: '0.1.0' })
 
-  // The guide dialog opens on a first visit and is modal; this journey is a
-  // returning visitor's (src/components/GuideDialog.tsx GUIDE_SEEN_KEY).
-  await page.addInitScript(() => {
-    window.localStorage.setItem('quviz.guide.v1', 'seen')
-  })
   const initialPointCloud = waitForApi(page, '/api/orbitals/point-cloud')
   const documentResponse = await page.goto('/')
   expect(documentResponse, 'FastAPI returned no main-document response').not.toBeNull()
@@ -179,6 +174,7 @@ test('serves the built product and completes every core scene path against FastA
   await expectApiSuccessful(pointCloud, { ...DEFAULT_ORBITAL, samples: '28000', seed: '7' })
   expect(pointCloud.headers()['x-quviz-format']).toBe('QVPC/1')
   await expectSettled(page, 'eigenstate', 'point_cloud', '电子云')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('#science-inspector')).toContainText('28,000 pts')
   await expect(page.locator('script[src*="/@vite/client"]')).toHaveCount(0)
 
@@ -255,7 +251,7 @@ test('serves the built product and completes every core scene path against FastA
   // title is then awaited on its own: before D23 this line waited for
   // '2 项叠加', which only exists until the catalogue loads and so passed or
   // failed depending on which request won.
-  await expectSettled(page, 'superposition', 'isosurface', '0.707|1,0,0> + 0.707|2,1,0>')
+  await expectSettled(page, 'superposition', 'isosurface', '0.707|1,0,0⟩ + 0.707|2,1,0⟩')
   await expect(page.locator('#science-inspector h2')).toHaveText('1s + 2p_z · Bohr 振荡')
   await expect(page.locator('button[data-mixture="1s-2pz"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.energy-pill')).toHaveText('-0.312500 Ha')

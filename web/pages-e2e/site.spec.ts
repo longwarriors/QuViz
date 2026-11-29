@@ -145,15 +145,6 @@ async function sceneReady(page: Page, ...identity: string[]): Promise<void> {
   await expect(page.locator(STATUS)).toHaveAttribute('data-status', 'ready', SETTLE)
 }
 
-/** The guide dialog opens once per fresh profile (spec §4.4); every context here is fresh. */
-async function dismissGuide(page: Page): Promise<void> {
-  const dialog = page.getByRole('dialog').first()
-  if (await dialog.isVisible()) {
-    await page.keyboard.press('Escape')
-    await expect(dialog).toBeHidden()
-  }
-}
-
 function hashOf(url: string): URLSearchParams {
   return new URLSearchParams(new URL(url).hash.slice(1))
 }
@@ -309,7 +300,7 @@ test('opens the lab from precomputed static data with no API or off-origin reque
   expect(landing?.status(), 'the lab index under the sub-path').toBe(200)
   expect(landing?.headers()['content-type']).toContain('text/html')
   await sceneReady(page, 'mode=eigenstate|representation=point_cloud|n=2|l=1|m=0|', '|basis=real|')
-  await dismissGuide(page)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('canvas')).toHaveCount(1)
 
   const keys = answeredKeys(ledger, byFile)
@@ -338,7 +329,6 @@ test('switches representation using only precomputed files', async ({ page, base
   const ledger = watch(page, base)
   await page.goto('./')
   await sceneReady(page, 'mode=eigenstate|representation=point_cloud|n=2|l=1|m=0|')
-  await dismissGuide(page)
 
   const isosurface = page.locator('button[data-representation="isosurface"]').first()
   await isosurface.click()
@@ -366,7 +356,6 @@ test('explains a combination the static catalog did not precompute instead of fa
   await page.goto('./#mode=eigenstate&n=5&l=0&m=0&basis=real&rep=point_cloud')
   const status = page.locator(STATUS)
   await expect(status).toHaveAttribute('data-status', 'unavailable', SETTLE)
-  await dismissGuide(page)
 
   // The refusal KIND through D11's tag on the representation row -- `未预计算`, distinct
   // from the physics refusals' 不支持 / 未实现 -- and its wording through the one rule
@@ -398,7 +387,6 @@ test('plays the 1s + 2p_z superposition through its precomputed frames and shows
   const ledger = watch(page, base)
   await page.goto('./#mode=superposition&preset=1s-2pz&rep=isosurface')
   await sceneReady(page, 'mode=superposition|representation=isosurface|', `|terms=${TERMS_1S_2PZ}`)
-  await dismissGuide(page)
 
   // The static overlay offers the exported frames as ParameterBound.values, so the pill
   // shows a read-only readout and a scrubber over exactly those frames -- never free
@@ -482,7 +470,6 @@ test('restores a deep link and writes state changes back without adding history'
   const identity = ['mode=eigenstate|representation=isosurface|n=3|l=2|m=0|', '|basis=real|']
   await page.goto('./#mode=eigenstate&n=3&l=2&m=0&basis=real&rep=isosurface')
   await sceneReady(page, ...identity)
-  await dismissGuide(page)
   expect(
     answered(answeredKeys(ledger, byFile), '/api/orbitals/isosurface', {
       n: '3',
