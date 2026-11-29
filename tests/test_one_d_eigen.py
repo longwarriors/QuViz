@@ -351,3 +351,91 @@ def test_box_estimate_refuses_a_gap_that_closes_on_the_doubled_box() -> None:
     assert np.all(ladder.energies[:, 1] - ladder.energies[:, 0] > NEAR_DEGENERATE_GAP_HARTREE)
     with pytest.raises(ScientificComputationError, match="近简并"):
         eigen.box_error_estimate(wells, -2.525, 2.525, 0.005, 2, ladder)
+
+
+RING = PeriodicGrid1D(0.0, 2.0 * math.pi, 64)
+
+
+@pytest.mark.parametrize("basis", ["complex", "real"])
+def test_ring_levels_follow_the_catalogue_order_with_the_discrete_spectrum(basis: str) -> None:
+    states = eigen.ring_states(RING, 3, basis)  # type: ignore[arg-type]
+    if basis == "complex":
+        assert states.m == (0, 1, -1, 2, -2, 3, -3)
+        assert states.parity == (None,) * 7
+    else:
+        assert states.m == (0, 1, 1, 2, 2, 3, 3)
+        assert states.parity == ("even", "even", "odd", "even", "odd", "even", "odd")
+    m = np.array(states.m, dtype=float)
+    discrete = 2.0 * np.sin(m * RING.dx / 2.0) ** 2 / RING.dx**2
+    assert abs(states.energies[0]) <= 1e-12
+    assert np.max(np.abs(states.energies[1:] - discrete[1:]) / discrete[1:]) <= 1e-12
+    gram = np.array([[RING.inner_product(a, b) for b in states.states] for a in states.states])
+    assert np.max(np.abs(gram - np.eye(7))) <= 1e-12
+
+
+def test_complex_ring_states_are_plane_waves_with_psi_at_zero_real_and_positive() -> None:
+    states = eigen.ring_states(RING, 3, "complex")
+    x = RING.coordinates
+    for m, state in zip(states.m, states.states, strict=True):
+        assert state[0].imag == 0.0
+        assert state[0].real > 0.0
+        plane_wave = np.exp(1j * m * x) / math.sqrt(2.0 * math.pi)
+        assert np.max(np.abs(state - plane_wave)) <= 1e-12
+
+
+def test_real_ring_states_are_cos_and_sin_with_the_phase_convention() -> None:
+    states = eigen.ring_states(RING, 3, "real")
+    x = RING.coordinates
+    assert np.max(np.abs(states.states.imag)) == 0.0
+    for m, parity, state in zip(states.m, states.parity, states.states, strict=True):
+        if m == 0:
+            expected = np.full(x.size, 1.0 / math.sqrt(2.0 * math.pi))
+        elif parity == "even":
+            expected = np.cos(m * x) / math.sqrt(math.pi)
+            assert state[0].real > 0.0
+        else:
+            expected = np.sin(m * x) / math.sqrt(math.pi)
+            assert state[1].real > 0.0
+        assert np.max(np.abs(state.real - expected)) <= 1e-12
+
+
+def test_ring_current_is_the_discrete_edge_current_of_each_state() -> None:
+    complex_states = eigen.ring_states(RING, 3, "complex")
+    expected = np.sin(np.array(complex_states.m) * RING.dx) / (2.0 * math.pi * RING.dx)
+    assert complex_states.current == pytest.approx(expected, abs=1e-12)
+    relative = [
+        (current - od.ring_current(m)) / od.ring_current(m)
+        for m, current in zip(complex_states.m[1::2], complex_states.current[1::2], strict=True)
+    ]
+    assert [round(value, 4) for value in relative] == [-0.0016, -0.0064, -0.0144]
+    real_states = eigen.ring_states(RING, 3, "real")
+    assert np.max(np.abs(real_states.current)) <= 1e-14
+
+
+def test_ring_states_reject_invalid_requests() -> None:
+    with pytest.raises(ValueError, match="m_max"):
+        eigen.ring_states(RING, -1, "complex")
+    with pytest.raises(ValueError, match="points / 2"):
+        eigen.ring_states(PeriodicGrid1D(0.0, 2.0 * math.pi, 6), 3, "complex")
+    with pytest.raises(ValueError, match="basis"):
+        eigen.ring_states(RING, 1, "polar")  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="node at x = 0"):
+        eigen.ring_states(PeriodicGrid1D(0.05, 2.0 * math.pi + 0.05, 64), 1, "real")
+
+
+@pytest.mark.parametrize("basis", ["complex", "real"])
+def test_ring_uses_the_physical_origin_for_phase_and_parity(basis: str) -> None:
+    # The zero node is inside this period of length 4, at index 8.
+    grid = PeriodicGrid1D(-1.0, 3.0, 32)
+    states = eigen.ring_states(grid, 3, basis)  # type: ignore[arg-type]
+    for m, parity, state in zip(states.m, states.parity, states.states, strict=True):
+        angle = (2 * math.pi / 4.0) * m * grid.coordinates
+        if basis == "complex":
+            expected = np.exp(1j * angle) / 2
+        elif m == 0:
+            expected = np.full(grid.points, 0.5)
+        elif parity == "even":
+            expected = np.cos(angle) / math.sqrt(2.0)
+        else:
+            expected = np.sin(angle) / math.sqrt(2.0)
+        np.testing.assert_allclose(state, expected, rtol=0.0, atol=1e-12)

@@ -42,7 +42,7 @@
 - ✅ 积分权重和内积由 Grid 提供。两种网格的权重都是 $\Delta x$。Dirichlet 零边界上的正弦模与周期网格上的 Fourier 模验证了求积、内积与范数，复值测试验证对第一个参数取共轭。见 `tests/test_grid.py` 中的 `test_dirichlet_weights_integrate_a_sine_mode_exactly`、`test_periodic_weights_integrate_resolved_fourier_modes_exactly`、`test_inner_product_conjugates_the_first_argument`。
 - ✅ 报告盒长和网格收敛。三层网格检验格平均的二阶收敛和单侧取样的一阶收敛，差分换号、为零或低于分辨阈值时省略观测阶。两盒的 Richardson 外推值之差与网格误差可加，盒子误差低于两盒四张网格中最大的 $100\varepsilon\lVert H\rVert_1$ 时记零。见 `tests/test_one_d_eigen.py` 中的 `test_richardson_value_grid_estimate_and_order_follow_their_formulas`、`test_cell_average_converges_at_second_order_and_point_sampling_at_first`、`test_grid_and_box_estimates_add_up_to_the_actual_error`、`test_box_precision_uses_each_grid_in_the_two_richardson_estimates`。
 - 🕒 Coulomb 原点不能用任意深势阱硬截断；
-- 🕒 简并子空间不能只按“第几个本征向量”命名；
+- ✅ 简并子空间按对称性命名。Dirichlet 态的节点数必须等于能量序号，相邻能级间隙小于 $10^{-8}$ Ha 时拒绝命名。环上在每个简并对中对角化动量或宇称，以固定相位输出 $+m,-m$ 或余弦、正弦。见 `tests/test_one_d_eigen.py` 中的 `test_near_degenerate_levels_are_refused_rather_than_named_by_index`、`test_complex_ring_states_are_plane_waves_with_psi_at_zero_real_and_positive`、`test_real_ring_states_are_cos_and_sin_with_the_phase_convention`、`test_ring_current_is_the_discrete_edge_current_of_each_state`。
 - 🕒 TDSE 检查范数、能量和连续性残差（定态退化情形 $\nabla\cdot\mathbf j=0$ 已门禁，见下）。
 
 ## 采样
