@@ -188,27 +188,24 @@ jobs:
           retention-days: 7
 
   web-visual:
-    # The screenshot suite, re-run here as a second opinion only. The verdict is
-    # local: scripts/visual-docker.ps1 (or its POSIX twin scripts/visual-docker.sh)
-    # runs the suite in the Playwright image pinned by digest, and the baselines
-    # in web/e2e/__screenshots__ are SwiftShader's pixels in THAT image, drawn by
-    # `-Mode update` and reviewed PNG by PNG. web/playwright.config.ts throws at
-    # module load off Linux, on purpose: every other graphics stack renders
-    # different pixels, so `--update-snapshots` on a developer machine would
-    # rewrite the baselines with that machine's rendering. For the same reason
-    # never regenerate the baselines from this job's artefacts: if this job and
-    # the Docker run disagree, the Docker run is the verdict and the difference
-    # is a runner-image drift to investigate, not a new answer key. Nothing in
-    # check.ps1 or `npm run test` covers any of this.
+    # The screenshot suite, re-run here as a second opinion inside the EXACT same
+    # digest-pinned Playwright container image that scripts/visual-docker.ps1 and
+    # scripts/visual-docker.sh use locally. Running on bare ubuntu-latest caused a
+    # 5,086-pixel CJK glyph mismatch on lab1d-infinite-well-levels.png (CI run
+    # 46256967513) because system CJK fallback fonts differ between the runner VM
+    # and the Playwright container; pinning the container here makes both environments
+    # share the exact Chromium binary, graphics stack and system fonts.
     #
-    # A separate job from `web` rather than two more steps of it: this one
-    # downloads a browser and system libraries the unit-test job has no use for,
-    # and a red pixel diff has to read as "the picture changed" rather than as
-    # "the front-end gates failed". tests/test_check_script.py pins the job's
-    # existence, its runner, its working directory, both installs, the gate step
-    # and the artefact upload, because deleting the job is cheaper than
-    # defeating any one of them and nothing else in the repository reads it.
+    # Do not run `playwright install --with-deps` inside this job: the container
+    # already ships the locked Chromium and OS packages, and invoking apt-get would
+    # drift its font/library set away from scripts/visual-docker-entry.sh.
+    # tests/test_check_script.py and tests/test_visual_docker.py pin the job's
+    # existence, runner, container image digest, container options, working directory,
+    # locked npm ci, gate step and failure artefact upload.
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
+      options: --init --ipc=host
     defaults:
       run:
         working-directory: web
@@ -222,16 +219,6 @@ jobs:
       # the tree that draws it has to be the tree package-lock.json describes.
       - name: Install frontend dependencies
         run: npm ci --no-audit --no-fund
-      # `--no-install` makes npx refuse to fetch a *different* Playwright from
-      # the registry if the local one is missing. Browser binaries are bundled
-      # per Playwright version (which is why package.json pins @playwright/test
-      # exactly, with no caret), so without it a broken install would silently
-      # compare this tree's rendering against baselines drawn by a Chromium it
-      # never used. `--with-deps` installs the shared libraries headless
-      # Chromium needs; `chromium` alone because playwright.config.ts drives no
-      # other browser.
-      - name: Install the pinned browser
-        run: npx --no-install playwright install --with-deps chromium
       # `playwright test` and then scripts/assert-visual-run.mjs, which is what
       # makes the exit code mean something: Playwright exits 0 for a run in
       # which every test was skipped, for one that collected no spec at all, and

@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PS_WRAPPER = ROOT / "scripts" / "visual-docker.ps1"
 SH_WRAPPER = ROOT / "scripts" / "visual-docker.sh"
 ENTRY = ROOT / "scripts" / "visual-docker-entry.sh"
+CI_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 WEB_PACKAGE_JSON = ROOT / "web" / "package.json"
 VOLUME = "quviz-visual-node-modules"
 _IMAGE = re.compile(
@@ -169,8 +170,10 @@ def test_an_unknown_mode_is_rejected(tmp_path: Path) -> None:
     assert "bogus" in output and "check,update" in output, output
 
 
-def image_pin_problems(ps_text: str, sh_text: str, locked: str) -> list[str]:
-    """Why the wrappers' image is not the locked Playwright's, pinned by digest ([] if it is)."""
+def image_pin_problems(
+    ps_text: str, sh_text: str, locked: str, ci_text: str | None = None
+) -> list[str]:
+    """Why the wrappers (and CI visual job) do not share the locked digest-pinned Playwright image."""
     if not re.fullmatch(r"\d+\.\d+\.\d+", locked):
         return ["@playwright/test must stay exactly pinned"]
     ps_image = _IMAGE.search(ps_text)
@@ -180,6 +183,14 @@ def image_pin_problems(ps_text: str, sh_text: str, locked: str) -> list[str]:
     problems: list[str] = []
     if ps_image.group(0) != sh_image.group(0):
         problems.append(f"the wrappers run different images: {ps_image[0]} vs {sh_image[0]}")
+    if ci_text is not None:
+        ci_image = _IMAGE.search(ci_text)
+        if ci_image is None:
+            problems.append("ci.yml web-visual must pin the Playwright container by sha256 digest")
+        elif ci_image.group(0) != ps_image.group(0):
+            problems.append(
+                f"ci.yml web-visual runs a different image: {ci_image[0]} vs {ps_image[0]}"
+            )
     if ps_image.group("version") != locked:
         problems.append(
             f"the visual image is Playwright {ps_image.group('version')} but web/package.json "
@@ -189,7 +200,7 @@ def image_pin_problems(ps_text: str, sh_text: str, locked: str) -> list[str]:
     return problems
 
 
-def _pinned_inputs() -> tuple[str, str, str]:
+def _pinned_inputs() -> tuple[str, str, str, str]:
     locked = json.loads(WEB_PACKAGE_JSON.read_text(encoding="utf-8"))["devDependencies"][
         "@playwright/test"
     ]
@@ -197,10 +208,11 @@ def _pinned_inputs() -> tuple[str, str, str]:
         PS_WRAPPER.read_text(encoding="utf-8"),
         SH_WRAPPER.read_text(encoding="utf-8"),
         locked,
+        CI_WORKFLOW.read_text(encoding="utf-8"),
     )
 
 
-def test_both_wrappers_run_the_image_of_the_locked_playwright() -> None:
+def test_both_wrappers_and_ci_run_the_image_of_the_locked_playwright() -> None:
     assert image_pin_problems(*_pinned_inputs()) == []
 
 
@@ -211,33 +223,44 @@ _DIGEST = re.compile(r"@sha256:[0-9a-f]{64}")
     ("sabotage", "expected"),
     [
         pytest.param(
-            lambda ps, sh, locked: (_DIGEST.sub("", ps), sh, locked),
+            lambda ps, sh, locked, ci: (_DIGEST.sub("", ps), sh, locked, ci),
             "by exact version and sha256 digest",
             id="tag-only-image",
         ),
         pytest.param(
-            lambda ps, sh, locked: (ps, _DIGEST.sub("@sha256:" + "0" * 64, sh), locked),
+            lambda ps, sh, locked, ci: (ps, _DIGEST.sub("@sha256:" + "0" * 64, sh), locked, ci),
             "the wrappers run different images",
             id="twins-disagree",
         ),
         pytest.param(
-            lambda ps, sh, locked: (
+            lambda ps, sh, locked, ci: (ps, sh, locked, _DIGEST.sub("", ci)),
+            "ci.yml web-visual must pin",
+            id="ci-tag-only-image",
+        ),
+        pytest.param(
+            lambda ps, sh, locked, ci: (ps, sh, locked, _DIGEST.sub("@sha256:" + "0" * 64, ci)),
+            "ci.yml web-visual runs a different image",
+            id="ci-image-drift",
+        ),
+        pytest.param(
+            lambda ps, sh, locked, ci: (
                 ps.replace(f"v{locked}-noble", "v1.0.0-noble"),
                 sh.replace(f"v{locked}-noble", "v1.0.0-noble"),
                 locked,
+                ci.replace(f"v{locked}-noble", "v1.0.0-noble"),
             ),
             "the visual image is Playwright 1.0.0",
             id="image-version-drift",
         ),
         pytest.param(
-            lambda ps, sh, locked: (ps, sh, f"^{locked}"),
+            lambda ps, sh, locked, ci: (ps, sh, f"^{locked}", ci),
             "must stay exactly pinned",
             id="caret-lock",
         ),
     ],
 )
 def test_a_drifted_image_pin_is_rejected(
-    sabotage: Callable[[str, str, str], tuple[str, str, str]], expected: str
+    sabotage: Callable[[str, str, str, str], tuple[str, str, str, str]], expected: str
 ) -> None:
     real = _pinned_inputs()
     sabotaged = sabotage(*real)

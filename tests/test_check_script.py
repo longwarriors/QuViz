@@ -1163,22 +1163,38 @@ def _visual_runs() -> list[str]:
 
 
 def test_ci_visual_job_runs_on_linux_inside_web() -> None:
-    """``ubuntu-latest`` and ``working-directory: web``, both load-bearing.
+    """``ubuntu-latest``, pinned Playwright container, and ``working-directory: web``.
 
-    The baselines in ``web/e2e/__screenshots__`` are SwiftShader's pixels on
-    the Linux runner image; ``runs-on: windows-latest`` or ``macos-latest``
-    would not merely produce a different rendering, it would fail to load the
-    config at all -- which is a red job for a reason that has nothing to do
-    with the code under review. And without the working directory every ``npm``
-    step runs at the repository root, where there is no ``test:visual`` script.
+    The baselines in ``web/e2e/__screenshots__`` are SwiftShader's pixels in the
+    digest-pinned Playwright container image shared with ``scripts/visual-docker.ps1``
+    and ``scripts/visual-docker.sh``; running on bare ``ubuntu-latest`` introduced a
+    system CJK font drift on ``lab1d-infinite-well-levels.png`` (CI run 46256967513).
     """
 
     job = _visual_job()
     assert job.get("runs-on") == "ubuntu-latest", (
         f"ci.yml's `{VISUAL_JOB}` job runs on {job.get('runs-on')!r}; the baselines are drawn by "
-        "SwiftShader on the Linux runner image and playwright.config.ts refuses to load anywhere "
-        "else"
+        "SwiftShader on Linux and playwright.config.ts refuses to load anywhere else"
     )
+    container = job.get("container")
+    assert isinstance(container, dict), (
+        f"ci.yml's `{VISUAL_JOB}` job must declare a pinned `container:` matching "
+        "scripts/visual-docker.ps1 so CI shares the exact Chromium binary and system fonts"
+    )
+    image = container.get("image")
+    assert isinstance(image, str) and "@sha256:" in image, (
+        f"ci.yml's `{VISUAL_JOB}` container image must be pinned by sha256 digest; found {image!r}"
+    )
+    ps_wrapper = (ROOT / "scripts" / "visual-docker.ps1").read_text(encoding="utf-8")
+    assert image in ps_wrapper, (
+        f"ci.yml's `{VISUAL_JOB}` container image {image!r} disagrees with scripts/visual-docker.ps1"
+    )
+    options = str(container.get("options", "")).split()
+    for required_flag in ("--init", "--ipc=host"):
+        assert required_flag in options, (
+            f"ci.yml's `{VISUAL_JOB}` container.options must include {required_flag!r} "
+            f"(matching visual-docker.ps1); found {container.get('options')!r}"
+        )
     defaults = job.get("defaults")
     assert isinstance(defaults, dict), (
         f"ci.yml's `{VISUAL_JOB}` job declares no `defaults:`; every npm step would run at the "
@@ -1194,17 +1210,13 @@ def test_ci_visual_job_runs_on_linux_inside_web() -> None:
     )
 
 
-def test_ci_visual_job_installs_the_lockfile_and_the_bundled_browser() -> None:
-    """Checkout, Node, ``npm ci``, and the browser -- each spelled exactly.
+def test_ci_visual_job_installs_the_lockfile_and_uses_the_container_browser() -> None:
+    """Checkout, Node, locked ``npm ci``, and no ``playwright install`` inside the pinned image.
 
-    The install pins are the ``web`` job's, for the same reasons: ``npm ci``
-    installs exactly ``package-lock.json`` and ``npm install`` may resolve
-    something else, so the literal string must not appear anywhere in the job.
-    The browser install is the pin this job adds. ``playwright install``
-    without ``--no-install`` lets npx fetch a Playwright the lockfile does not
-    pin when the local one is missing, and since the browser binaries are
-    bundled per Playwright version that is a run comparing this tree's
-    rendering against baselines drawn by a Chromium it never used.
+    The pinned Playwright container already ships the exact locked Chromium and
+    system fonts that ``scripts/visual-docker-entry.sh`` renders with. Running
+    ``playwright install --with-deps`` inside it would invoke ``apt-get`` and
+    drift the container's OS font/library set away from the local Docker baseline.
     """
 
     steps = _visual_steps()
@@ -1222,15 +1234,14 @@ def test_ci_visual_job_installs_the_lockfile_and_the_bundled_browser() -> None:
         "screenshot suite must be built from the tree package-lock.json describes, or a pixel "
         f"diff is an argument about dependencies. Steps run: {runs}"
     )
-    assert VISUAL_BROWSER_INSTALL in runs, (
-        f"ci.yml's `{VISUAL_JOB}` job never runs `{VISUAL_BROWSER_INSTALL}` as a step of its own. "
-        "Without it Playwright has no browser to launch; with a different spelling it may fetch a "
-        f"Playwright -- and therefore a Chromium -- the lockfile does not pin. Steps run: {runs}"
-    )
     scripts = "\n".join(runs)
     assert "npm install" not in scripts, (
         f"ci.yml's `{VISUAL_JOB}` job mentions `npm install`; a missing package-lock.json must "
         f"fail the job, not be resolved fresh. Steps run:\n{scripts}"
+    )
+    assert "playwright install" not in scripts, (
+        f"ci.yml's `{VISUAL_JOB}` job must use the pinned container's bundled Chromium and fonts "
+        f"directly rather than running `playwright install`. Steps run:\n{scripts}"
     )
 
 
@@ -1270,13 +1281,11 @@ def test_ci_visual_job_runs_the_same_node_as_the_web_job() -> None:
 
 
 def test_ci_visual_job_runs_the_visual_gate_as_a_step_of_its_own() -> None:
-    """``npm run test:visual``, after the browser install, and nothing folded in.
+    """``npm run test:visual``, after ``npm ci``, and nothing folded in.
 
     A step of its own, compared with ``==`` rather than ``in``: folded into a
     ``run:`` block with other commands it could be preceded by an ``echo`` that
-    swallows the exit code, or followed by one. And after the browser install
-    for the obvious reason -- Playwright with no browser fails on the first
-    ``launch()``, which reads in the log like a rendering failure.
+    swallows the exit code, or followed by one.
     """
 
     runs = _visual_runs()
@@ -1285,10 +1294,10 @@ def test_ci_visual_job_runs_the_visual_gate_as_a_step_of_its_own() -> None:
         "no screenshot is ever compared and scripts/assert-visual-run.mjs never audits a report. "
         f"Steps run: {runs}"
     )
-    assert runs.index(VISUAL_BROWSER_INSTALL) < runs.index(VISUAL_TEST_COMMAND), (
-        f"ci.yml's `{VISUAL_JOB}` job runs `{VISUAL_TEST_COMMAND}` before installing the browser; "
+    assert runs.index(WEB_INSTALL_COMMAND) < runs.index(VISUAL_TEST_COMMAND), (
+        f"ci.yml's `{VISUAL_JOB}` job runs `{VISUAL_TEST_COMMAND}` before `{WEB_INSTALL_COMMAND}`; "
         f"found the steps at indices {runs.index(VISUAL_TEST_COMMAND)} and "
-        f"{runs.index(VISUAL_BROWSER_INSTALL)}"
+        f"{runs.index(WEB_INSTALL_COMMAND)}"
     )
 
 

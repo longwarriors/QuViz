@@ -206,6 +206,36 @@ FLOAT_RELATIVE_TOLERANCE: Final[float] = 1e-12
 #: the amplitude scale) and so is stable in its relative digits.
 SAMPLE_PEAK_TOLERANCE: Final[float] = FLOAT_RELATIVE_TOLERANCE
 
+#: Absolute cross-platform tolerance for machine-epsilon 1D diagnostic residuals.
+#:
+#: Measured on Linux CI run 46256967513 against Windows-committed 1D fixtures:
+#: ``one-d-free-packet-small`` carries Crank-Nicolson conservation residuals at
+#: ``~5e-13`` whose Windows/Linux LAPACK/BLAS roundoff differed by up to
+#: ``2.2e-14`` (``continuity_residual_max`` ``4.178e-13`` vs ``3.959e-13``;
+#: ``norm_error`` / ``energy_drift`` series up to ``3.94e-15``), and
+#: ``one-d-infinite-well-dx0.25``'s ``discrete_spectrum`` trust metric differed
+#: by ``1.5e-16`` (``1.823e-16`` vs ``3.331e-16``). Those fields are themselves
+#: roundoff residuals near machine precision, not physical observables.
+#:
+#: This floor applies ONLY to the ``value`` / ``values`` payload of diagnostics
+#: named in :data:`ONE_D_ROUNDOFF_DIAGNOSTIC_IDS` inside ``ONE_D_NAMES``.
+#: Physical 1D fields (energies, wavefunctions, expectations, boundary zeros)
+#: stay on ``abs_tol = 0.0`` and ``peak_tolerance = 0.0`` so a ``1e-14`` leak at
+#: a Dirichlet wall or a ``1e-9`` physics regression is still caught immediately.
+ONE_D_ROUNDOFF_ABSOLUTE_TOLERANCE: Final[float] = 1e-12
+ONE_D_ROUNDOFF_DIAGNOSTIC_IDS: Final[frozenset[str]] = frozenset(
+    {
+        "norm_error",
+        "energy_drift",
+        "continuity_residual",
+        "norm_error_max",
+        "energy_drift_max",
+        "continuity_residual_max",
+        "orthonormality",
+        "discrete_spectrum",
+    }
+)
+
 #: How many differences a failure lists before it stops. A payload that really
 #: changed differs in thousands of samples, and the first few locate it.
 MAX_REPORTED_DIFFERENCES: Final[int] = 5
@@ -299,11 +329,12 @@ def _compare_samples(
     path: str,
     report: list[str],
     peak_tolerance: float,
+    abs_tolerance: float = 0.0,
 ) -> None:
     """Append the worst sample difference exceeding the allowance, if any."""
 
     peak = float(np.max(np.abs(committed)))
-    allowed = peak_tolerance * peak + FLOAT_RELATIVE_TOLERANCE * np.abs(committed)
+    allowed = abs_tolerance + peak_tolerance * peak + FLOAT_RELATIVE_TOLERANCE * np.abs(committed)
     excess = np.abs(rebuilt - committed) - allowed
     over = int(np.count_nonzero(excess > 0.0))
     if over == 0:
@@ -319,7 +350,14 @@ def _compare_samples(
 
 
 def _compare(
-    rebuilt: Any, committed: Any, path: str, report: list[str], peak_tolerance: float
+    rebuilt: Any,
+    committed: Any,
+    path: str,
+    report: list[str],
+    peak_tolerance: float,
+    *,
+    allow_one_d_roundoff: bool = False,
+    abs_tolerance: float = 0.0,
 ) -> None:
     """Walk two parsed payloads together, appending every difference found.
 
@@ -346,8 +384,26 @@ def _compare(
             unexpected = sorted(set(rebuilt) - set(committed))
             report.append(f"{path}: key set differs -- missing {missing}, unexpected {unexpected}")
             return
+        is_roundoff_entry = (
+            allow_one_d_roundoff
+            and isinstance(committed.get("id"), str)
+            and committed["id"] in ONE_D_ROUNDOFF_DIAGNOSTIC_IDS
+        )
         for key in sorted(committed):
-            _compare(rebuilt[key], committed[key], f"{path}.{key}", report, peak_tolerance)
+            child_abs = (
+                ONE_D_ROUNDOFF_ABSOLUTE_TOLERANCE
+                if is_roundoff_entry and key in {"value", "values"}
+                else 0.0
+            )
+            _compare(
+                rebuilt[key],
+                committed[key],
+                f"{path}.{key}",
+                report,
+                peak_tolerance,
+                allow_one_d_roundoff=allow_one_d_roundoff,
+                abs_tolerance=child_abs,
+            )
         return
 
     if isinstance(committed, list):
@@ -359,15 +415,24 @@ def _compare(
             return
         stored, produced = _sample_array(committed), _sample_array(rebuilt)
         if stored is not None and produced is not None:
-            _compare_samples(produced, stored, path, report, peak_tolerance)
+            _compare_samples(produced, stored, path, report, peak_tolerance, abs_tolerance)
             return
         for index, (left, right) in enumerate(zip(rebuilt, committed, strict=True)):
-            _compare(left, right, f"{path}[{index}]", report, peak_tolerance)
+            _compare(
+                left,
+                right,
+                f"{path}[{index}]",
+                report,
+                peak_tolerance,
+                allow_one_d_roundoff=allow_one_d_roundoff,
+            )
         return
 
     if isinstance(committed, float):
         assert isinstance(rebuilt, float)
-        if not math.isclose(rebuilt, committed, rel_tol=FLOAT_RELATIVE_TOLERANCE, abs_tol=0.0):
+        if not math.isclose(
+            rebuilt, committed, rel_tol=FLOAT_RELATIVE_TOLERANCE, abs_tol=abs_tolerance
+        ):
             report.append(f"{path}: rebuilt {rebuilt!r}, committed {committed!r}")
         return
 
@@ -388,7 +453,14 @@ def _mismatch(name: str, rebuilt: str) -> str | None:
         return None if rebuilt == committed else _locate_difference(rebuilt, committed)
     report: list[str] = []
     peak_tolerance = SAMPLE_PEAK_TOLERANCE if name in SLICE_NAMES else 0.0
-    _compare(json.loads(rebuilt), json.loads(committed), name, report, peak_tolerance)
+    _compare(
+        json.loads(rebuilt),
+        json.loads(committed),
+        name,
+        report,
+        peak_tolerance,
+        allow_one_d_roundoff=name in ONE_D_NAMES,
+    )
     return None if not report else "\n".join(report)
 
 
@@ -903,6 +975,43 @@ def test_one_d_array_tolerance_is_relative_to_each_sample() -> None:
     assert psi[0] == 0.0
     psi[0] = 1e-14
     assert _mismatch(name, json.dumps(payload)) is not None
+
+
+def test_one_d_roundoff_diagnostics_tolerate_measured_linux_drift_only() -> None:
+    """Measured CI run 46256967513 roundoff drift passes; a 1e-9 regression still fails."""
+
+    evolution_name = "one-d-free-packet-small"
+    evolution = _document(evolution_name)
+    assert evolution["metrics"][0]["id"] == "norm_error_max"
+    assert evolution["metrics"][1]["id"] == "energy_drift_max"
+    assert evolution["metrics"][2]["id"] == "continuity_residual_max"
+    assert evolution["series"][0]["id"] == "norm_error"
+    assert evolution["series"][1]["id"] == "energy_drift"
+    evolution["metrics"][0]["value"] = 5.279110482092619e-13
+    evolution["metrics"][1]["value"] = 5.280983517617077e-13
+    evolution["metrics"][2]["value"] = 4.178078710143247e-13
+    evolution["series"][0]["values"][117] = 5.137001934940599e-13
+    evolution["series"][1]["values"][117] = 5.139694046312409e-13
+    assert _mismatch(evolution_name, json.dumps(evolution)) is None
+
+    stationary_name = "one-d-infinite-well-dx0.25"
+    stationary = _document(stationary_name)
+    assert stationary["trust"][2]["id"] == "discrete_spectrum"
+    stationary["trust"][2]["value"] = 1.8231348631525663e-16
+    assert _mismatch(stationary_name, json.dumps(stationary)) is None
+
+    # Negative controls: a 1e-9 drift on a diagnostic or a physical energy must still fail.
+    bad_metric = _document(evolution_name)
+    bad_metric["metrics"][2]["value"] += 1e-9
+    assert _mismatch(evolution_name, json.dumps(bad_metric)) is not None
+
+    bad_series = _document(evolution_name)
+    bad_series["series"][0]["values"][117] += 1e-9
+    assert _mismatch(evolution_name, json.dumps(bad_series)) is not None
+
+    bad_energy = _document(stationary_name)
+    bad_energy["levels"][0]["energy_hartree"] += 1e-9
+    assert _mismatch(stationary_name, json.dumps(bad_energy)) is not None
 
 
 def test_the_one_d_fixtures_are_what_the_routes_serve_and_stay_small() -> None:
