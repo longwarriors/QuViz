@@ -30,7 +30,7 @@ async function press(target: Element, key: string): Promise<KeyboardEvent> {
 }
 
 describe('WorkbenchSwitch', () => {
-  it('is a 工作台 radiogroup of 氢原子 and 一维 with one tab stop on the checked segment', async () => {
+  it('is a 工作台 radiogroup of 氢原子、一维、径向 and 二维 with one tab stop on the checked segment', async () => {
     const tree = await mount(createElement(WorkbenchSwitch, { value: 'lab1d', onChange: () => {} }))
     const group = tree.container.querySelector('[role="radiogroup"]')!
     expect(group.getAttribute('aria-label')).toBe('工作台')
@@ -38,6 +38,8 @@ describe('WorkbenchSwitch', () => {
     expect(radios.map((radio) => [radio.getAttribute('data-workbench'), radio.textContent, radio.getAttribute('aria-checked'), radio.getAttribute('tabindex')])).toEqual([
       ['hydrogen', '氢原子', 'false', '-1'],
       ['lab1d', '一维', 'true', '0'],
+      ['radial', '径向', 'false', '-1'],
+      ['lab2d', '二维', 'false', '-1'],
     ])
     expect(radios.every((radio) => radio.tagName === 'BUTTON')).toBe(true)
     await tree.unmount()
@@ -52,7 +54,7 @@ describe('WorkbenchSwitch', () => {
     expect(onChange).toHaveBeenLastCalledWith('lab1d')
     expect(document.activeElement).toBe(lab1d)
     await press(hydrogen, 'ArrowLeft')
-    expect(onChange).toHaveBeenLastCalledWith('lab1d')
+    expect(onChange).toHaveBeenLastCalledWith('lab2d')
     await press(hydrogen, 'ArrowDown')
     await press(hydrogen, 'ArrowUp')
     expect(onChange).toHaveBeenCalledTimes(4)

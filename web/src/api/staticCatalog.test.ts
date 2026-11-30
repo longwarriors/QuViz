@@ -93,7 +93,9 @@ describe('parseStaticSpec', () => {
 
   const mutations: [string, (spec: Mutable) => unknown, string][] = [
     ['not an object', () => null, '静态目录 spec.json 必须是 JSON 对象。'],
-    ['the retired format 1', (s) => ({ ...s, format: 'quviz-static-spec/1' }), 'spec.json.format 必须是 "quviz-static-spec/2"。'],
+    ['the retired format 2', (s) => ({ ...s, format: 'quviz-static-spec/2' }), 'spec.json.format 必须是 "quviz-static-spec/3"。'],
+    ['radial missing', (s) => { const { radial: _dropped, ...rest } = s; return rest }, 'spec.json.radial 必须是 JSON 对象。'],
+    ['two_d missing', (s) => { const { two_d: _dropped, ...rest } = s; return rest }, 'spec.json.two_d 必须是 JSON 对象。'],
     ['one_d missing', (s) => { const { one_d: _dropped, ...rest } = s; return rest }, 'spec.json.one_d 必须是 JSON 对象。'],
     ['one_d an array', (s) => ({ ...s, one_d: [] }), 'spec.json.one_d 必须是 JSON 对象。'],
     ['one_d experiments empty', (s) => ((s.one_d.experiments = []), s), 'spec.json.one_d.experiments 必须是非空数组。'],

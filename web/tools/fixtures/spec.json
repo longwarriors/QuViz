@@ -1,5 +1,5 @@
 {
-  "format": "quviz-static-spec/2",
+  "format": "quviz-static-spec/3",
   "eigenstates": {
     "n_max": 4,
     "bases": [
@@ -69,6 +69,21 @@
       "coherent-state",
       "barrier",
       "double-well-tunnelling"
+    ]
+  },
+  "radial": {
+    "experiments": [
+      "coulomb",
+      "yukawa",
+      "spherical-well"
+    ]
+  },
+  "two_d": {
+    "experiments": [
+      "harmonic-oscillator",
+      "free-packet",
+      "double-slit",
+      "barrier-scattering"
     ]
   }
 }

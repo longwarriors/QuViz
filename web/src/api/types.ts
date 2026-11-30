@@ -360,3 +360,35 @@ export type OneDLevel = OneDStationaryPayload['levels'][number]
 export type OneDMetric = OneDStationaryPayload['trust'][number]
 export type OneDWarning = OneDStationaryPayload['warnings'][number]
 export type OneDSeries = OneDEvolutionPayload['series'][number]
+
+/** Radial lab wire types (`/api/radial/*`), re-exported directly from generated OpenAPI schema. */
+export type RadialExperiment = components['schemas']['RadialExperiment']
+export type RadialParameter = RadialExperiment['parameters'][number]
+export type RadialStationaryPayload = components['schemas']['RadialStationaryPayload']
+export type RadialLevel = RadialStationaryPayload['levels'][number]
+export type RadialWarning = RadialStationaryPayload['warnings'][number]
+
+/** Two-dimensional lab wire types (`/api/two-d/*`), re-exported directly from generated OpenAPI schema. */
+export type TwoDExperiment = components['schemas']['TwoDExperiment']
+export type TwoDParameter = TwoDExperiment['parameters'][number]
+export type TwoDStationaryPayload = components['schemas']['TwoDStationaryPayload']
+export type TwoDEvolutionPayload = components['schemas']['TwoDEvolutionPayload']
+export type TwoDPayload = TwoDStationaryPayload | TwoDEvolutionPayload
+export type TwoDWarning = TwoDStationaryPayload['warnings'][number]
+
+export interface Field2DFrame {
+  densityScale: number
+  density: Float32Array
+  phaseRad: Float32Array
+  currentX: Float32Array
+  currentY: Float32Array
+}
+
+export interface Field2DData {
+  frames: number
+  nx: number
+  ny: number
+  currentNx: number
+  currentNy: number
+  frameData: readonly Field2DFrame[]
+}

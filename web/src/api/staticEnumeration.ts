@@ -8,6 +8,16 @@ import { parseOrbitalCatalog, parseSuperpositionCatalog } from './client'
 import { staticCombinations } from './lab1dCapability'
 import { parseOneDCatalog } from './lab1dContract'
 import {
+  parseRadialCatalog,
+  parseTwoDCatalog,
+  RADIAL_CATALOG_REQUEST,
+  radialStationaryRequest,
+  staticParamCombinations,
+  TWO_D_CATALOG_REQUEST,
+  twoDFieldRequest,
+  twoDMetadataRequest,
+} from './m3Client'
+import {
   metadataRequest,
   ONE_D_CATALOG_REQUEST,
   oneDRequest,
@@ -18,7 +28,14 @@ import {
 } from './requests'
 import { parseStaticSpec, playbackFrames, type StaticSpec } from './staticCatalog'
 import { requestKey } from './transport'
-import type { BasisKind, OneDExperiment, OrbitalParameters, SuperpositionPreset } from './types'
+import type {
+  BasisKind,
+  OneDExperiment,
+  OrbitalParameters,
+  RadialExperiment,
+  SuperpositionPreset,
+  TwoDExperiment,
+} from './types'
 
 /**
  * Every request the static site can make, listed by the same code that makes
@@ -66,12 +83,16 @@ export function enumerateStaticRequests(
   spec: StaticSpec,
   superpositionCatalog: readonly SuperpositionPreset[],
   oneDCatalog: readonly OneDExperiment[],
+  radialCatalog: readonly RadialExperiment[],
+  twoDCatalog: readonly TwoDExperiment[],
 ): string[] {
   const keys = new Set<string>([
     keyOf(ORBITAL_CATALOG_REQUEST),
     keyOf(SUPERPOSITION_CATALOG_REQUEST),
-    // The 1D workbench asks for its catalogue on first use, on any page.
+    // The 1D, radial and 2D workbenches ask for their catalogues on first use.
     keyOf(ONE_D_CATALOG_REQUEST),
+    keyOf(RADIAL_CATALOG_REQUEST),
+    keyOf(TWO_D_CATALOG_REQUEST),
   ])
 
   /** One cell: skipped when refused, fanned out over planes x observables for a slice. */
@@ -140,15 +161,36 @@ export function enumerateStaticRequests(
     }
     for (const values of staticCombinations(entry)) keys.add(keyOf(oneDRequest(entry, values)))
   }
+  for (const id of spec.radial.experiments) {
+    const entry = radialCatalog.find((experiment) => experiment.id === id)
+    if (entry === undefined) {
+      throw new Error(`静态目录规格引用了服务端目录中不存在的径向实验 ${id}。`)
+    }
+    for (const values of staticParamCombinations(entry.parameters)) {
+      keys.add(keyOf(radialStationaryRequest(entry, values)))
+    }
+  }
+  for (const id of spec.two_d.experiments) {
+    const entry = twoDCatalog.find((experiment) => experiment.id === id)
+    if (entry === undefined) {
+      throw new Error(`静态目录规格引用了服务端目录中不存在的二维实验 ${id}。`)
+    }
+    for (const values of staticParamCombinations(entry.parameters)) {
+      keys.add(keyOf(twoDMetadataRequest(entry, values)))
+      keys.add(keyOf(twoDFieldRequest(entry, values)))
+    }
+  }
   return [...keys].sort()
 }
 
-/** Parse the four exporter files and enumerate; the tool writes the result as requests.json. */
+/** Parse the six exporter files and enumerate; the tool writes the result as requests.json. */
 export function buildStaticRequestsFile(
   rawSpec: unknown,
   rawOrbitalCatalog: unknown,
   rawSuperpositionCatalog: unknown,
   rawOneDCatalog: unknown,
+  rawRadialCatalog: unknown,
+  rawTwoDCatalog: unknown,
 ): StaticRequestsFile {
   const spec = parseStaticSpec(rawSpec)
   // Validated even though the eigenstate walk comes from the spec: the SPA
@@ -160,6 +202,8 @@ export function buildStaticRequestsFile(
       spec,
       parseSuperpositionCatalog(rawSuperpositionCatalog),
       parseOneDCatalog(rawOneDCatalog),
+      parseRadialCatalog(rawRadialCatalog),
+      parseTwoDCatalog(rawTwoDCatalog),
     ),
   }
 }

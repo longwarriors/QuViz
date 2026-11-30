@@ -7,9 +7,9 @@ afterEach(() => {
 })
 
 describe('useWorkbenchStore', () => {
-  it('opens on the hydrogen workbench and names exactly two', () => {
+  it('opens on the hydrogen workbench and names all four workbenches', () => {
     expect(useWorkbenchStore.getState().workbench).toBe('hydrogen')
-    expect(WORKBENCHES).toEqual(['hydrogen', 'lab1d'])
+    expect(WORKBENCHES).toEqual(['hydrogen', 'lab1d', 'radial', 'lab2d'])
   })
 
   it('switches, and notifies nobody when asked for the workbench it already shows', () => {

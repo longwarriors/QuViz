@@ -302,7 +302,14 @@ export function bindUrlState(): () => void {
 
   const write = (): void => {
     if (applying || pendingPreset || lab1dLinkWaiting) return
-    const next = workbench() === 'lab1d' ? lab1dHash(isEmbedMode()) : hydrogenHash()
+    const active = workbench()
+    const embed = isEmbedMode()
+    const next =
+      active === 'lab1d'
+        ? lab1dHash(embed)
+        : active === 'radial' || active === 'lab2d'
+          ? `#${embed ? 'embed=1&' : ''}mode=${active}`
+          : hydrogenHash()
     if (next === window.location.hash) return
     try {
       window.history.replaceState(window.history.state, '', next)
@@ -361,6 +368,13 @@ export function bindUrlState(): () => void {
     const current = (generation += 1)
     if (isLab1dLink(window.location.hash)) {
       followLab1d(window.location.hash, current)
+      return
+    }
+    const rawMode = hashParams(window.location.hash).get('mode')
+    if (rawMode === 'radial' || rawMode === 'lab2d') {
+      pendingPreset = false
+      lab1dLinkWaiting = false
+      showWorkbench(rawMode)
       return
     }
     lab1dLinkWaiting = false

@@ -165,7 +165,7 @@ describe('main entry point', () => {
     const target = container()
     await boot(target)
     await committed(() => expect(target.querySelector('[role="alert"]')?.textContent)
-      .toContain('manifest.json.spec.format 必须是 "quviz-static-spec/2"'))
+      .toContain('manifest.json.spec.format 必须是 "quviz-static-spec/3"'))
     expect(urlState.bind).not.toHaveBeenCalled()
     expect(getTransport()).toBe(liveTransport)
   })

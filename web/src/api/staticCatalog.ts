@@ -56,10 +56,12 @@ export interface StaticOneDSpec {
 
 /** spec.json, with its JSON keys as they are (contract). */
 export interface StaticSpec {
-  format: 'quviz-static-spec/2'
+  format: 'quviz-static-spec/3'
   eigenstates: StaticEigenstateSpec
   superpositions: StaticSuperpositionSpec
   one_d: StaticOneDSpec
+  radial: StaticOneDSpec
+  two_d: StaticOneDSpec
 }
 
 export interface StaticManifestEntry {
@@ -76,7 +78,7 @@ export interface StaticManifest {
   entries: Record<string, StaticManifestEntry>
 }
 
-const SPEC_FORMAT = 'quviz-static-spec/2'
+const SPEC_FORMAT = 'quviz-static-spec/3'
 const MANIFEST_FORMAT = 'quviz-static/1'
 /** The bases a spec may list; the deep-link parser (src/state/urlState.ts) accepts the same. */
 export const BASES: readonly BasisKind[] = ['real', 'complex']
@@ -177,6 +179,8 @@ function specAt(raw: unknown, path: string): StaticSpec {
   const eigen = objectAt(spec.eigenstates, `${path}.eigenstates`)
   const superposed = objectAt(spec.superpositions, `${path}.superpositions`)
   const oneD = objectAt(spec.one_d, `${path}.one_d`)
+  const radial = objectAt(spec.radial, `${path}.radial`)
+  const twoD = objectAt(spec.two_d, `${path}.two_d`)
   const e = (key: string): string => `${path}.eigenstates.${key}`
   const s = (key: string): string => `${path}.superpositions.${key}`
   if (superposed.frames !== 'playback-lattice') fail(s('frames'), '必须是 "playback-lattice"。')
@@ -207,6 +211,12 @@ function specAt(raw: unknown, path: string): StaticSpec {
     },
     one_d: {
       experiments: idsAt(oneD.experiments, `${path}.one_d.experiments`, EXPERIMENT_ID, '必须是由小写字母和连字符组成的一维实验 id。'),
+    },
+    radial: {
+      experiments: idsAt(radial.experiments, `${path}.radial.experiments`, EXPERIMENT_ID, '必须是由小写字母和连字符组成的径向实验 id。'),
+    },
+    two_d: {
+      experiments: idsAt(twoD.experiments, `${path}.two_d.experiments`, EXPERIMENT_ID, '必须是由小写字母和连字符组成的二维实验 id。'),
     },
   }
 }

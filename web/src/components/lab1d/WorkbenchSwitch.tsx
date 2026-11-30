@@ -2,12 +2,14 @@ import { useEffect, useRef, type KeyboardEvent } from 'react'
 
 import '../../lab.css'
 
-/** The two workbenches (the same union Part D's state/workbench.ts holds). */
-export type WorkbenchId = 'hydrogen' | 'lab1d'
+/** The four workbenches (same union as state/workbench.ts). */
+export type WorkbenchId = 'hydrogen' | 'lab1d' | 'radial' | 'lab2d'
 
 const SEGMENTS: readonly { id: WorkbenchId; label: string }[] = [
   { id: 'hydrogen', label: '氢原子' },
   { id: 'lab1d', label: '一维' },
+  { id: 'radial', label: '径向' },
+  { id: 'lab2d', label: '二维' },
 ]
 
 export interface WorkbenchSwitchProps {

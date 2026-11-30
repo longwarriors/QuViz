@@ -5,8 +5,10 @@ import { ControlPanel } from './components/ControlPanel'
 import { ErrorBoundary, LabFailure } from './components/ErrorBoundary'
 import { Inspector } from './components/Inspector'
 import { Lab1dWorkbench } from './components/Lab1dWorkbench'
+import { Lab2dWorkbench } from './components/Lab2dWorkbench'
 import { Legend } from './components/Legend'
 import { OrbitalCanvas } from './components/OrbitalCanvas'
+import { RadialWorkbench } from './components/RadialWorkbench'
 import { SearchPill } from './components/SearchPill'
 import { ShellOverlay, type ShellProps } from './components/ShellOverlay'
 import { TimePill } from './components/TimePill'
@@ -233,6 +235,10 @@ function LabShell() {
     >
       {workbench === 'lab1d' ? (
         <Lab1dWorkbench shell={shell} />
+      ) : workbench === 'radial' ? (
+        <RadialWorkbench shell={shell} />
+      ) : workbench === 'lab2d' ? (
+        <Lab2dWorkbench shell={shell} />
       ) : (
         <HydrogenWorkbench
           shell={shell}

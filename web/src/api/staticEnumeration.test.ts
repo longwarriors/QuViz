@@ -7,6 +7,7 @@ import { playbackFrameCount, planSceneRequest, setStaticCatalog, STATIC_A_MU, ty
 import { parseSuperpositionCatalog } from './client'
 import { lab1dAvailability, staticCombinations } from './lab1dCapability'
 import { parseOneDCatalog } from './lab1dContract'
+import { parseRadialCatalog, parseTwoDCatalog } from './m3Client'
 import { parseStaticManifest, parseStaticSpec, REQUEST_KEY, type StaticManifest } from './staticCatalog'
 import {
   buildStaticRequestsFile,
@@ -22,9 +23,13 @@ const RAW_SPEC = readJson('../../tools/fixtures/spec.json')
 const RAW_ORBITALS = readJson('../../../tests/fixtures/visual/catalog-orbitals.json')
 const RAW_SUPERPOSITIONS = readJson('../../../tests/fixtures/visual/catalog-superposition.json')
 const RAW_ONE_D = readJson('../../../tests/fixtures/visual/catalog-one-d.json')
+const RAW_RADIAL = readJson('../../../tests/fixtures/visual/catalog-radial.json')
+const RAW_TWO_D = readJson('../../../tests/fixtures/visual/catalog-two-d.json')
 const SPEC = parseStaticSpec(RAW_SPEC)
 const SUPERPOSITIONS = parseSuperpositionCatalog(RAW_SUPERPOSITIONS)
 const ONE_D = parseOneDCatalog(RAW_ONE_D)
+const RADIAL = parseRadialCatalog(RAW_RADIAL)
+const TWO_D = parseTwoDCatalog(RAW_TWO_D)
 const encoded = (terms: string): string => new URLSearchParams({ terms }).toString().slice('terms='.length)
 const termsOf = (id: string): string => {
   const found = SUPERPOSITIONS.find((entry) => entry.id === id)
@@ -32,7 +37,7 @@ const termsOf = (id: string): string => {
   return found.terms
 }
 
-const REQUESTS = enumerateStaticRequests(SPEC, SUPERPOSITIONS, ONE_D)
+const REQUESTS = enumerateStaticRequests(SPEC, SUPERPOSITIONS, ONE_D, RADIAL, TWO_D)
 
 function manifestFor(keys: readonly string[]): StaticManifest {
   return {
@@ -64,8 +69,10 @@ describe('enumerateStaticRequests', () => {
     // + 56 isosurfaces (3s and 4s refused in both bases) + 720 slices
     // (60 states x 3 planes x 4 observables) + 20 streamline sets (complex, m != 0)
     // + 324 superposition requests ((28 + 1 + 24 + 1) frames x (1 isosurface + 4 xz slices + 1 streamline set))
-    // + the 1D catalogue + 49 static 1D combinations (22 stationary + 27 evolution, spec §6).
-    expect(REQUESTS).toHaveLength(1292)
+    // + the 1D catalogue + 49 static 1D combinations (22 stationary + 27 evolution, spec §6)
+    // + the radial catalogue + 16 radial combinations
+    // + the 2D catalogue + 8 2D combinations x 2 (metadata + QV2D field).
+    expect(REQUESTS).toHaveLength(1326)
   })
 
   it('spells the exact keys the static site will look up', () => {
@@ -96,7 +103,7 @@ describe('enumerateStaticRequests', () => {
   })
 
   it('refuses a spec preset the server catalogue does not list', () => {
-    expect(() => enumerateStaticRequests(SPEC, SUPERPOSITIONS.slice(1), ONE_D)).toThrow(
+    expect(() => enumerateStaticRequests(SPEC, SUPERPOSITIONS.slice(1), ONE_D, RADIAL, TWO_D)).toThrow(
       '静态目录规格引用了服务端目录中不存在的叠加态预设 1s-2pz。',
     )
   })
@@ -230,32 +237,38 @@ describe('the one-dimensional lab in the static catalogue', () => {
   })
 
   it('refuses a spec experiment the server catalogue does not list', () => {
-    expect(() => enumerateStaticRequests(SPEC, SUPERPOSITIONS, ONE_D.slice(1))).toThrow(
+    expect(() => enumerateStaticRequests(SPEC, SUPERPOSITIONS, ONE_D.slice(1), RADIAL, TWO_D)).toThrow(
       '静态目录规格引用了服务端目录中不存在的一维实验 infinite-well。',
+    )
+    expect(() => enumerateStaticRequests(SPEC, SUPERPOSITIONS, ONE_D, RADIAL.slice(1), TWO_D)).toThrow(
+      '静态目录规格引用了服务端目录中不存在的径向实验 coulomb。',
+    )
+    expect(() => enumerateStaticRequests(SPEC, SUPERPOSITIONS, ONE_D, RADIAL, TWO_D.slice(1))).toThrow(
+      '静态目录规格引用了服务端目录中不存在的二维实验 harmonic-oscillator。',
     )
   })
 })
 
 describe('buildStaticRequestsFile', () => {
   it('parses the exporter files and writes the contract envelope', () => {
-    const file = buildStaticRequestsFile(RAW_SPEC, RAW_ORBITALS, RAW_SUPERPOSITIONS, RAW_ONE_D)
+    const file = buildStaticRequestsFile(RAW_SPEC, RAW_ORBITALS, RAW_SUPERPOSITIONS, RAW_ONE_D, RAW_RADIAL, RAW_TWO_D)
     expect(file.format).toBe(STATIC_REQUESTS_FORMAT)
     expect(file.format).toBe('quviz-static-requests/1')
     expect(file.requests).toEqual(REQUESTS)
   })
 
   it('fails on a malformed spec or catalogue before enumerating anything', () => {
-    expect(() => buildStaticRequestsFile({ format: 'x' }, RAW_ORBITALS, RAW_SUPERPOSITIONS, RAW_ONE_D)).toThrow(
-      'spec.json.format',
-    )
-    expect(() => buildStaticRequestsFile(RAW_SPEC, { presets: [] }, RAW_SUPERPOSITIONS, RAW_ONE_D)).toThrow(
-      'orbital catalog must be an array',
-    )
-    expect(() => buildStaticRequestsFile(RAW_SPEC, RAW_ORBITALS, null, RAW_ONE_D)).toThrow(
-      'superposition catalog must be an array',
-    )
-    expect(() => buildStaticRequestsFile(RAW_SPEC, RAW_ORBITALS, RAW_SUPERPOSITIONS, { experiments: [] })).toThrow(
-      '一维载荷 catalog 必须是数组。',
-    )
+    expect(() =>
+      buildStaticRequestsFile({ format: 'x' }, RAW_ORBITALS, RAW_SUPERPOSITIONS, RAW_ONE_D, RAW_RADIAL, RAW_TWO_D),
+    ).toThrow('spec.json.format')
+    expect(() =>
+      buildStaticRequestsFile(RAW_SPEC, { presets: [] }, RAW_SUPERPOSITIONS, RAW_ONE_D, RAW_RADIAL, RAW_TWO_D),
+    ).toThrow('orbital catalog must be an array')
+    expect(() =>
+      buildStaticRequestsFile(RAW_SPEC, RAW_ORBITALS, null, RAW_ONE_D, RAW_RADIAL, RAW_TWO_D),
+    ).toThrow('superposition catalog must be an array')
+    expect(() =>
+      buildStaticRequestsFile(RAW_SPEC, RAW_ORBITALS, RAW_SUPERPOSITIONS, { experiments: [] }, RAW_RADIAL, RAW_TWO_D),
+    ).toThrow('一维载荷 catalog 必须是数组。')
   })
 })
