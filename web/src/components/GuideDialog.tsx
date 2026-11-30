@@ -34,6 +34,12 @@ export const TEXTBOOK_CHAPTERS: readonly GuideChapter[] = [
   { title: '16 双势阱：隧穿就是拍频', path: 'learn/textbook/16-double-well/' },
   { title: '17 势垒散射：隧穿与动量平均', path: 'learn/textbook/17-barrier-scattering/' },
   { title: '18 周期边界与分裂算符：怎样判断结果可信', path: 'learn/textbook/18-periodic-split-operator/' },
+  { title: '19 二维波包与 Strang 分裂', path: 'learn/textbook/19-two-dimensional-wave-packets/' },
+  { title: '20 球对称径向方程、核尖点与硬截断陷阱', path: 'learn/textbook/20-radial-coulomb-cusp/' },
+  { title: '21 Yukawa 屏蔽势与球形有限深势阱', path: 'learn/textbook/21-yukawa-spherical-well/' },
+  { title: '22 二维谐振子与简并子空间对称定标', path: 'learn/textbook/22-two-dimensional-oscillator-degeneracy/' },
+  { title: '23 二维双缝干涉与复吸收边界（CAP）', path: 'learn/textbook/23-double-slit-and-cap/' },
+  { title: '24 二维势垒散射、绕射与三维求解边界', path: 'learn/textbook/24-scattering-and-3d-boundary/' },
   { title: '附录 A 常见误区', path: 'learn/textbook/appendix-a-misconceptions/' },
   { title: '附录 B 符号与单位', path: 'learn/textbook/appendix-b-notation-units/' },
 ]

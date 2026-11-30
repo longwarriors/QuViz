@@ -252,7 +252,7 @@ describe('TEXTBOOK_CHAPTERS', () => {
     }
   })
 
-  it('lists the twenty-one chapters and appendices in the textbook nav order', () => {
+  it('lists the twenty-seven chapters and appendices in the textbook nav order', () => {
     expect(TEXTBOOK_CHAPTERS.map((chapter) => chapter.path)).toEqual([
       'learn/textbook/00-how-to-use/',
       'learn/textbook/01-wavefunction/',
@@ -273,6 +273,12 @@ describe('TEXTBOOK_CHAPTERS', () => {
       'learn/textbook/16-double-well/',
       'learn/textbook/17-barrier-scattering/',
       'learn/textbook/18-periodic-split-operator/',
+      'learn/textbook/19-two-dimensional-wave-packets/',
+      'learn/textbook/20-radial-coulomb-cusp/',
+      'learn/textbook/21-yukawa-spherical-well/',
+      'learn/textbook/22-two-dimensional-oscillator-degeneracy/',
+      'learn/textbook/23-double-slit-and-cap/',
+      'learn/textbook/24-scattering-and-3d-boundary/',
       'learn/textbook/appendix-a-misconceptions/',
       'learn/textbook/appendix-b-notation-units/',
     ])
