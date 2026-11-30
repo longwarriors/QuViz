@@ -228,12 +228,20 @@ ONE_D_ROUNDOFF_DIAGNOSTIC_IDS: Final[frozenset[str]] = frozenset(
         "norm_error",
         "energy_drift",
         "continuity_residual",
+        "edge_probability",
         "norm_error_max",
         "energy_drift_max",
         "continuity_residual_max",
+        "edge_probability_max",
         "orthonormality",
         "discrete_spectrum",
     }
+)
+#: Short diagnostic IDs used under ``trust[...]`` on evolution payloads.
+#: Scoped to ``.trust[`` so ``energy`` cannot match a physical level energy
+#: under ``levels[*].metrics[*]``.
+ONE_D_ROUNDOFF_TRUST_IDS: Final[frozenset[str]] = frozenset(
+    {"norm", "energy", "continuity", "edge"}
 )
 
 #: How many differences a failure lists before it stops. A payload that really
@@ -384,10 +392,14 @@ def _compare(
             unexpected = sorted(set(rebuilt) - set(committed))
             report.append(f"{path}: key set differs -- missing {missing}, unexpected {unexpected}")
             return
-        is_roundoff_entry = (
-            allow_one_d_roundoff
-            and isinstance(committed.get("id"), str)
-            and committed["id"] in ONE_D_ROUNDOFF_DIAGNOSTIC_IDS
+        entry_id = committed.get("id")
+        is_roundoff_entry = allow_one_d_roundoff and (
+            (isinstance(entry_id, str) and entry_id in ONE_D_ROUNDOFF_DIAGNOSTIC_IDS)
+            or (
+                ".trust[" in path
+                and isinstance(entry_id, str)
+                and entry_id in ONE_D_ROUNDOFF_TRUST_IDS
+            )
         )
         for key in sorted(committed):
             child_abs = (
@@ -987,11 +999,19 @@ def test_one_d_roundoff_diagnostics_tolerate_measured_linux_drift_only() -> None
     assert evolution["metrics"][2]["id"] == "continuity_residual_max"
     assert evolution["series"][0]["id"] == "norm_error"
     assert evolution["series"][1]["id"] == "energy_drift"
+    assert evolution["series"][5]["id"] == "edge_probability"
+    assert evolution["trust"][0]["id"] == "norm"
+    assert evolution["trust"][1]["id"] == "energy"
+    assert evolution["trust"][2]["id"] == "continuity"
     evolution["metrics"][0]["value"] = 5.279110482092619e-13
     evolution["metrics"][1]["value"] = 5.280983517617077e-13
     evolution["metrics"][2]["value"] = 4.178078710143247e-13
     evolution["series"][0]["values"][117] = 5.137001934940599e-13
     evolution["series"][1]["values"][117] = 5.139694046312409e-13
+    evolution["series"][5]["values"][115] = 6.907326078174536e-21
+    evolution["trust"][0]["value"] = 5.279110482092619e-13
+    evolution["trust"][1]["value"] = 5.280983517617077e-13
+    evolution["trust"][2]["value"] = 4.178078710143247e-13
     assert _mismatch(evolution_name, json.dumps(evolution)) is None
 
     stationary_name = "one-d-infinite-well-dx0.25"
