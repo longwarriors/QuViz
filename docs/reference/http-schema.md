@@ -140,6 +140,27 @@
 
 成功响应媒体类型: `application/json`。
 
+## `GET /api/radial/catalog`
+
+无查询参数。
+
+成功响应媒体类型: `application/json`。
+
+## `GET /api/radial/stationary`
+
+| 查询参数 | 类型 / 枚举 | 必填 | 默认值 | OpenAPI 外层约束 |
+|---|---|---:|---|---|
+| `exp` | string / `null` | 否 | — | — |
+| `z` | string / `null` | 否 | — | — |
+| `ell` | string / `null` | 否 | — | — |
+| `mu` | string / `null` | 否 | — | — |
+| `depth` | string / `null` | 否 | — | — |
+| `radius` | string / `null` | 否 | — | — |
+| `rmax` | string / `null` | 否 | — | — |
+| `points` | string / `null` | 否 | — | — |
+
+成功响应媒体类型: `application/json`。
+
 ## `GET /api/superposition/catalog`
 
 无查询参数。
@@ -186,5 +207,65 @@
 | `plane` | `xy` / `xz` / `yz` | 否 | `"xz"` | — |
 | `observable` | `probability_density` / `wavefunction_real` / `wavefunction_imag` / `phase` | 否 | `"probability_density"` | — |
 | `resolution` | integer | 否 | `129` | min `65`; max `513` |
+
+成功响应媒体类型: `application/json`。
+
+## `GET /api/two-d/catalog`
+
+无查询参数。
+
+成功响应媒体类型: `application/json`。
+
+## `GET /api/two-d/evolution`
+
+| 查询参数 | 类型 / 枚举 | 必填 | 默认值 | OpenAPI 外层约束 |
+|---|---|---:|---|---|
+| `exp` | string / `null` | 否 | — | — |
+| `ratio` | string / `null` | 否 | — | — |
+| `basis` | string / `null` | 否 | — | — |
+| `kx` | string / `null` | 否 | — | — |
+| `ky` | string / `null` | 否 | — | — |
+| `sep` | string / `null` | 否 | — | — |
+| `k` | string / `null` | 否 | — | — |
+| `cap` | string / `null` | 否 | — | — |
+| `height` | string / `null` | 否 | — | — |
+| `radius` | string / `null` | 否 | — | — |
+| `grid` | string / `null` | 否 | — | — |
+
+成功响应媒体类型: `application/json`。
+
+## `GET /api/two-d/field`
+
+| 查询参数 | 类型 / 枚举 | 必填 | 默认值 | OpenAPI 外层约束 |
+|---|---|---:|---|---|
+| `exp` | string / `null` | 否 | — | — |
+| `ratio` | string / `null` | 否 | — | — |
+| `basis` | string / `null` | 否 | — | — |
+| `kx` | string / `null` | 否 | — | — |
+| `ky` | string / `null` | 否 | — | — |
+| `sep` | string / `null` | 否 | — | — |
+| `k` | string / `null` | 否 | — | — |
+| `cap` | string / `null` | 否 | — | — |
+| `height` | string / `null` | 否 | — | — |
+| `radius` | string / `null` | 否 | — | — |
+| `grid` | string / `null` | 否 | — | — |
+
+成功响应媒体类型: `application/vnd.quviz.field-2d`。
+
+## `GET /api/two-d/stationary`
+
+| 查询参数 | 类型 / 枚举 | 必填 | 默认值 | OpenAPI 外层约束 |
+|---|---|---:|---|---|
+| `exp` | string / `null` | 否 | — | — |
+| `ratio` | string / `null` | 否 | — | — |
+| `basis` | string / `null` | 否 | — | — |
+| `kx` | string / `null` | 否 | — | — |
+| `ky` | string / `null` | 否 | — | — |
+| `sep` | string / `null` | 否 | — | — |
+| `k` | string / `null` | 否 | — | — |
+| `cap` | string / `null` | 否 | — | — |
+| `height` | string / `null` | 否 | — | — |
+| `radius` | string / `null` | 否 | — | — |
+| `grid` | string / `null` | 否 | — | — |
 
 成功响应媒体类型: `application/json`。

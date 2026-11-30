@@ -30,9 +30,11 @@ from typing import Any, Final, Literal
 
 from quviz.conventions import BasisKind, PrincipalPlane, RepresentationKind, SliceObservable
 from quviz.lab1d.catalog import EXPERIMENTS
+from quviz.lab2d.catalog import EXPERIMENTS as TWO_D_EXPERIMENTS
+from quviz.lab_radial.catalog import EXPERIMENTS as RADIAL_EXPERIMENTS
 
 #: ``format`` of ``spec.json``; bump it when a reader must reject older files.
-SPEC_FORMAT: Final = "quviz-static-spec/2"
+SPEC_FORMAT: Final = "quviz-static-spec/3"
 #: The only frame policy v1 knows: the live player's own time lattice.
 PLAYBACK_LATTICE: Final = "playback-lattice"
 
@@ -48,6 +50,10 @@ _MAXIMUM_PROBABILITY_MASS: Final = 0.99
 _EXPERIMENT_ID: Final = re.compile(r"[a-z][a-z-]*")
 #: Every one-dimensional experiment, in catalogue order (contracts file, "Static export").
 DEFAULT_ONE_D_EXPERIMENTS: Final = tuple(entry.id for entry in EXPERIMENTS)
+#: Every spherical radial experiment, in catalogue order.
+DEFAULT_RADIAL_EXPERIMENTS: Final = tuple(entry.id for entry in RADIAL_EXPERIMENTS)
+#: Every two-dimensional experiment, in catalogue order.
+DEFAULT_TWO_D_EXPERIMENTS: Final = tuple(entry.id for entry in TWO_D_EXPERIMENTS)
 
 
 def _require_distinct(name: str, values: tuple[object, ...]) -> None:
@@ -224,12 +230,58 @@ class OneDCatalogSpec:
 
 
 @dataclass(frozen=True, slots=True)
+class RadialCatalogSpec:
+    """The spherical radial experiments selected for static export."""
+
+    experiments: tuple[str, ...] = DEFAULT_RADIAL_EXPERIMENTS
+
+    def __post_init__(self) -> None:
+        _require_distinct("radial.experiments", self.experiments)
+        malformed = [
+            value
+            for value in self.experiments
+            if not isinstance(value, str) or _EXPERIMENT_ID.fullmatch(value) is None
+        ]
+        if malformed:
+            raise ValueError(
+                f"radial.experiments must be lowercase experiment ids, got {malformed!r}"
+            )
+
+    def to_json(self) -> dict[str, Any]:
+        return {"experiments": list(self.experiments)}
+
+
+@dataclass(frozen=True, slots=True)
+class TwoDCatalogSpec:
+    """The two-dimensional experiments selected for static export."""
+
+    experiments: tuple[str, ...] = DEFAULT_TWO_D_EXPERIMENTS
+
+    def __post_init__(self) -> None:
+        _require_distinct("two_d.experiments", self.experiments)
+        malformed = [
+            value
+            for value in self.experiments
+            if not isinstance(value, str) or _EXPERIMENT_ID.fullmatch(value) is None
+        ]
+        if malformed:
+            raise ValueError(
+                f"two_d.experiments must be lowercase experiment ids, got {malformed!r}"
+            )
+
+    def to_json(self) -> dict[str, Any]:
+        return {"experiments": list(self.experiments)}
+
+
+@dataclass(frozen=True, slots=True)
 class StaticCatalogSpec:
     """What the static site precomputes; serialised as ``spec.json``."""
 
     eigenstates: EigenstateCatalogSpec
     superpositions: SuperpositionCatalogSpec
     one_d: OneDCatalogSpec = OneDCatalogSpec()
+    radial: RadialCatalogSpec = RadialCatalogSpec()
+    two_d: TwoDCatalogSpec = TwoDCatalogSpec()
 
     def to_json(self) -> dict[str, Any]:
         """The whole ``spec.json`` object, ``format`` first."""
@@ -239,6 +291,8 @@ class StaticCatalogSpec:
             "eigenstates": self.eigenstates.to_json(),
             "superpositions": self.superpositions.to_json(),
             "one_d": self.one_d.to_json(),
+            "radial": self.radial.to_json(),
+            "two_d": self.two_d.to_json(),
         }
 
 

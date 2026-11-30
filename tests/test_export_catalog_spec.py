@@ -28,7 +28,7 @@ from quviz.export.catalog_spec import (
 SLICE_OBSERVABLES = ["probability_density", "wavefunction_real", "wavefunction_imag", "phase"]
 
 CONTRACT_SPEC: dict[str, Any] = {
-    "format": "quviz-static-spec/2",
+    "format": "quviz-static-spec/3",
     "eigenstates": {
         "n_max": 4,
         "bases": ["real", "complex"],
@@ -67,6 +67,17 @@ CONTRACT_SPEC: dict[str, Any] = {
             "double-well-tunnelling",
         ]
     },
+    "radial": {
+        "experiments": ["coulomb", "yukawa", "spherical-well"],
+    },
+    "two_d": {
+        "experiments": [
+            "harmonic-oscillator",
+            "free-packet",
+            "double-slit",
+            "barrier-scattering",
+        ],
+    },
 }
 
 
@@ -80,7 +91,7 @@ def test_default_spec_is_the_cross_part_contract_including_key_order() -> None:
 
 def test_spec_json_text_is_indented_utf8_with_one_trailing_newline() -> None:
     text = spec_json_text(DEFAULT_SPEC)
-    assert text.startswith('{\n  "format": "quviz-static-spec/2",\n')
+    assert text.startswith('{\n  "format": "quviz-static-spec/3",\n')
     assert text.endswith("}\n")
     assert not text.endswith("\n\n")
     assert json.loads(text) == CONTRACT_SPEC
@@ -191,6 +202,15 @@ def test_the_one_d_section_defaults_to_every_catalogue_experiment() -> None:
         eigenstates=DEFAULT_SPEC.eigenstates, superpositions=DEFAULT_SPEC.superpositions
     )
     assert narrow.one_d == DEFAULT_SPEC.one_d
-    assert list(narrow.to_json()) == ["format", "eigenstates", "superpositions", "one_d"]
+    assert narrow.radial == DEFAULT_SPEC.radial
+    assert narrow.two_d == DEFAULT_SPEC.two_d
+    assert list(narrow.to_json()) == [
+        "format",
+        "eigenstates",
+        "superpositions",
+        "one_d",
+        "radial",
+        "two_d",
+    ]
     custom = dataclasses.replace(DEFAULT_SPEC, one_d=OneDCatalogSpec(experiments=("ring",)))
     assert custom.to_json()["one_d"] == {"experiments": ["ring"]}

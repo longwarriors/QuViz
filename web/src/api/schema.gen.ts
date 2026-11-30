@@ -230,6 +230,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/radial/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Radial Catalog
+         * @description The three spherical radial experiments and their parameter lattices.
+         */
+        get: operations["radial_catalog_api_radial_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/radial/stationary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Radial Stationary
+         * @description Radial eigenstates, effective potential, convergence ladder and diagnostics.
+         */
+        get: operations["radial_stationary_api_radial_stationary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/superposition/catalog": {
         parameters: {
             query?: never;
@@ -306,6 +346,86 @@ export interface paths {
          *     names the shell that demands more samples.
          */
         get: operations["superposition_slice_api_superposition_slice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/two-d/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Two D Catalog
+         * @description The four two-dimensional experiments and their parameter lattices.
+         */
+        get: operations["two_d_catalog_api_two_d_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/two-d/evolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Two D Evolution
+         * @description 2D Strang FFT evolution ledger, screen interference, and paired QV2D/1 field reference.
+         */
+        get: operations["two_d_evolution_api_two_d_evolution_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/two-d/field": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Two D Field
+         * @description Compact ``QV2D/1`` binary stream for any 2D stationary or evolution setting.
+         */
+        get: operations["two_d_field_api_two_d_field_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/two-d/stationary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Two D Stationary
+         * @description 2D stationary energies, symmetry labels, and paired QV2D/1 field reference.
+         */
+        get: operations["two_d_stationary_api_two_d_stationary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -922,6 +1042,115 @@ export interface components {
             z: number;
         };
         /**
+         * RadialConvergenceRow
+         * @description One grid point of the N/2 -> N -> 2N refinement ladder for the lowest level.
+         */
+        RadialConvergenceRow: {
+            /** Energy Hartree */
+            energy_hartree: number;
+            /** Error Hartree */
+            error_hartree: number | null;
+            /** Observed Order */
+            observed_order: number | null;
+            /** Points */
+            points: number;
+        };
+        /**
+         * RadialExperiment
+         * @description One entry of ``GET /api/radial/catalog``.
+         */
+        RadialExperiment: {
+            /** Chapter */
+            chapter: number;
+            /** Id */
+            id: string;
+            /** Level Count */
+            level_count: number;
+            /** Parameters */
+            parameters: components["schemas"]["RadialParameter"][];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * RadialLevel
+         * @description One radial eigenstate u_{n,ell}(r) = r R_{n,ell}(r) with diagnostics.
+         */
+        RadialLevel: {
+            /**
+             * Classification
+             * @enum {string}
+             */
+            classification: "bound" | "box";
+            /** Ell */
+            ell: number;
+            /** Energy Error Hartree */
+            energy_error_hartree: number | null;
+            /** Energy Hartree */
+            energy_hartree: number;
+            /** K */
+            k: number;
+            /** Kato Cusp Error */
+            kato_cusp_error: number | null;
+            /** Kato Cusp Ratio */
+            kato_cusp_ratio: number | null;
+            /** Label */
+            label: string;
+            /** Mean R2 Bohr2 */
+            mean_r2_bohr2: number;
+            /** Mean R Bohr */
+            mean_r_bohr: number;
+            /** N Effective */
+            n_effective: number;
+            /** Node Count */
+            node_count: number;
+            /** Radial Density */
+            radial_density: number[];
+            /** Reference Energy Hartree */
+            reference_energy_hartree: number | null;
+            /**
+             * Reference Kind
+             * @enum {string}
+             */
+            reference_kind: "解析解" | "超越方程的根" | "Richardson 外推" | "无";
+            /** U Values */
+            u_values: number[];
+        };
+        /**
+         * RadialParameter
+         * @description One selectable parameter in the radial experiment catalogue.
+         */
+        RadialParameter: {
+            /** Default */
+            default: number | string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "choice";
+            /** Label */
+            label: string;
+            /** Live Choices */
+            live_choices: (number | string)[];
+            /** Static Values */
+            static_values: (number | string)[];
+            /** Unit */
+            unit: string | null;
+        };
+        /**
+         * RadialParameterValue
+         * @description One ``{id, value}`` pair in catalogue order.
+         */
+        RadialParameterValue: {
+            /** Id */
+            id: string;
+            /** Value */
+            value: number | string;
+        };
+        /**
          * RadialProfile
          * @description Radial probability distribution ``P(r) = r^2 |R_nl(r)|^2`` of one eigenstate.
          *
@@ -961,6 +1190,101 @@ export interface components {
              * @description P(r) = r^2 |R_nl(r)|^2 in bohr^-1 at each radius, 9 significant digits.
              */
             radial_density: number[];
+        };
+        /**
+         * RadialStationaryPayload
+         * @description Response payload of ``GET /api/radial/stationary``.
+         */
+        RadialStationaryPayload: {
+            /** Bound Count */
+            bound_count: number;
+            /** Box Error Hartree */
+            box_error_hartree: number;
+            /** Convergence */
+            convergence: components["schemas"]["RadialConvergenceRow"][];
+            /** Effective Potential Hartree */
+            effective_potential_hartree: number[];
+            /** Ell */
+            ell: number;
+            /** Experiment */
+            experiment: string;
+            /** Levels */
+            levels: components["schemas"]["RadialLevel"][];
+            /**
+             * Mapping
+             * @enum {string}
+             */
+            mapping: "exponential" | "quadratic" | "uniform";
+            /** Observed Order */
+            observed_order: number | null;
+            /** Orthonormality Error */
+            orthonormality_error: number;
+            /** Parameters */
+            parameters: components["schemas"]["RadialParameterValue"][];
+            /** Points */
+            points: number;
+            /** Potential Hartree */
+            potential_hartree: number[];
+            /** R Bohr */
+            r_bohr: number[];
+            /** R Max Bohr */
+            r_max_bohr: number;
+            /** Richardson Energy Hartree */
+            richardson_energy_hartree: number | null;
+            /** Title */
+            title: string;
+            units: components["schemas"]["RadialUnits"];
+            /** Warnings */
+            warnings: components["schemas"]["RadialWarning"][];
+        };
+        /**
+         * RadialUnits
+         * @description Electron atomic units (hbar = m_e = 1).
+         */
+        RadialUnits: {
+            /**
+             * Energy
+             * @default hartree
+             * @constant
+             */
+            energy: "hartree";
+            /**
+             * Length
+             * @default bohr
+             * @constant
+             */
+            length: "bohr";
+            /**
+             * Particle
+             * @default electron
+             * @constant
+             */
+            particle: "electron";
+            /**
+             * Radial Density
+             * @default bohr^-1
+             * @constant
+             */
+            radial_density: "bohr^-1";
+            /**
+             * Reduced Wavefunction
+             * @default bohr^-1/2
+             * @constant
+             */
+            reduced_wavefunction: "bohr^-1/2";
+        };
+        /**
+         * RadialWarning
+         * @description Server-side numerical or physical warning for a radial solve.
+         */
+        RadialWarning: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "resolution" | "box" | "unbound_state" | "cusp" | "no_bound_state";
+            /** Text */
+            text: string;
         };
         /**
          * RepresentationKind
@@ -1329,6 +1653,263 @@ export interface components {
             m: number;
             /** N */
             n: number;
+        };
+        /**
+         * TwoDEvolutionPayload
+         * @description Metadata, conservation ledger, and screen flux of ``GET /api/two-d/evolution``.
+         */
+        TwoDEvolutionPayload: {
+            /** Absorbed Series */
+            absorbed_series: number[];
+            /** Backflow Ratio */
+            backflow_ratio: number;
+            /** Dt Au */
+            dt_au: number;
+            /** Energy0 Hartree */
+            energy0_hartree: number;
+            /** Energy Drift */
+            energy_drift: number | null;
+            /** Experiment */
+            experiment: string;
+            /** Field Request */
+            field_request: string;
+            grid: components["schemas"]["TwoDGridMeta"];
+            /** Max Balance Error */
+            max_balance_error: number;
+            /** Mean X Bohr */
+            mean_x_bohr: number[];
+            /** Mean Y Bohr */
+            mean_y_bohr: number[];
+            /** Norm Series */
+            norm_series: number[];
+            overlay: components["schemas"]["TwoDGeometryOverlay"];
+            /** Parameters */
+            parameters: components["schemas"]["TwoDParameterValue"][];
+            screen: components["schemas"]["TwoDScreenInterference"] | null;
+            /** Sigma X Bohr */
+            sigma_x_bohr: number[];
+            /** Sigma Y Bohr */
+            sigma_y_bohr: number[];
+            /** Steps */
+            steps: number;
+            /** Times Au */
+            times_au: number[];
+            /** Title */
+            title: string;
+            units: components["schemas"]["TwoDUnits"];
+            /** Warnings */
+            warnings: components["schemas"]["TwoDWarning"][];
+        };
+        /**
+         * TwoDExperiment
+         * @description One entry of ``GET /api/two-d/catalog``.
+         */
+        TwoDExperiment: {
+            /** Chapter */
+            chapter: number;
+            /** Frame Count */
+            frame_count: number | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "stationary" | "evolution";
+            /** Parameters */
+            parameters: components["schemas"]["TwoDParameter"][];
+            /** State Count */
+            state_count: number | null;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * TwoDGeometryOverlay
+         * @description Optional geometric features drawn over the 2D density canvas (slits, disk barrier, screen).
+         */
+        TwoDGeometryOverlay: {
+            /** Disk Center Xy Bohr */
+            disk_center_xy_bohr: number[] | null;
+            /** Disk Radius Bohr */
+            disk_radius_bohr: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "none" | "double-slit" | "disk-barrier";
+            /** Screen X Bohr */
+            screen_x_bohr: number | null;
+            /** Slit Centers Y Bohr */
+            slit_centers_y_bohr: number[] | null;
+            /** Slit Half Width Bohr */
+            slit_half_width_bohr: number | null;
+            /** Wall Thickness Bohr */
+            wall_thickness_bohr: number | null;
+            /** Wall X Bohr */
+            wall_x_bohr: number | null;
+        };
+        /** TwoDGridMeta */
+        TwoDGridMeta: {
+            /** Cap Width Bohr */
+            cap_width_bohr: number | null;
+            /** Current Nx */
+            current_nx: number;
+            /** Current Ny */
+            current_ny: number;
+            /** Dx Bohr */
+            dx_bohr: number;
+            /** Dy Bohr */
+            dy_bohr: number;
+            /** Nx */
+            nx: number;
+            /** Ny */
+            ny: number;
+            /** X Max Bohr */
+            x_max_bohr: number;
+            /** X Min Bohr */
+            x_min_bohr: number;
+            /** Y Max Bohr */
+            y_max_bohr: number;
+            /** Y Min Bohr */
+            y_min_bohr: number;
+        };
+        /** TwoDParameter */
+        TwoDParameter: {
+            /** Default */
+            default: number | string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "choice";
+            /** Label */
+            label: string;
+            /** Live Choices */
+            live_choices: (number | string)[];
+            /** Static Values */
+            static_values: (number | string)[];
+            /** Unit */
+            unit: string | null;
+        };
+        /** TwoDParameterValue */
+        TwoDParameterValue: {
+            /** Id */
+            id: string;
+            /** Value */
+            value: number | string;
+        };
+        /**
+         * TwoDScreenInterference
+         * @description Time-integrated flux on a 2D detector screen with single-slit classical comparison.
+         */
+        TwoDScreenInterference: {
+            /** Double Slit Flux */
+            double_slit_flux: number[];
+            /** Fraunhofer Spacing Bohr */
+            fraunhofer_spacing_bohr: number | null;
+            /** Fringe Spacing Bohr */
+            fringe_spacing_bohr: number | null;
+            /** Interference Contrast */
+            interference_contrast: number | null;
+            /** Screen X Bohr */
+            screen_x_bohr: number;
+            /** Single Slit Sum Flux */
+            single_slit_sum_flux: number[] | null;
+            /** Visibility */
+            visibility: number | null;
+            /** Y Bohr */
+            y_bohr: number[];
+        };
+        /**
+         * TwoDStationaryPayload
+         * @description Metadata payload of ``GET /api/two-d/stationary`` paired with ``/api/two-d/field``.
+         */
+        TwoDStationaryPayload: {
+            /** Experiment */
+            experiment: string;
+            /** Field Request */
+            field_request: string;
+            grid: components["schemas"]["TwoDGridMeta"];
+            /** Orthonormality Error */
+            orthonormality_error: number;
+            /** Parameters */
+            parameters: components["schemas"]["TwoDParameterValue"][];
+            /** States */
+            states: components["schemas"]["TwoDStationaryState"][];
+            /**
+             * Symmetry Basis
+             * @enum {string}
+             */
+            symmetry_basis: "angular_momentum" | "parity";
+            /** Title */
+            title: string;
+            units: components["schemas"]["TwoDUnits"];
+            /** Warnings */
+            warnings: components["schemas"]["TwoDWarning"][];
+        };
+        /** TwoDStationaryState */
+        TwoDStationaryState: {
+            /** Energy Hartree */
+            energy_hartree: number;
+            /** Index */
+            index: number;
+            /** Label */
+            label: string;
+            /** Lz Expectation */
+            lz_expectation: number;
+            /** Parity X */
+            parity_x: number | null;
+            /** Parity Y */
+            parity_y: number | null;
+            /** Reference Energy Hartree */
+            reference_energy_hartree: number | null;
+        };
+        /** TwoDUnits */
+        TwoDUnits: {
+            /**
+             * Density
+             * @default bohr^-2
+             * @constant
+             */
+            density: "bohr^-2";
+            /**
+             * Energy
+             * @default hartree
+             * @constant
+             */
+            energy: "hartree";
+            /**
+             * Length
+             * @default bohr
+             * @constant
+             */
+            length: "bohr";
+            /**
+             * Particle
+             * @default electron
+             * @constant
+             */
+            particle: "electron";
+            /**
+             * Time
+             * @default hbar/hartree
+             * @constant
+             */
+            time: "hbar/hartree";
+        };
+        /** TwoDWarning */
+        TwoDWarning: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "cap_disabled" | "backflow" | "absorption_balance" | "energy_drift" | "degeneracy";
+            /** Text */
+            text: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1762,6 +2343,85 @@ export interface operations {
             };
         };
     };
+    radial_catalog_api_radial_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadialExperiment"][];
+                };
+            };
+            /** @description 请求参数或径向数值计算被拒绝 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    radial_stationary_api_radial_stationary_get: {
+        parameters: {
+            query?: {
+                /** @description 径向实验 id（见 /api/radial/catalog） */
+                exp?: string | null;
+                /** @description 核电荷 Z */
+                z?: string | null;
+                /** @description 角动量量子数 ℓ */
+                ell?: string | null;
+                /** @description Yukawa 屏蔽参数 μ（bohr⁻¹） */
+                mu?: string | null;
+                /** @description 球形势阱深度 V₀（hartree） */
+                depth?: string | null;
+                /** @description 球形势阱半径 a（bohr） */
+                radius?: string | null;
+                /** @description 径向截断半径 r_max（bohr） */
+                rmax?: string | null;
+                /** @description 径向网格内点数 N */
+                points?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadialStationaryPayload"];
+                };
+            };
+            /** @description 请求参数或径向数值计算被拒绝 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
     superposition_catalog_api_superposition_catalog_get: {
         parameters: {
             query?: never;
@@ -1893,6 +2553,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    two_d_catalog_api_two_d_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoDExperiment"][];
+                };
+            };
+            /** @description 请求参数或二维数值计算被拒绝 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    two_d_evolution_api_two_d_evolution_get: {
+        parameters: {
+            query?: {
+                /** @description 二维实验 id（见 /api/two-d/catalog） */
+                exp?: string | null;
+                /** @description 二维谐振子频率比 ω_y/ω_x */
+                ratio?: string | null;
+                /** @description 二维简并基：angular-momentum 或 parity */
+                basis?: string | null;
+                /** @description 自由波包 x 方向波数 k_x（bohr⁻¹） */
+                kx?: string | null;
+                /** @description 自由波包 y 方向波数 k_y（bohr⁻¹） */
+                ky?: string | null;
+                /** @description 双缝中心间距 d（bohr） */
+                sep?: string | null;
+                /** @description 入射波数 k₀（bohr⁻¹） */
+                k?: string | null;
+                /** @description 复吸收边界开关：on 或 off */
+                cap?: string | null;
+                /** @description 圆形势垒高度 V₀（hartree） */
+                height?: string | null;
+                /** @description 圆形势垒半径 R（bohr） */
+                radius?: string | null;
+                /** @description 二维每轴格点数 N */
+                grid?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoDEvolutionPayload"];
+                };
+            };
+            /** @description 请求参数或二维数值计算被拒绝 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    two_d_field_api_two_d_field_get: {
+        parameters: {
+            query?: {
+                /** @description 二维实验 id（见 /api/two-d/catalog） */
+                exp?: string | null;
+                /** @description 二维谐振子频率比 ω_y/ω_x */
+                ratio?: string | null;
+                /** @description 二维简并基：angular-momentum 或 parity */
+                basis?: string | null;
+                /** @description 自由波包 x 方向波数 k_x（bohr⁻¹） */
+                kx?: string | null;
+                /** @description 自由波包 y 方向波数 k_y（bohr⁻¹） */
+                ky?: string | null;
+                /** @description 双缝中心间距 d（bohr） */
+                sep?: string | null;
+                /** @description 入射波数 k₀（bohr⁻¹） */
+                k?: string | null;
+                /** @description 复吸收边界开关：on 或 off */
+                cap?: string | null;
+                /** @description 圆形势垒高度 V₀（hartree） */
+                height?: string | null;
+                /** @description 圆形势垒半径 R（bohr） */
+                radius?: string | null;
+                /** @description 二维每轴格点数 N */
+                grid?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description QV2D/1 紧凑二进制二维概率密度、相位与概率流场 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.quviz.field-2d": string;
+                };
+            };
+            /** @description 请求参数或二维数值计算被拒绝 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+        };
+    };
+    two_d_stationary_api_two_d_stationary_get: {
+        parameters: {
+            query?: {
+                /** @description 二维实验 id（见 /api/two-d/catalog） */
+                exp?: string | null;
+                /** @description 二维谐振子频率比 ω_y/ω_x */
+                ratio?: string | null;
+                /** @description 二维简并基：angular-momentum 或 parity */
+                basis?: string | null;
+                /** @description 自由波包 x 方向波数 k_x（bohr⁻¹） */
+                kx?: string | null;
+                /** @description 自由波包 y 方向波数 k_y（bohr⁻¹） */
+                ky?: string | null;
+                /** @description 双缝中心间距 d（bohr） */
+                sep?: string | null;
+                /** @description 入射波数 k₀（bohr⁻¹） */
+                k?: string | null;
+                /** @description 复吸收边界开关：on 或 off */
+                cap?: string | null;
+                /** @description 圆形势垒高度 V₀（hartree） */
+                height?: string | null;
+                /** @description 圆形势垒半径 R（bohr） */
+                radius?: string | null;
+                /** @description 二维每轴格点数 N */
+                grid?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoDStationaryPayload"];
+                };
+            };
+            /** @description 请求参数或二维数值计算被拒绝 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
                 };
             };
         };

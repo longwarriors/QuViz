@@ -10,7 +10,9 @@ from fastapi.staticfiles import StaticFiles
 
 from quviz import __version__
 from quviz.api.one_d import router as one_d_router
+from quviz.api.radial import router as radial_router
 from quviz.api.routes import router
+from quviz.api.two_d import router as two_d_router
 
 
 def _repository_root() -> Path:
@@ -29,10 +31,18 @@ def create_app(*, mount_frontend: bool = True) -> FastAPI:
         allow_credentials=False,
         allow_methods=["GET"],
         allow_headers=["*"],
-        expose_headers=["X-QuViz-Format", "X-QuViz-Radial-Mass", "X-QuViz-Extent-Bohr"],
+        expose_headers=[
+            "X-QuViz-Format",
+            "X-QuViz-Radial-Mass",
+            "X-QuViz-Extent-Bohr",
+            "X-QuViz-Frames",
+            "X-QuViz-Grid",
+        ],
     )
     app.include_router(router)
     app.include_router(one_d_router)
+    app.include_router(radial_router)
+    app.include_router(two_d_router)
 
     web_dist = _repository_root() / "web" / "dist"
     if mount_frontend and web_dist.is_dir():

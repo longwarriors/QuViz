@@ -53,9 +53,13 @@ REQUESTS_FORMAT: Final = "quviz-static-requests/1"
 ORBITAL_CATALOG_ROUTE: Final = "/api/orbitals/catalog"
 SUPERPOSITION_CATALOG_ROUTE: Final = "/api/superposition/catalog"
 ONE_D_CATALOG_ROUTE: Final = "/api/one-d/catalog"
+RADIAL_CATALOG_ROUTE: Final = "/api/radial/catalog"
+TWO_D_CATALOG_ROUTE: Final = "/api/two-d/catalog"
 ORBITAL_CATALOG_FILE: Final = "catalog-orbitals.json"
 SUPERPOSITION_CATALOG_FILE: Final = "catalog-superpositions.json"
 ONE_D_CATALOG_FILE: Final = "catalog-one-d.json"
+RADIAL_CATALOG_FILE: Final = "catalog-radial.json"
+TWO_D_CATALOG_FILE: Final = "catalog-two-d.json"
 SPEC_FILE: Final = "spec.json"
 REQUESTS_FILE: Final = "requests.json"
 MANIFEST_FILE: Final = "manifest.json"
@@ -73,6 +77,8 @@ _SLOW_ROUTES: Final = (
     "/api/superposition/isosurface",
     "/api/orbitals/isosurface",
     "/api/orbitals/current-field",
+    "/api/two-d/evolution",
+    "/api/two-d/field",
     "/api/one-d/evolution",
 )
 
@@ -113,7 +119,13 @@ def plan(
 
     asgi = client if client is not None else AsgiGetClient()
     bodies: dict[str, bytes] = {}
-    for route in (ORBITAL_CATALOG_ROUTE, SUPERPOSITION_CATALOG_ROUTE, ONE_D_CATALOG_ROUTE):
+    for route in (
+        ORBITAL_CATALOG_ROUTE,
+        SUPERPOSITION_CATALOG_ROUTE,
+        ONE_D_CATALOG_ROUTE,
+        RADIAL_CATALOG_ROUTE,
+        TWO_D_CATALOG_ROUTE,
+    ):
         response = asgi.get(route)
         if response.status != 200:
             raise StaticExportError(
@@ -134,12 +146,28 @@ def plan(
             "the specification names one-dimensional experiments the server does not publish: "
             f"{unknown}; published: {served}"
         )
+    served_radial = [str(entry["id"]) for entry in json.loads(bodies[RADIAL_CATALOG_ROUTE])]
+    unknown_radial = [name for name in spec.radial.experiments if name not in served_radial]
+    if unknown_radial:
+        raise StaticExportError(
+            "the specification names radial experiments the server does not publish: "
+            f"{unknown_radial}; published: {served_radial}"
+        )
+    served_two_d = [str(entry["id"]) for entry in json.loads(bodies[TWO_D_CATALOG_ROUTE])]
+    unknown_two_d = [name for name in spec.two_d.experiments if name not in served_two_d]
+    if unknown_two_d:
+        raise StaticExportError(
+            "the specification names two-dimensional experiments the server does not publish: "
+            f"{unknown_two_d}; published: {served_two_d}"
+        )
 
     out.mkdir(parents=True, exist_ok=True)
     targets = (
         (out / ORBITAL_CATALOG_FILE, bodies[ORBITAL_CATALOG_ROUTE]),
         (out / SUPERPOSITION_CATALOG_FILE, bodies[SUPERPOSITION_CATALOG_ROUTE]),
         (out / ONE_D_CATALOG_FILE, bodies[ONE_D_CATALOG_ROUTE]),
+        (out / RADIAL_CATALOG_FILE, bodies[RADIAL_CATALOG_ROUTE]),
+        (out / TWO_D_CATALOG_FILE, bodies[TWO_D_CATALOG_ROUTE]),
         (out / SPEC_FILE, spec_json_text(spec).encode("utf-8")),
     )
     for path, payload in targets:

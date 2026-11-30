@@ -42,6 +42,8 @@ def test_plan_writes_the_three_catalogues_verbatim_and_the_spec_in_order(
         "catalog-orbitals.json",
         "catalog-superpositions.json",
         "catalog-one-d.json",
+        "catalog-radial.json",
+        "catalog-two-d.json",
         "spec.json",
     ]
     assert (out / "catalog-orbitals.json").read_bytes() == live.get("/api/orbitals/catalog").content
@@ -49,8 +51,10 @@ def test_plan_writes_the_three_catalogues_verbatim_and_the_spec_in_order(
         "/api/superposition/catalog"
     ).content
     assert (out / "catalog-one-d.json").read_bytes() == live.get("/api/one-d/catalog").content
+    assert (out / "catalog-radial.json").read_bytes() == live.get("/api/radial/catalog").content
+    assert (out / "catalog-two-d.json").read_bytes() == live.get("/api/two-d/catalog").content
     assert (out / "spec.json").read_bytes() == spec_json_text(DEFAULT_SPEC).encode("utf-8")
-    assert len(messages) == 4
+    assert len(messages) == 6
     assert all(str(path) in message for path, message in zip(written, messages, strict=True))
     assert all(message.startswith("wrote ") for message in messages)
 
@@ -321,10 +325,10 @@ def test_render_needs_the_spec_written_by_plan(tmp_path: Path) -> None:
     with pytest.raises(StaticExportError, match="export-static plan --out"):
         render(tmp_path, requests)
     (tmp_path / "spec.json").write_text('{"format": "something-else"}', encoding="utf-8")
-    with pytest.raises(StaticExportError, match="is not a quviz-static-spec/2 document"):
+    with pytest.raises(StaticExportError, match="is not a quviz-static-spec/3 document"):
         render(tmp_path, requests)
-    (tmp_path / "spec.json").write_text('{"format": "quviz-static-spec/1"}', encoding="utf-8")
-    with pytest.raises(StaticExportError, match="is not a quviz-static-spec/2 document"):
+    (tmp_path / "spec.json").write_text('{"format": "quviz-static-spec/2"}', encoding="utf-8")
+    with pytest.raises(StaticExportError, match="is not a quviz-static-spec/3 document"):
         render(tmp_path, requests)
 
 

@@ -1759,6 +1759,337 @@
         "title": "QuantumStateSpec",
         "type": "object"
       },
+      "RadialConvergenceRow": {
+        "additionalProperties": false,
+        "description": "One grid point of the N/2 -> N -> 2N refinement ladder for the lowest level.",
+        "properties": {
+          "energy_hartree": {
+            "title": "Energy Hartree",
+            "type": "number"
+          },
+          "error_hartree": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Hartree"
+          },
+          "observed_order": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Order"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "points",
+          "energy_hartree",
+          "error_hartree",
+          "observed_order"
+        ],
+        "title": "RadialConvergenceRow",
+        "type": "object"
+      },
+      "RadialExperiment": {
+        "additionalProperties": false,
+        "description": "One entry of ``GET /api/radial/catalog``.",
+        "properties": {
+          "chapter": {
+            "title": "Chapter",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "level_count": {
+            "title": "Level Count",
+            "type": "integer"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/RadialParameter"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "chapter",
+          "title",
+          "summary",
+          "parameters",
+          "level_count"
+        ],
+        "title": "RadialExperiment",
+        "type": "object"
+      },
+      "RadialLevel": {
+        "additionalProperties": false,
+        "description": "One radial eigenstate u_{n,ell}(r) = r R_{n,ell}(r) with diagnostics.",
+        "properties": {
+          "classification": {
+            "enum": [
+              "bound",
+              "box"
+            ],
+            "title": "Classification",
+            "type": "string"
+          },
+          "ell": {
+            "title": "Ell",
+            "type": "integer"
+          },
+          "energy_error_hartree": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Error Hartree"
+          },
+          "energy_hartree": {
+            "title": "Energy Hartree",
+            "type": "number"
+          },
+          "k": {
+            "title": "K",
+            "type": "integer"
+          },
+          "kato_cusp_error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kato Cusp Error"
+          },
+          "kato_cusp_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kato Cusp Ratio"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "mean_r2_bohr2": {
+            "title": "Mean R2 Bohr2",
+            "type": "number"
+          },
+          "mean_r_bohr": {
+            "title": "Mean R Bohr",
+            "type": "number"
+          },
+          "n_effective": {
+            "title": "N Effective",
+            "type": "integer"
+          },
+          "node_count": {
+            "title": "Node Count",
+            "type": "integer"
+          },
+          "radial_density": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Radial Density",
+            "type": "array"
+          },
+          "reference_energy_hartree": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Energy Hartree"
+          },
+          "reference_kind": {
+            "enum": [
+              "解析解",
+              "超越方程的根",
+              "Richardson 外推",
+              "无"
+            ],
+            "title": "Reference Kind",
+            "type": "string"
+          },
+          "u_values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "U Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "k",
+          "n_effective",
+          "ell",
+          "label",
+          "energy_hartree",
+          "reference_energy_hartree",
+          "reference_kind",
+          "energy_error_hartree",
+          "classification",
+          "node_count",
+          "kato_cusp_ratio",
+          "kato_cusp_error",
+          "mean_r_bohr",
+          "mean_r2_bohr2",
+          "u_values",
+          "radial_density"
+        ],
+        "title": "RadialLevel",
+        "type": "object"
+      },
+      "RadialParameter": {
+        "additionalProperties": false,
+        "description": "One selectable parameter in the radial experiment catalogue.",
+        "properties": {
+          "default": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Default"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "number",
+              "choice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "live_choices": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Live Choices",
+            "type": "array"
+          },
+          "static_values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Static Values",
+            "type": "array"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "kind",
+          "default",
+          "live_choices",
+          "static_values"
+        ],
+        "title": "RadialParameter",
+        "type": "object"
+      },
+      "RadialParameterValue": {
+        "additionalProperties": false,
+        "description": "One ``{id, value}`` pair in catalogue order.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "id",
+          "value"
+        ],
+        "title": "RadialParameterValue",
+        "type": "object"
+      },
       "RadialProfile": {
         "additionalProperties": false,
         "description": "Radial probability distribution ``P(r) = r^2 |R_nl(r)|^2`` of one eigenstate.\n\nComputed in Python from the analytic hydrogenic radial function with the\nsame ``Z`` and ``a_mu`` as the metadata it is attached to; the browser only\ndraws it. ``radial_density`` integrates to one over ``[0, inf)``; the\nsampled range stops once at least 99.9 % of that mass is inside.",
@@ -1818,6 +2149,222 @@
           "energy_levels_hartree"
         ],
         "title": "RadialProfile",
+        "type": "object"
+      },
+      "RadialStationaryPayload": {
+        "additionalProperties": false,
+        "description": "Response payload of ``GET /api/radial/stationary``.",
+        "properties": {
+          "bound_count": {
+            "title": "Bound Count",
+            "type": "integer"
+          },
+          "box_error_hartree": {
+            "title": "Box Error Hartree",
+            "type": "number"
+          },
+          "convergence": {
+            "items": {
+              "$ref": "#/components/schemas/RadialConvergenceRow"
+            },
+            "title": "Convergence",
+            "type": "array"
+          },
+          "effective_potential_hartree": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Effective Potential Hartree",
+            "type": "array"
+          },
+          "ell": {
+            "title": "Ell",
+            "type": "integer"
+          },
+          "experiment": {
+            "title": "Experiment",
+            "type": "string"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/RadialLevel"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "mapping": {
+            "enum": [
+              "exponential",
+              "quadratic",
+              "uniform"
+            ],
+            "title": "Mapping",
+            "type": "string"
+          },
+          "observed_order": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Order"
+          },
+          "orthonormality_error": {
+            "title": "Orthonormality Error",
+            "type": "number"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/RadialParameterValue"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "potential_hartree": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Potential Hartree",
+            "type": "array"
+          },
+          "r_bohr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "R Bohr",
+            "type": "array"
+          },
+          "r_max_bohr": {
+            "title": "R Max Bohr",
+            "type": "number"
+          },
+          "richardson_energy_hartree": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Richardson Energy Hartree"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "units": {
+            "$ref": "#/components/schemas/RadialUnits"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/RadialWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "experiment",
+          "title",
+          "parameters",
+          "units",
+          "mapping",
+          "r_max_bohr",
+          "points",
+          "ell",
+          "r_bohr",
+          "potential_hartree",
+          "effective_potential_hartree",
+          "levels",
+          "convergence",
+          "richardson_energy_hartree",
+          "observed_order",
+          "box_error_hartree",
+          "orthonormality_error",
+          "bound_count",
+          "warnings"
+        ],
+        "title": "RadialStationaryPayload",
+        "type": "object"
+      },
+      "RadialUnits": {
+        "additionalProperties": false,
+        "description": "Electron atomic units (hbar = m_e = 1).",
+        "properties": {
+          "energy": {
+            "const": "hartree",
+            "default": "hartree",
+            "title": "Energy",
+            "type": "string"
+          },
+          "length": {
+            "const": "bohr",
+            "default": "bohr",
+            "title": "Length",
+            "type": "string"
+          },
+          "particle": {
+            "const": "electron",
+            "default": "electron",
+            "title": "Particle",
+            "type": "string"
+          },
+          "radial_density": {
+            "const": "bohr^-1",
+            "default": "bohr^-1",
+            "title": "Radial Density",
+            "type": "string"
+          },
+          "reduced_wavefunction": {
+            "const": "bohr^-1/2",
+            "default": "bohr^-1/2",
+            "title": "Reduced Wavefunction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "length",
+          "energy",
+          "reduced_wavefunction",
+          "radial_density",
+          "particle"
+        ],
+        "title": "RadialUnits",
+        "type": "object"
+      },
+      "RadialWarning": {
+        "additionalProperties": false,
+        "description": "Server-side numerical or physical warning for a radial solve.",
+        "properties": {
+          "id": {
+            "enum": [
+              "resolution",
+              "box",
+              "unbound_state",
+              "cusp",
+              "no_bound_state"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "RadialWarning",
         "type": "object"
       },
       "RepresentationKind": {
@@ -2770,6 +3317,823 @@
           "coefficient_real"
         ],
         "title": "SuperpositionTermSpec",
+        "type": "object"
+      },
+      "TwoDEvolutionPayload": {
+        "additionalProperties": false,
+        "description": "Metadata, conservation ledger, and screen flux of ``GET /api/two-d/evolution``.",
+        "properties": {
+          "absorbed_series": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Absorbed Series",
+            "type": "array"
+          },
+          "backflow_ratio": {
+            "title": "Backflow Ratio",
+            "type": "number"
+          },
+          "dt_au": {
+            "title": "Dt Au",
+            "type": "number"
+          },
+          "energy0_hartree": {
+            "title": "Energy0 Hartree",
+            "type": "number"
+          },
+          "energy_drift": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Drift"
+          },
+          "experiment": {
+            "title": "Experiment",
+            "type": "string"
+          },
+          "field_request": {
+            "title": "Field Request",
+            "type": "string"
+          },
+          "grid": {
+            "$ref": "#/components/schemas/TwoDGridMeta"
+          },
+          "max_balance_error": {
+            "title": "Max Balance Error",
+            "type": "number"
+          },
+          "mean_x_bohr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Mean X Bohr",
+            "type": "array"
+          },
+          "mean_y_bohr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Mean Y Bohr",
+            "type": "array"
+          },
+          "norm_series": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Norm Series",
+            "type": "array"
+          },
+          "overlay": {
+            "$ref": "#/components/schemas/TwoDGeometryOverlay"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/TwoDParameterValue"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "screen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TwoDScreenInterference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sigma_x_bohr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Sigma X Bohr",
+            "type": "array"
+          },
+          "sigma_y_bohr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Sigma Y Bohr",
+            "type": "array"
+          },
+          "steps": {
+            "title": "Steps",
+            "type": "integer"
+          },
+          "times_au": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Times Au",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "units": {
+            "$ref": "#/components/schemas/TwoDUnits"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/TwoDWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "experiment",
+          "title",
+          "parameters",
+          "units",
+          "grid",
+          "overlay",
+          "dt_au",
+          "steps",
+          "times_au",
+          "norm_series",
+          "absorbed_series",
+          "mean_x_bohr",
+          "mean_y_bohr",
+          "sigma_x_bohr",
+          "sigma_y_bohr",
+          "max_balance_error",
+          "energy0_hartree",
+          "energy_drift",
+          "backflow_ratio",
+          "screen",
+          "field_request",
+          "warnings"
+        ],
+        "title": "TwoDEvolutionPayload",
+        "type": "object"
+      },
+      "TwoDExperiment": {
+        "additionalProperties": false,
+        "description": "One entry of ``GET /api/two-d/catalog``.",
+        "properties": {
+          "chapter": {
+            "title": "Chapter",
+            "type": "integer"
+          },
+          "frame_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame Count"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "stationary",
+              "evolution"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/TwoDParameter"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "state_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Count"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "chapter",
+          "title",
+          "summary",
+          "parameters",
+          "state_count",
+          "frame_count"
+        ],
+        "title": "TwoDExperiment",
+        "type": "object"
+      },
+      "TwoDGeometryOverlay": {
+        "additionalProperties": false,
+        "description": "Optional geometric features drawn over the 2D density canvas (slits, disk barrier, screen).",
+        "properties": {
+          "disk_center_xy_bohr": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Center Xy Bohr"
+          },
+          "disk_radius_bohr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Radius Bohr"
+          },
+          "kind": {
+            "enum": [
+              "none",
+              "double-slit",
+              "disk-barrier"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "screen_x_bohr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screen X Bohr"
+          },
+          "slit_centers_y_bohr": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slit Centers Y Bohr"
+          },
+          "slit_half_width_bohr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slit Half Width Bohr"
+          },
+          "wall_thickness_bohr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wall Thickness Bohr"
+          },
+          "wall_x_bohr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wall X Bohr"
+          }
+        },
+        "required": [
+          "kind",
+          "wall_x_bohr",
+          "wall_thickness_bohr",
+          "slit_centers_y_bohr",
+          "slit_half_width_bohr",
+          "screen_x_bohr",
+          "disk_center_xy_bohr",
+          "disk_radius_bohr"
+        ],
+        "title": "TwoDGeometryOverlay",
+        "type": "object"
+      },
+      "TwoDGridMeta": {
+        "additionalProperties": false,
+        "properties": {
+          "cap_width_bohr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap Width Bohr"
+          },
+          "current_nx": {
+            "title": "Current Nx",
+            "type": "integer"
+          },
+          "current_ny": {
+            "title": "Current Ny",
+            "type": "integer"
+          },
+          "dx_bohr": {
+            "title": "Dx Bohr",
+            "type": "number"
+          },
+          "dy_bohr": {
+            "title": "Dy Bohr",
+            "type": "number"
+          },
+          "nx": {
+            "title": "Nx",
+            "type": "integer"
+          },
+          "ny": {
+            "title": "Ny",
+            "type": "integer"
+          },
+          "x_max_bohr": {
+            "title": "X Max Bohr",
+            "type": "number"
+          },
+          "x_min_bohr": {
+            "title": "X Min Bohr",
+            "type": "number"
+          },
+          "y_max_bohr": {
+            "title": "Y Max Bohr",
+            "type": "number"
+          },
+          "y_min_bohr": {
+            "title": "Y Min Bohr",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x_min_bohr",
+          "x_max_bohr",
+          "y_min_bohr",
+          "y_max_bohr",
+          "nx",
+          "ny",
+          "dx_bohr",
+          "dy_bohr",
+          "cap_width_bohr",
+          "current_nx",
+          "current_ny"
+        ],
+        "title": "TwoDGridMeta",
+        "type": "object"
+      },
+      "TwoDParameter": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Default"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "number",
+              "choice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "live_choices": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Live Choices",
+            "type": "array"
+          },
+          "static_values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Static Values",
+            "type": "array"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "kind",
+          "default",
+          "live_choices",
+          "static_values"
+        ],
+        "title": "TwoDParameter",
+        "type": "object"
+      },
+      "TwoDParameterValue": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "id",
+          "value"
+        ],
+        "title": "TwoDParameterValue",
+        "type": "object"
+      },
+      "TwoDScreenInterference": {
+        "additionalProperties": false,
+        "description": "Time-integrated flux on a 2D detector screen with single-slit classical comparison.",
+        "properties": {
+          "double_slit_flux": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Double Slit Flux",
+            "type": "array"
+          },
+          "fraunhofer_spacing_bohr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fraunhofer Spacing Bohr"
+          },
+          "fringe_spacing_bohr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fringe Spacing Bohr"
+          },
+          "interference_contrast": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interference Contrast"
+          },
+          "screen_x_bohr": {
+            "title": "Screen X Bohr",
+            "type": "number"
+          },
+          "single_slit_sum_flux": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Single Slit Sum Flux"
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visibility"
+          },
+          "y_bohr": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Y Bohr",
+            "type": "array"
+          }
+        },
+        "required": [
+          "screen_x_bohr",
+          "y_bohr",
+          "double_slit_flux",
+          "single_slit_sum_flux",
+          "interference_contrast",
+          "fringe_spacing_bohr",
+          "fraunhofer_spacing_bohr",
+          "visibility"
+        ],
+        "title": "TwoDScreenInterference",
+        "type": "object"
+      },
+      "TwoDStationaryPayload": {
+        "additionalProperties": false,
+        "description": "Metadata payload of ``GET /api/two-d/stationary`` paired with ``/api/two-d/field``.",
+        "properties": {
+          "experiment": {
+            "title": "Experiment",
+            "type": "string"
+          },
+          "field_request": {
+            "title": "Field Request",
+            "type": "string"
+          },
+          "grid": {
+            "$ref": "#/components/schemas/TwoDGridMeta"
+          },
+          "orthonormality_error": {
+            "title": "Orthonormality Error",
+            "type": "number"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/TwoDParameterValue"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/TwoDStationaryState"
+            },
+            "title": "States",
+            "type": "array"
+          },
+          "symmetry_basis": {
+            "enum": [
+              "angular_momentum",
+              "parity"
+            ],
+            "title": "Symmetry Basis",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "units": {
+            "$ref": "#/components/schemas/TwoDUnits"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/TwoDWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "experiment",
+          "title",
+          "parameters",
+          "units",
+          "symmetry_basis",
+          "grid",
+          "states",
+          "orthonormality_error",
+          "field_request",
+          "warnings"
+        ],
+        "title": "TwoDStationaryPayload",
+        "type": "object"
+      },
+      "TwoDStationaryState": {
+        "additionalProperties": false,
+        "properties": {
+          "energy_hartree": {
+            "title": "Energy Hartree",
+            "type": "number"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "lz_expectation": {
+            "title": "Lz Expectation",
+            "type": "number"
+          },
+          "parity_x": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parity X"
+          },
+          "parity_y": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parity Y"
+          },
+          "reference_energy_hartree": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Energy Hartree"
+          }
+        },
+        "required": [
+          "index",
+          "energy_hartree",
+          "reference_energy_hartree",
+          "label",
+          "lz_expectation",
+          "parity_x",
+          "parity_y"
+        ],
+        "title": "TwoDStationaryState",
+        "type": "object"
+      },
+      "TwoDUnits": {
+        "additionalProperties": false,
+        "properties": {
+          "density": {
+            "const": "bohr^-2",
+            "default": "bohr^-2",
+            "title": "Density",
+            "type": "string"
+          },
+          "energy": {
+            "const": "hartree",
+            "default": "hartree",
+            "title": "Energy",
+            "type": "string"
+          },
+          "length": {
+            "const": "bohr",
+            "default": "bohr",
+            "title": "Length",
+            "type": "string"
+          },
+          "particle": {
+            "const": "electron",
+            "default": "electron",
+            "title": "Particle",
+            "type": "string"
+          },
+          "time": {
+            "const": "hbar/hartree",
+            "default": "hbar/hartree",
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "length",
+          "energy",
+          "time",
+          "density",
+          "particle"
+        ],
+        "title": "TwoDUnits",
+        "type": "object"
+      },
+      "TwoDWarning": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "cap_disabled",
+              "backflow",
+              "absorption_balance",
+              "energy_drift",
+              "degeneracy"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "TwoDWarning",
         "type": "object"
       },
       "ValidationError": {
@@ -4171,6 +5535,236 @@
         ]
       }
     },
+    "/api/radial/catalog": {
+      "get": {
+        "description": "The three spherical radial experiments and their parameter lattices.",
+        "operationId": "radial_catalog_api_radial_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RadialExperiment"
+                  },
+                  "title": "Response Radial Catalog Api Radial Catalog Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "请求参数或径向数值计算被拒绝"
+          }
+        },
+        "summary": "Radial Catalog",
+        "tags": [
+          "QuViz Radial"
+        ]
+      }
+    },
+    "/api/radial/stationary": {
+      "get": {
+        "description": "Radial eigenstates, effective potential, convergence ladder and diagnostics.",
+        "operationId": "radial_stationary_api_radial_stationary_get",
+        "parameters": [
+          {
+            "description": "径向实验 id（见 /api/radial/catalog）",
+            "in": "query",
+            "name": "exp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "径向实验 id（见 /api/radial/catalog）",
+              "title": "Exp"
+            }
+          },
+          {
+            "description": "核电荷 Z",
+            "in": "query",
+            "name": "z",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "核电荷 Z",
+              "title": "Z"
+            }
+          },
+          {
+            "description": "角动量量子数 ℓ",
+            "in": "query",
+            "name": "ell",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "角动量量子数 ℓ",
+              "title": "Ell"
+            }
+          },
+          {
+            "description": "Yukawa 屏蔽参数 μ（bohr⁻¹）",
+            "in": "query",
+            "name": "mu",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Yukawa 屏蔽参数 μ（bohr⁻¹）",
+              "title": "Mu"
+            }
+          },
+          {
+            "description": "球形势阱深度 V₀（hartree）",
+            "in": "query",
+            "name": "depth",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "球形势阱深度 V₀（hartree）",
+              "title": "Depth"
+            }
+          },
+          {
+            "description": "球形势阱半径 a（bohr）",
+            "in": "query",
+            "name": "radius",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "球形势阱半径 a（bohr）",
+              "title": "Radius"
+            }
+          },
+          {
+            "description": "径向截断半径 r_max（bohr）",
+            "in": "query",
+            "name": "rmax",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "径向截断半径 r_max（bohr）",
+              "title": "Rmax"
+            }
+          },
+          {
+            "description": "径向网格内点数 N",
+            "in": "query",
+            "name": "points",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "径向网格内点数 N",
+              "title": "Points"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadialStationaryPayload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "请求参数或径向数值计算被拒绝"
+          }
+        },
+        "summary": "Radial Stationary",
+        "tags": [
+          "QuViz Radial"
+        ]
+      }
+    },
     "/api/superposition/catalog": {
       "get": {
         "description": "Presets chosen to make the physics legible, including a negative control.",
@@ -4556,6 +6150,771 @@
         "summary": "Superposition Slice",
         "tags": [
           "QuViz"
+        ]
+      }
+    },
+    "/api/two-d/catalog": {
+      "get": {
+        "description": "The four two-dimensional experiments and their parameter lattices.",
+        "operationId": "two_d_catalog_api_two_d_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TwoDExperiment"
+                  },
+                  "title": "Response Two D Catalog Api Two D Catalog Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "请求参数或二维数值计算被拒绝"
+          }
+        },
+        "summary": "Two D Catalog",
+        "tags": [
+          "QuViz 2D"
+        ]
+      }
+    },
+    "/api/two-d/evolution": {
+      "get": {
+        "description": "2D Strang FFT evolution ledger, screen interference, and paired QV2D/1 field reference.",
+        "operationId": "two_d_evolution_api_two_d_evolution_get",
+        "parameters": [
+          {
+            "description": "二维实验 id（见 /api/two-d/catalog）",
+            "in": "query",
+            "name": "exp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维实验 id（见 /api/two-d/catalog）",
+              "title": "Exp"
+            }
+          },
+          {
+            "description": "二维谐振子频率比 ω_y/ω_x",
+            "in": "query",
+            "name": "ratio",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维谐振子频率比 ω_y/ω_x",
+              "title": "Ratio"
+            }
+          },
+          {
+            "description": "二维简并基：angular-momentum 或 parity",
+            "in": "query",
+            "name": "basis",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维简并基：angular-momentum 或 parity",
+              "title": "Basis"
+            }
+          },
+          {
+            "description": "自由波包 x 方向波数 k_x（bohr⁻¹）",
+            "in": "query",
+            "name": "kx",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "自由波包 x 方向波数 k_x（bohr⁻¹）",
+              "title": "Kx"
+            }
+          },
+          {
+            "description": "自由波包 y 方向波数 k_y（bohr⁻¹）",
+            "in": "query",
+            "name": "ky",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "自由波包 y 方向波数 k_y（bohr⁻¹）",
+              "title": "Ky"
+            }
+          },
+          {
+            "description": "双缝中心间距 d（bohr）",
+            "in": "query",
+            "name": "sep",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "双缝中心间距 d（bohr）",
+              "title": "Sep"
+            }
+          },
+          {
+            "description": "入射波数 k₀（bohr⁻¹）",
+            "in": "query",
+            "name": "k",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "入射波数 k₀（bohr⁻¹）",
+              "title": "K"
+            }
+          },
+          {
+            "description": "复吸收边界开关：on 或 off",
+            "in": "query",
+            "name": "cap",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "复吸收边界开关：on 或 off",
+              "title": "Cap"
+            }
+          },
+          {
+            "description": "圆形势垒高度 V₀（hartree）",
+            "in": "query",
+            "name": "height",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "圆形势垒高度 V₀（hartree）",
+              "title": "Height"
+            }
+          },
+          {
+            "description": "圆形势垒半径 R（bohr）",
+            "in": "query",
+            "name": "radius",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "圆形势垒半径 R（bohr）",
+              "title": "Radius"
+            }
+          },
+          {
+            "description": "二维每轴格点数 N",
+            "in": "query",
+            "name": "grid",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维每轴格点数 N",
+              "title": "Grid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoDEvolutionPayload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "请求参数或二维数值计算被拒绝"
+          }
+        },
+        "summary": "Two D Evolution",
+        "tags": [
+          "QuViz 2D"
+        ]
+      }
+    },
+    "/api/two-d/field": {
+      "get": {
+        "description": "Compact ``QV2D/1`` binary stream for any 2D stationary or evolution setting.",
+        "operationId": "two_d_field_api_two_d_field_get",
+        "parameters": [
+          {
+            "description": "二维实验 id（见 /api/two-d/catalog）",
+            "in": "query",
+            "name": "exp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维实验 id（见 /api/two-d/catalog）",
+              "title": "Exp"
+            }
+          },
+          {
+            "description": "二维谐振子频率比 ω_y/ω_x",
+            "in": "query",
+            "name": "ratio",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维谐振子频率比 ω_y/ω_x",
+              "title": "Ratio"
+            }
+          },
+          {
+            "description": "二维简并基：angular-momentum 或 parity",
+            "in": "query",
+            "name": "basis",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维简并基：angular-momentum 或 parity",
+              "title": "Basis"
+            }
+          },
+          {
+            "description": "自由波包 x 方向波数 k_x（bohr⁻¹）",
+            "in": "query",
+            "name": "kx",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "自由波包 x 方向波数 k_x（bohr⁻¹）",
+              "title": "Kx"
+            }
+          },
+          {
+            "description": "自由波包 y 方向波数 k_y（bohr⁻¹）",
+            "in": "query",
+            "name": "ky",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "自由波包 y 方向波数 k_y（bohr⁻¹）",
+              "title": "Ky"
+            }
+          },
+          {
+            "description": "双缝中心间距 d（bohr）",
+            "in": "query",
+            "name": "sep",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "双缝中心间距 d（bohr）",
+              "title": "Sep"
+            }
+          },
+          {
+            "description": "入射波数 k₀（bohr⁻¹）",
+            "in": "query",
+            "name": "k",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "入射波数 k₀（bohr⁻¹）",
+              "title": "K"
+            }
+          },
+          {
+            "description": "复吸收边界开关：on 或 off",
+            "in": "query",
+            "name": "cap",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "复吸收边界开关：on 或 off",
+              "title": "Cap"
+            }
+          },
+          {
+            "description": "圆形势垒高度 V₀（hartree）",
+            "in": "query",
+            "name": "height",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "圆形势垒高度 V₀（hartree）",
+              "title": "Height"
+            }
+          },
+          {
+            "description": "圆形势垒半径 R（bohr）",
+            "in": "query",
+            "name": "radius",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "圆形势垒半径 R（bohr）",
+              "title": "Radius"
+            }
+          },
+          {
+            "description": "二维每轴格点数 N",
+            "in": "query",
+            "name": "grid",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维每轴格点数 N",
+              "title": "Grid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.quviz.field-2d": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "QV2D/1 紧凑二进制二维概率密度、相位与概率流场"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "请求参数或二维数值计算被拒绝"
+          }
+        },
+        "summary": "Two D Field",
+        "tags": [
+          "QuViz 2D"
+        ]
+      }
+    },
+    "/api/two-d/stationary": {
+      "get": {
+        "description": "2D stationary energies, symmetry labels, and paired QV2D/1 field reference.",
+        "operationId": "two_d_stationary_api_two_d_stationary_get",
+        "parameters": [
+          {
+            "description": "二维实验 id（见 /api/two-d/catalog）",
+            "in": "query",
+            "name": "exp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维实验 id（见 /api/two-d/catalog）",
+              "title": "Exp"
+            }
+          },
+          {
+            "description": "二维谐振子频率比 ω_y/ω_x",
+            "in": "query",
+            "name": "ratio",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维谐振子频率比 ω_y/ω_x",
+              "title": "Ratio"
+            }
+          },
+          {
+            "description": "二维简并基：angular-momentum 或 parity",
+            "in": "query",
+            "name": "basis",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维简并基：angular-momentum 或 parity",
+              "title": "Basis"
+            }
+          },
+          {
+            "description": "自由波包 x 方向波数 k_x（bohr⁻¹）",
+            "in": "query",
+            "name": "kx",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "自由波包 x 方向波数 k_x（bohr⁻¹）",
+              "title": "Kx"
+            }
+          },
+          {
+            "description": "自由波包 y 方向波数 k_y（bohr⁻¹）",
+            "in": "query",
+            "name": "ky",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "自由波包 y 方向波数 k_y（bohr⁻¹）",
+              "title": "Ky"
+            }
+          },
+          {
+            "description": "双缝中心间距 d（bohr）",
+            "in": "query",
+            "name": "sep",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "双缝中心间距 d（bohr）",
+              "title": "Sep"
+            }
+          },
+          {
+            "description": "入射波数 k₀（bohr⁻¹）",
+            "in": "query",
+            "name": "k",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "入射波数 k₀（bohr⁻¹）",
+              "title": "K"
+            }
+          },
+          {
+            "description": "复吸收边界开关：on 或 off",
+            "in": "query",
+            "name": "cap",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "复吸收边界开关：on 或 off",
+              "title": "Cap"
+            }
+          },
+          {
+            "description": "圆形势垒高度 V₀（hartree）",
+            "in": "query",
+            "name": "height",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "圆形势垒高度 V₀（hartree）",
+              "title": "Height"
+            }
+          },
+          {
+            "description": "圆形势垒半径 R（bohr）",
+            "in": "query",
+            "name": "radius",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "圆形势垒半径 R（bohr）",
+              "title": "Radius"
+            }
+          },
+          {
+            "description": "二维每轴格点数 N",
+            "in": "query",
+            "name": "grid",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "二维每轴格点数 N",
+              "title": "Grid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoDStationaryPayload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "请求参数或二维数值计算被拒绝"
+          }
+        },
+        "summary": "Two D Stationary",
+        "tags": [
+          "QuViz 2D"
         ]
       }
     }

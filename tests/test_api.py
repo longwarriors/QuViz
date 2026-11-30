@@ -153,6 +153,30 @@ def test_tiny_common_scale_with_representable_current_is_not_rejected() -> None:
             {"exp": "ring-packet", "k": "2"},
             "build_evolution",
         ),
+        (
+            "quviz.api.radial",
+            "/api/radial/stationary",
+            {"exp": "coulomb", "z": "1", "ell": "0", "rmax": "60", "points": "400"},
+            "build_radial_stationary",
+        ),
+        (
+            "quviz.api.two_d",
+            "/api/two-d/stationary",
+            {"exp": "harmonic-oscillator", "ratio": "1", "basis": "angular-momentum", "grid": "48"},
+            "build_two_d_stationary",
+        ),
+        (
+            "quviz.api.two_d",
+            "/api/two-d/evolution",
+            {"exp": "free-packet", "kx": "2", "ky": "0", "grid": "96"},
+            "build_two_d_evolution",
+        ),
+        (
+            "quviz.api.two_d",
+            "/api/two-d/field",
+            {"exp": "harmonic-oscillator", "ratio": "1", "basis": "angular-momentum", "grid": "48"},
+            "build_two_d_field",
+        ),
     ],
 )
 def test_scientific_floating_point_failures_are_explained_as_422(
@@ -169,8 +193,16 @@ def test_scientific_floating_point_failures_are_explained_as_422(
     response = client.get(path, params=params)
 
     assert response.status_code == 422
-    prefix = "一维计算被拒绝：" if module == "quviz.api.one_d" else ""  # noqa: RUF001
-    assert response.json()["detail"] == prefix + "numeric sentinel"
+    prefixes = {
+        "quviz.api.one_d": "一维计算被拒绝：",  # noqa: RUF001
+        "quviz.api.radial": "径向计算被拒绝：",  # noqa: RUF001
+        "quviz.api.two_d": {
+            "/api/two-d/stationary": "二维定态计算被拒绝：",  # noqa: RUF001
+            "/api/two-d/evolution": "二维演化计算被拒绝：",  # noqa: RUF001
+            "/api/two-d/field": "二维场二进制导出被拒绝：",  # noqa: RUF001
+        }.get(path, ""),
+    }
+    assert response.json()["detail"] == prefixes.get(module, "") + "numeric sentinel"
 
 
 def test_unexpected_programming_errors_are_not_relabelled_as_scientific_422(
