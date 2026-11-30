@@ -95,6 +95,8 @@ from pydantic import BaseModel
 from quviz.api.routes import orbital_catalog, superposition_catalog
 from quviz.conventions import BasisKind, PrincipalPlane, SliceObservable
 from quviz.lab1d.builders import build_evolution, build_stationary, catalog_models
+from quviz.lab2d.builders import catalog_models as two_d_catalog_models
+from quviz.lab_radial.builders import catalog_models as radial_catalog_models
 from quviz.physics.superposition import SuperpositionState, SuperpositionTerm
 from quviz.scene.slices import build_slice, build_superposition_slice
 
@@ -282,6 +284,16 @@ FIXTURES: Final[tuple[VisualFixture, ...]] = (
         name="catalog-one-d",
         purpose="the one-dimensional experiment catalogue the 1D controls and enumerator read",
         build=_one_d_catalog,
+    ),
+    VisualFixture(
+        name="catalog-radial",
+        purpose="the spherical radial experiment catalogue the radial controls and enumerator read",
+        build=lambda: [entry.model_dump(mode="json") for entry in radial_catalog_models()],
+    ),
+    VisualFixture(
+        name="catalog-two-d",
+        purpose="the two-dimensional experiment catalogue the 2D controls and enumerator read",
+        build=lambda: [entry.model_dump(mode="json") for entry in two_d_catalog_models()],
     ),
     VisualFixture(
         name="one-d-infinite-well-dx0.25",

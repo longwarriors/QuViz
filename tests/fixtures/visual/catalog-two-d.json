@@ -1,1 +1,253 @@
-[{"id":"harmonic-oscillator","kind":"stationary","chapter":22,"title":"二维谐振子与简并对称基","summary":"在二维狄利克雷网格上求解各向同性/各向异性谐振子，对比角动量本征基 L_z 与实宇称基 (P_x, P_y)。","parameters":[{"id":"ratio","label":"频率比 ω_y/ω_x","unit":null,"kind":"number","default":1.0,"live_choices":[1.0,1.4],"static_values":[1.0]},{"id":"basis","label":"简并子空间基","unit":null,"kind":"choice","default":"angular-momentum","live_choices":["angular-momentum","parity"],"static_values":["angular-momentum","parity"]},{"id":"grid","label":"每轴格点数 N","unit":null,"kind":"number","default":48.0,"live_choices":[40.0,48.0,64.0],"static_values":[48.0]}],"state_count":3,"frame_count":null},{"id":"free-packet","kind":"evolution","chapter":19,"title":"二维自由高斯波包扩散","summary":"二维 Strang FFT 推进自由高斯波包，验证质心直线运动、各向同性展宽、相位波前与概率流矢量场。","parameters":[{"id":"kx","label":"x 方向波数 k_x","unit":"bohr⁻¹","kind":"number","default":2.0,"live_choices":[1.5,2.0,2.5],"static_values":[2.0]},{"id":"ky","label":"y 方向波数 k_y","unit":"bohr⁻¹","kind":"number","default":0.0,"live_choices":[0.0,1.0],"static_values":[0.0,1.0]},{"id":"grid","label":"每轴格点数 N","unit":null,"kind":"number","default":128.0,"live_choices":[96.0,128.0],"static_values":[128.0]}],"state_count":null,"frame_count":61},{"id":"double-slit","kind":"evolution","chapter":23,"title":"二维双缝干涉与复吸收边界","summary":"平面入射高斯波包穿过双缝并由四周 CAP 吸收，记录探测屏时间积分法向通量，并与单缝经典和直接对比。","parameters":[{"id":"sep","label":"双缝中心间距 d","unit":"bohr","kind":"number","default":4.0,"live_choices":[3.5,4.0,5.0],"static_values":[4.0]},{"id":"k","label":"入射波数 k₀","unit":"bohr⁻¹","kind":"number","default":3.5,"live_choices":[3.0,3.5,4.0],"static_values":[3.5]},{"id":"cap","label":"复吸收边界 CAP","unit":null,"kind":"choice","default":"on","live_choices":["on","off"],"static_values":["on","off"]},{"id":"grid","label":"每轴格点数 N","unit":null,"kind":"number","default":128.0,"live_choices":[128.0,192.0],"static_values":[128.0]}],"state_count":null,"frame_count":61},{"id":"barrier-scattering","kind":"evolution","chapter":24,"title":"二维圆盘势垒散射与绕射","summary":"高斯波包入射二维光滑圆形排斥势垒，观察反射波、前向阴影绕射、概率流分流与 CAP 吸收守恒账本。","parameters":[{"id":"height","label":"势垒高度 V₀","unit":"hartree","kind":"number","default":4.0,"live_choices":[2.0,4.0,8.0],"static_values":[2.0,8.0]},{"id":"radius","label":"圆盘半径 R","unit":"bohr","kind":"number","default":2.0,"live_choices":[1.5,2.0,2.5],"static_values":[2.0]},{"id":"k","label":"入射波数 k₀","unit":"bohr⁻¹","kind":"number","default":3.0,"live_choices":[2.5,3.0,3.5],"static_values":[3.0]},{"id":"grid","label":"每轴格点数 N","unit":null,"kind":"number","default":128.0,"live_choices":[96.0,128.0],"static_values":[128.0]}],"state_count":null,"frame_count":61}]
+[
+  {
+    "chapter": 22,
+    "frame_count": null,
+    "id": "harmonic-oscillator",
+    "kind": "stationary",
+    "parameters": [
+      {
+        "default": 1.0,
+        "id": "ratio",
+        "kind": "number",
+        "label": "频率比 ω_y/ω_x",
+        "live_choices": [
+          1.0,
+          1.4
+        ],
+        "static_values": [
+          1.0
+        ],
+        "unit": null
+      },
+      {
+        "default": "angular-momentum",
+        "id": "basis",
+        "kind": "choice",
+        "label": "简并子空间基",
+        "live_choices": [
+          "angular-momentum",
+          "parity"
+        ],
+        "static_values": [
+          "angular-momentum",
+          "parity"
+        ],
+        "unit": null
+      },
+      {
+        "default": 48.0,
+        "id": "grid",
+        "kind": "number",
+        "label": "每轴格点数 N",
+        "live_choices": [
+          40.0,
+          48.0,
+          64.0
+        ],
+        "static_values": [
+          48.0
+        ],
+        "unit": null
+      }
+    ],
+    "state_count": 3,
+    "summary": "在二维狄利克雷网格上求解各向同性/各向异性谐振子，对比角动量本征基 L_z 与实宇称基 (P_x, P_y)。",
+    "title": "二维谐振子与简并对称基"
+  },
+  {
+    "chapter": 19,
+    "frame_count": 61,
+    "id": "free-packet",
+    "kind": "evolution",
+    "parameters": [
+      {
+        "default": 2.0,
+        "id": "kx",
+        "kind": "number",
+        "label": "x 方向波数 k_x",
+        "live_choices": [
+          1.5,
+          2.0,
+          2.5
+        ],
+        "static_values": [
+          2.0
+        ],
+        "unit": "bohr⁻¹"
+      },
+      {
+        "default": 0.0,
+        "id": "ky",
+        "kind": "number",
+        "label": "y 方向波数 k_y",
+        "live_choices": [
+          0.0,
+          1.0
+        ],
+        "static_values": [
+          0.0,
+          1.0
+        ],
+        "unit": "bohr⁻¹"
+      },
+      {
+        "default": 128.0,
+        "id": "grid",
+        "kind": "number",
+        "label": "每轴格点数 N",
+        "live_choices": [
+          96.0,
+          128.0
+        ],
+        "static_values": [
+          128.0
+        ],
+        "unit": null
+      }
+    ],
+    "state_count": null,
+    "summary": "二维 Strang FFT 推进自由高斯波包，验证质心直线运动、各向同性展宽、相位波前与概率流矢量场。",
+    "title": "二维自由高斯波包扩散"
+  },
+  {
+    "chapter": 23,
+    "frame_count": 61,
+    "id": "double-slit",
+    "kind": "evolution",
+    "parameters": [
+      {
+        "default": 4.0,
+        "id": "sep",
+        "kind": "number",
+        "label": "双缝中心间距 d",
+        "live_choices": [
+          3.5,
+          4.0,
+          5.0
+        ],
+        "static_values": [
+          4.0
+        ],
+        "unit": "bohr"
+      },
+      {
+        "default": 3.5,
+        "id": "k",
+        "kind": "number",
+        "label": "入射波数 k₀",
+        "live_choices": [
+          3.0,
+          3.5,
+          4.0
+        ],
+        "static_values": [
+          3.5
+        ],
+        "unit": "bohr⁻¹"
+      },
+      {
+        "default": "on",
+        "id": "cap",
+        "kind": "choice",
+        "label": "复吸收边界 CAP",
+        "live_choices": [
+          "on",
+          "off"
+        ],
+        "static_values": [
+          "on",
+          "off"
+        ],
+        "unit": null
+      },
+      {
+        "default": 128.0,
+        "id": "grid",
+        "kind": "number",
+        "label": "每轴格点数 N",
+        "live_choices": [
+          128.0,
+          192.0
+        ],
+        "static_values": [
+          128.0
+        ],
+        "unit": null
+      }
+    ],
+    "state_count": null,
+    "summary": "平面入射高斯波包穿过双缝并由四周 CAP 吸收，记录探测屏时间积分法向通量，并与单缝经典和直接对比。",
+    "title": "二维双缝干涉与复吸收边界"
+  },
+  {
+    "chapter": 24,
+    "frame_count": 61,
+    "id": "barrier-scattering",
+    "kind": "evolution",
+    "parameters": [
+      {
+        "default": 4.0,
+        "id": "height",
+        "kind": "number",
+        "label": "势垒高度 V₀",
+        "live_choices": [
+          2.0,
+          4.0,
+          8.0
+        ],
+        "static_values": [
+          2.0,
+          8.0
+        ],
+        "unit": "hartree"
+      },
+      {
+        "default": 2.0,
+        "id": "radius",
+        "kind": "number",
+        "label": "圆盘半径 R",
+        "live_choices": [
+          1.5,
+          2.0,
+          2.5
+        ],
+        "static_values": [
+          2.0
+        ],
+        "unit": "bohr"
+      },
+      {
+        "default": 3.0,
+        "id": "k",
+        "kind": "number",
+        "label": "入射波数 k₀",
+        "live_choices": [
+          2.5,
+          3.0,
+          3.5
+        ],
+        "static_values": [
+          3.0
+        ],
+        "unit": "bohr⁻¹"
+      },
+      {
+        "default": 128.0,
+        "id": "grid",
+        "kind": "number",
+        "label": "每轴格点数 N",
+        "live_choices": [
+          96.0,
+          128.0
+        ],
+        "static_values": [
+          128.0
+        ],
+        "unit": null
+      }
+    ],
+    "state_count": null,
+    "summary": "高斯波包入射二维光滑圆形排斥势垒，观察反射波、前向阴影绕射、概率流分流与 CAP 吸收守恒账本。",
+    "title": "二维圆盘势垒散射与绕射"
+  }
+]
