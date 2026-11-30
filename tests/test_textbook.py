@@ -59,6 +59,8 @@ from quviz.lab1d.catalog import (
     spell,
     static_combinations,
 )
+from quviz.lab2d import catalog as two_d_catalog
+from quviz.lab_radial import catalog as radial_catalog
 from quviz.physics.hydrogenic import hydrogenic_wavefunction
 from quviz.physics.superposition import SuperpositionState
 from quviz.scene.builders import (
@@ -476,6 +478,98 @@ CHAPTERS: dict[str, Chapter] = {
             "mode=lab1d&exp=coherent-state&x0=3&scheme=split-operator&substeps=1&view=diagnostics",
         ),
     ),
+    "19-two-dimensional-wave-packets.md": Chapter(
+        sections=(
+            "goals",
+            "free-packet-2d",
+            "strang-2d",
+            "phase-and-current",
+            "qv2d-wire",
+            "misconceptions",
+            "exercises",
+            "further-reading",
+        ),
+        figures=(
+            "mode=lab2d&exp=free-packet&kx=2&ky=0&grid=128",
+            "mode=lab2d&exp=free-packet&kx=2&ky=1&grid=128",
+        ),
+    ),
+    "20-radial-coulomb-cusp.md": Chapter(
+        sections=(
+            "goals",
+            "radial-equation",
+            "exponential-mapping",
+            "kato-cusp",
+            "hard-cutoff-trap",
+            "misconceptions",
+            "exercises",
+            "further-reading",
+        ),
+        figures=(
+            "mode=radial&exp=coulomb&z=1&ell=0&rmax=60&points=400",
+            "mode=radial&exp=coulomb&z=2&ell=0&rmax=60&points=400",
+        ),
+    ),
+    "21-yukawa-spherical-well.md": Chapter(
+        sections=(
+            "goals",
+            "yukawa-splitting",
+            "spherical-well",
+            "misconceptions",
+            "exercises",
+            "further-reading",
+        ),
+        figures=(
+            "mode=radial&exp=yukawa&z=1&mu=0.05&ell=0&rmax=60&points=400",
+            "mode=radial&exp=yukawa&z=1&mu=0.1&ell=2&rmax=60&points=400",
+            "mode=radial&exp=spherical-well&depth=2&radius=2&ell=0&rmax=20&points=400",
+            "mode=radial&exp=spherical-well&depth=0.2&radius=2&ell=0&rmax=20&points=400",
+        ),
+    ),
+    "22-two-dimensional-oscillator-degeneracy.md": Chapter(
+        sections=(
+            "goals",
+            "harmonic-2d",
+            "symmetry-bases",
+            "fail-closed-degeneracy",
+            "misconceptions",
+            "exercises",
+            "further-reading",
+        ),
+        figures=(
+            "mode=lab2d&exp=harmonic-oscillator&ratio=1&basis=angular-momentum&grid=48",
+            "mode=lab2d&exp=harmonic-oscillator&ratio=1&basis=parity&grid=48",
+        ),
+    ),
+    "23-double-slit-and-cap.md": Chapter(
+        sections=(
+            "goals",
+            "cap-and-ledger",
+            "double-slit-screen",
+            "cap-off-demo",
+            "misconceptions",
+            "exercises",
+            "further-reading",
+        ),
+        figures=(
+            "mode=lab2d&exp=double-slit&sep=4&k=3.5&cap=on&grid=128",
+            "mode=lab2d&exp=double-slit&sep=4&k=3.5&cap=off&grid=128",
+        ),
+    ),
+    "24-scattering-and-3d-boundary.md": Chapter(
+        sections=(
+            "goals",
+            "disk-scattering",
+            "cartesian-3d-boundary",
+            "misconceptions",
+            "exercises",
+            "further-reading",
+        ),
+        figures=(
+            "mode=lab2d&exp=barrier-scattering&height=2&radius=2&k=3&grid=128",
+            "mode=lab2d&exp=barrier-scattering&height=8&radius=2&k=3&grid=128",
+        ),
+    ),
     "appendix-a-misconceptions.md": Chapter(
         sections=(
             "density-vs-radial",
@@ -564,8 +658,11 @@ def deep_link_problems(deep_link: str) -> list[str]:
         if not sep or not key or not value:
             return [f"malformed pair {part!r}"]
         pairs.append((key, value))
-    if dict(pairs).get("mode") == "lab1d":
+    mode_val = dict(pairs).get("mode")
+    if mode_val == "lab1d":
         return lab1d_deep_link_problems(deep_link)
+    if mode_val in ("radial", "lab2d"):
+        return _m3_deep_link_problems(pairs, mode_val)
     keys = [key for key, _ in pairs]
     problems: list[str] = []
     if len(set(keys)) != len(keys):
@@ -588,6 +685,38 @@ def deep_link_problems(deep_link: str) -> list[str]:
         problems.extend(_superposition_problems(state, rep))
     else:
         problems.append(f"mode must be eigenstate, superposition or lab1d, not {mode!r}")
+    return problems
+
+
+def _m3_deep_link_problems(pairs: list[tuple[str, str]], mode_val: str) -> list[str]:
+    """Validate ``mode=radial`` and ``mode=lab2d`` deep links against static catalog values."""
+
+    keys = [k for k, _ in pairs]
+    if len(set(keys)) != len(keys):
+        return [f"duplicate keys in {keys}"]
+    state = dict(pairs)
+    if "embed" in state:
+        return ["embed=1 is added by quviz-figure.js; a figure must not carry it"]
+    exp_id = state.get("exp")
+    if not exp_id:
+        return [f"{mode_val} figure must specify exp"]
+    cat_mod = radial_catalog if mode_val == "radial" else two_d_catalog
+    try:
+        spec = cat_mod.experiment(exp_id)
+    except ValueError as exc:
+        return [str(exc)]
+    expected_keys = ["mode", "exp", *(p.id for p in spec.parameters)]
+    if keys != expected_keys:
+        return [f"keys {keys} must equal {expected_keys}"]
+    problems: list[str] = []
+    for param in spec.parameters:
+        raw_val = state[param.id]
+        allowed = [
+            str(round(v)) if isinstance(v, float) and abs(v - round(v)) <= 1e-12 else str(v)
+            for v in param.static_values
+        ]
+        if raw_val not in allowed:
+            problems.append(f"{exp_id}.{param.id}={raw_val!r} is not in static_values {allowed}")
     return problems
 
 
@@ -2524,13 +2653,47 @@ def part_ii_figures() -> list[tuple[str, str, str]]:
     found = []
     for name in CHAPTERS:
         number = _chapter_number(name)
-        if number is None or number < 12:
+        if number is None or not (12 <= number <= 18):
             continue
         for index, (attrs, caption) in enumerate(
             figures_in((TEXTBOOK / name).read_text(encoding="utf-8")), 1
         ):
             found.append((f"{number}.{index}", attrs.get("data-lab") or "", caption))
     return found
+
+
+def test_every_part_iii_figure_resolves_against_live_api() -> None:
+    """Every Part III figure (chapters 19-24) must hit HTTP 200 on the live radial/2D routes."""
+
+    with TestClient(create_app(mount_frontend=False)) as client:
+        checked = 0
+        for name in CHAPTERS:
+            number = _chapter_number(name)
+            if number is None or number < 19:
+                continue
+            for attrs, _ in figures_in((TEXTBOOK / name).read_text(encoding="utf-8")):
+                link = attrs.get("data-lab") or ""
+                state = link_state(link)
+                mode = state["mode"]
+                params = {k: v for k, v in state.items() if k != "mode"}
+                if mode == "radial":
+                    resp = client.get("/api/radial/stationary", params=params)
+                    assert resp.status_code == 200, (name, link, resp.text)
+                else:
+                    assert mode == "lab2d", (name, link)
+                    spec = two_d_catalog.experiment(state["exp"])
+                    meta_route = (
+                        "/api/two-d/stationary"
+                        if spec.kind == "stationary"
+                        else "/api/two-d/evolution"
+                    )
+                    resp = client.get(meta_route, params=params)
+                    assert resp.status_code == 200, (name, link, resp.text)
+                    field_resp = client.get("/api/two-d/field", params=params)
+                    assert field_resp.status_code == 200, (name, link, field_resp.text)
+                    assert field_resp.headers["x-quviz-format"] == "QV2D/1"
+                checked += 1
+        assert checked == 14
 
 
 def figure_numbers_report(label: str) -> str:

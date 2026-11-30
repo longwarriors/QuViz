@@ -8,3 +8,4 @@ ADR 记录“为什么这样做”，避免未来只看到代码而重新争论�
 - [ADR-0004：qmsolve 作为参考而非真值内核](0004-qmsolve-boundary.md)
 - [ADR-0005：静态托管与预计算目录](0005-static-hosting.md)
 - [ADR-0006：一维数值实验室](0006-one-dimensional-lab.md)
+- [ADR-0007：二维、球对称径向与受控三维求解实验室](0007-two-dimensional-and-radial-lab.md)

@@ -6,14 +6,22 @@
 
 !!! success "Phase 0 文档 checkpoint 收口（2026-08-30）"
 
-    2026-08-30 的开发暂停点定义为 **Phase 0 checkpoint**；当前 checkpoint 是 M2 一维数值实验室 checkpoint（2026-11-29），
-    建在 Phase 0 和教材站 checkpoint（2026-09-25）之上，见下两节与[开发路线图](roadmap.md)。当时这一轮重新从干净源码路径复现安装和启动，
+    2026-08-30 的开发暂停点定义为 **Phase 0 checkpoint**；当前 checkpoint 是 M3 二维、径向与受控三维求解实验室 checkpoint（2026-12-01），
+    建在 Phase 0、教材站（2026-09-25）与 M2 一维数值实验室（2026-11-29）之上，见下两节与[开发路线图](roadmap.md)。当时这一轮重新从干净源码路径复现安装和启动，
     把首选入口改为“构建前端后由 FastAPI 单服务托管”，开发模式统一为从仓库根执行的双终端命令；
     Node 的真实依赖范围、uv 默认依赖组、Swagger UI / OpenAPI JSON、源码 checkout 与 wheel 的边界均已写清。
     科学文档纠正了 measurement model 层次、概率流中的 $\hbar$、复波函数等值面维数、Stark
     实验映射适用范围及未实现的 benchmark / 点群门禁。MkDocs 现在对漏页与坏锚点 fail-closed，
     MathJax 和 Mermaid 在 `navigation.instant` 后由真实 Chromium 验证，行内引用可跳到完整的类型化
-    参考文献记录；HTTP 参数页由 live OpenAPI 生成。M2–M6 当时保持暂停。M2 的实现与教材现已交付，M3–M6 仍待开发。
+    参考文献记录；HTTP 参数页由 live OpenAPI 生成。M2 与 M3 现已交付，M4–M6 仍待开发。
+
+## M3 二维、径向与受控三维求解实验室 checkpoint（2026-12-01）
+
+M3 交付复吸收势（CAP）、无截断球对称径向求解器、二维定态与含时演化工作台、受控三维笛卡尔内核以及教材第三部分（第 19–24 章）。完整设计决策见 [ADR-0007](../adr/0007-two-dimensional-and-radial-lab.md)。
+
+- **数值核心**：`quviz.solvers.cap`（多项式 CAP 与精确离散吸收账本 $\le 10^{-11}$）、`quviz.solvers.radial`（指数径向映射、对偶胞质量权、Kato 尖点校验与硬截断负对照门禁）、`quviz.solvers.grid2d`/`eigen2d`/`propagate2d`（二维 $L_z$ 与 $(P_x, P_y)$ 简并子空间对称定标、二维 Strang FFT + 双缝探测屏时间积分通量 + 单缝经典和对照）、`quviz.solvers.cartesian3d`（DST-I 动能预条件 LOBPCG 与 3D Strang FFT，硬上限 48/64/400 并拒绝原点奇异势）。
+- **API、二进制协议与静态导出**：`/api/radial/*`、`/api/two-d/*` 与 `QV2D/1` 紧凑二进制格式（跨语言黄金向量 `tests/fixtures/qv2d_golden.{bin,json}`）；静态规格升级为 `quviz-static-spec/3`（1,326 个预计算请求：原 1,292 + 17 径向 + 17 二维）。
+- **工作台与教材**：四段工作台切换（「氢原子 / 一维 / 径向 / 二维」）、纯 SVG 径向工作台与 Canvas `ImageData` + SVG 叠加层二维工作台（零 WebGL 依赖），以及教材第 19–24 章（14 张静态预计算交互图）。
 
 ## M2 一维数值实验室 checkpoint（2026-11-29）
 

@@ -136,6 +136,12 @@ nav:
       - 16 双势阱：隧穿就是拍频: textbook/16-double-well.md
       - 17 势垒散射：隧穿与动量平均: textbook/17-barrier-scattering.md
       - 18 周期边界与分裂算符：怎样判断结果可信: textbook/18-periodic-split-operator.md
+      - 19 二维波包与 Strang 分裂: textbook/19-two-dimensional-wave-packets.md
+      - 20 球对称径向方程、核尖点与硬截断陷阱: textbook/20-radial-coulomb-cusp.md
+      - 21 Yukawa 屏蔽势与球形有限深势阱: textbook/21-yukawa-spherical-well.md
+      - 22 二维谐振子与简并子空间对称定标: textbook/22-two-dimensional-oscillator-degeneracy.md
+      - 23 二维双缝干涉与复吸收边界（CAP）: textbook/23-double-slit-and-cap.md
+      - 24 二维势垒散射、绕射与三维求解边界: textbook/24-scattering-and-3d-boundary.md
       - 附录 A 常见误区: textbook/appendix-a-misconceptions.md
       - 附录 B 符号与单位: textbook/appendix-b-notation-units.md
   - 深入阅读:
@@ -188,6 +194,7 @@ nav:
           - ADR-0004 qmsolve 定位: adr/0004-qmsolve-boundary.md
           - ADR-0005 静态托管与预计算目录: adr/0005-static-hosting.md
           - ADR-0006 一维数值实验室: adr/0006-one-dimensional-lab.md
+          - ADR-0007 二维、径向与受控三维实验室: adr/0007-two-dimensional-and-radial-lab.md
   - 信源与审计:
       - references/index.md
       - 信源与引用政策: references/source-policy.md

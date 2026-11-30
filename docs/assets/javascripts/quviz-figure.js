@@ -36,6 +36,12 @@
     return link !== null && new URLSearchParams(link).get('mode') === 'lab1d'
   }
 
+  function figureMode(deepLink) {
+    var link = normalizeDeepLink(deepLink)
+    if (link === null) return null
+    return new URLSearchParams(link).get('mode')
+  }
+
   function labRoot(labSetting, siteRoot) {
     var setting = String(labSetting == null ? '' : labSetting).trim()
     if (setting === '') return null
@@ -129,8 +135,13 @@
     figure.setAttribute(READY, '')
     var caption = textOf(figure).replace(/\s+/g, ' ').trim().slice(0, 80)
     var deepLink = figure.getAttribute('data-lab')
-    var oneD = isOneD(deepLink)
+    var mode = figureMode(deepLink)
+    var oneD = mode === 'lab1d'
+    var radial = mode === 'radial'
+    var twoD = mode === 'lab2d'
     if (oneD) figure.setAttribute('data-kind', '1d')
+    else if (radial) figure.setAttribute('data-kind', 'radial')
+    else if (twoD) figure.setAttribute('data-kind', '2d')
     var urls = labUrls(setting, SITE_ROOT, deepLink)
     var stage = element('div', 'quviz-figure__stage')
     var placeholder = element('div', 'quviz-figure__placeholder')
@@ -148,14 +159,25 @@
       })
       note.textContent = oneD
         ? '点击后加载一维实验室的 SVG 图表。同一页面同时只运行一个交互图。'
-        : '点击后才加载实验室（需要 WebGL）；同一页面同时只运行一个交互图。'
+        : radial
+          ? '点击后加载径向实验室的 SVG 图表。同一页面同时只运行一个交互图。'
+          : twoD
+            ? '点击后加载二维实验室的 Canvas 热图与叠加层。同一页面同时只运行一个交互图。'
+            : '点击后才加载实验室（需要 WebGL）；同一页面同时只运行一个交互图。'
     } else {
       button.disabled = true
       link.hidden = true
       figure.setAttribute('data-quviz-state', 'error')
       note.textContent = '无法确定实验室地址或深链接无效（extra.quviz.lab_url / data-lab），交互图不可用。'
     }
-    placeholder.appendChild(element('span', 'quviz-figure__badge', oneD ? '交互图 · 一维' : '交互图 · WebGL'))
+    var badgeText = oneD
+      ? '交互图 · 一维'
+      : radial
+        ? '交互图 · 径向'
+        : twoD
+          ? '交互图 · 二维'
+          : '交互图 · WebGL'
+    placeholder.appendChild(element('span', 'quviz-figure__badge', badgeText))
     actions.appendChild(button)
     actions.appendChild(link)
     placeholder.appendChild(actions)

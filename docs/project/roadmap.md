@@ -2,10 +2,9 @@
 
 QuViz 按科学依赖关系推进：先定义状态和 observable，再决定离散化与 representation，最后才优化视觉效果。每个里程碑都必须同时满足公式、数值、契约和视觉四类验收。
 
-!!! info "当前 checkpoint：M2 一维数值实验室（2026-11-29）"
+!!! info "当前 checkpoint：M3 二维、径向与受控三维求解实验室（2026-12-01）"
 
-    继 2026-09-25 的教材站 checkpoint 后，M2 交付一维 TISE/TDSE 数值工作台、`/api/one-d/*` 路由与教材第二部分（第 12–18 章）。
-    下一步 M3 将处理二维、径向与受控三维求解。M4–M6 仍待开发。
+    继 M2 一维数值实验室后，M3 交付复吸收势（CAP）、无截断指数径向库仑/Yukawa/球形势阱求解器、二维定态简并定标与双缝/散射演化（`QV2D/1` 二进制线协议）、受控三维笛卡尔内核、径向与二维工作台及教材第三部分（第 19–24 章）。M4–M6 仍待开发。
 
 ## M0R：修复解析轨道基线（2026-08-23 完成）
 
@@ -69,9 +68,11 @@ $$
 
 局部 stencil 可以用数组切片、卷积或稀疏算子表达，但任何加速倍数都必须在 QuViz 自己的尺寸、边界和硬件上 benchmark。教学博客只提供优化思路，不提供性能结论 [@mocquin2022-fdm; @numpy-sliding-window]。
 
-## M3：2D、径向与受控 3D 求解
+## M3：2D、径向与受控 3D 求解（2026-12-01 完成）
 
 顺序为 2D 波包/双缝/散射、球对称径向 Coulomb，再到确有必要的 3D Cartesian 网格。每一步都要求盒长、分辨率、吸收边界和收敛报告；不以更大的网格掩盖错误的边界条件。
+
+已交付：`quviz.solvers.cap`（多项式 CAP 与精确离散吸收账本）、`quviz.solvers.radial`（无截断指数径向映射、Kato 尖点与硬截断负对照门禁）、`quviz.solvers.grid2d`/`eigen2d`/`propagate2d`（二维对称简并定标与双缝时间积分通量屏）、`quviz.solvers.cartesian3d`（DST-I 动能预条件 LOBPCG + 3D Strang FFT 与严格每轴上限护栏）、`/api/radial/*` 与 `/api/two-d/*` 路由、`QV2D/1` 紧凑二进制格式、静态目录规格 `quviz-static-spec/3`（1,326 个预计算请求）、径向 SVG 与二维 Canvas 工作台及教材第 19–24 章。设计依据见 [ADR-0007](../adr/0007-two-dimensional-and-radial-lab.md)。
 
 ## M4：对称性、杂化与分子轨道
 
